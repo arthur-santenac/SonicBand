@@ -1,5 +1,3 @@
-"""Routes des équipements personnels et partagés avec un groupe."""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -13,7 +11,6 @@ from backend.models import (
     Equipement,
     Groupe,
     GroupeEquipement,
-    GroupeEvenement,
     Utilisateur,
     UtilisateurEquipement,
     UtilisateurGroupe,
@@ -42,9 +39,7 @@ def _supprimer_si_orphelin(db: Session, equipement: Equipement) -> None:
 
 
 @router.get("/groupes/{id_grp}/equipements", response_model=list[EquipementOut])
-def lister_equipements_groupe(
-    id_grp: int, _membership: Membership, db: DbSession
-) -> list[EquipementOut]:
+def lister_equipements_groupe(id_grp: int, _membership: Membership, db: DbSession) -> list[EquipementOut]:
     result: dict[int, EquipementOut] = {}
     group_rows = db.execute(
         select(Equipement, Groupe.nom_grp)
@@ -97,14 +92,8 @@ def lister_equipements_groupe(
     )
 
 
-@router.post(
-    "/groupes/{id_grp}/equipements",
-    response_model=EquipementOut,
-    status_code=status.HTTP_201_CREATED,
-)
-def ajouter_equipement_groupe(
-    id_grp: int, data: EquipementIn, _membership: Membership, db: DbSession
-) -> EquipementOut:
+@router.post("/groupes/{id_grp}/equipements", response_model=EquipementOut, status_code=status.HTTP_201_CREATED,)
+def ajouter_equipement_groupe(id_grp: int, data: EquipementIn, _membership: Membership, db: DbSession) -> EquipementOut:
     groupe = db.get(Groupe, id_grp)
     equipement = Equipement(nom_equipement=data.nom_equipement)
     db.add(equipement)
@@ -120,33 +109,13 @@ def ajouter_equipement_groupe(
     )
 
 
-@router.delete(
-    "/groupes/{id_grp}/equipements/{id_equipement}",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-def retirer_equipement_groupe(
-    id_grp: int,
-    id_equipement: int,
-    _membership: Membership,
-    db: DbSession,
-) -> Response:
+@router.delete("/groupes/{id_grp}/equipements/{id_equipement}", status_code=status.HTTP_204_NO_CONTENT)
+def retirer_equipement_groupe(id_grp: int, id_equipement: int, _membership: Membership, db: DbSession,) -> Response:
     association = db.get(GroupeEquipement, (id_grp, id_equipement))
     if association is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, "Cet équipement n'appartient pas au groupe."
-        )
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cet équipement n'appartient pas au groupe.")
     equipement = db.get(Equipement, id_equipement)
     db.delete(association)
-    # Le matériel retiré du groupe disparaît des listes de matériel de ses évènements.
-    db.execute(
-        EvenementEquipement.__table__.delete().where(
-            EvenementEquipement.id_equipement == id_equipement,
-            EvenementEquipement.id_event.in_(
-                select(GroupeEvenement.id_event).where(GroupeEvenement.id_grp == id_grp)
-            ),
-        )
-    )
-    db.flush()
     _supprimer_si_orphelin(db, equipement)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -154,12 +123,7 @@ def retirer_equipement_groupe(
 
 @router.get("/equipements/personnels", response_model=list[EquipementOut])
 def lister_equipements_personnels(user: CurrentUser, db: DbSession) -> list[EquipementOut]:
-    rows = db.execute(
-        select(Equipement)
-        .join(
-            UtilisateurEquipement,
-            UtilisateurEquipement.id_equipement == Equipement.id_equipement,
-        )
+    rows = db.execute(select(Equipement).join( UtilisateurEquipement, UtilisateurEquipement.id_equipement == Equipement.id_equipement,)
         .where(UtilisateurEquipement.id_user == user.id_user)
         .order_by(Equipement.nom_equipement, Equipement.id_equipement)
     ).scalars()
@@ -172,14 +136,8 @@ def lister_equipements_personnels(user: CurrentUser, db: DbSession) -> list[Equi
     ]
 
 
-@router.post(
-    "/equipements/personnels",
-    response_model=EquipementOut,
-    status_code=status.HTTP_201_CREATED,
-)
-def ajouter_equipement_personnel(
-    data: EquipementIn, user: CurrentUser, db: DbSession
-) -> EquipementOut:
+@router.post("/equipements/personnels", response_model=EquipementOut, status_code=status.HTTP_201_CREATED,)
+def ajouter_equipement_personnel( data: EquipementIn, user: CurrentUser, db: DbSession) -> EquipementOut:
     equipement = Equipement(nom_equipement=data.nom_equipement)
     db.add(equipement)
     db.flush()
@@ -197,36 +155,13 @@ def ajouter_equipement_personnel(
     )
 
 
-@router.delete(
-    "/equipements/personnels/{id_equipement}",
-    status_code=status.HTTP_204_NO_CONTENT,
-)
-def retirer_equipement_personnel(
-    id_equipement: int, user: CurrentUser, db: DbSession
-) -> Response:
+@router.delete("/equipements/personnels/{id_equipement}", status_code=status.HTTP_204_NO_CONTENT)
+def retirer_equipement_personnel(id_equipement: int, user: CurrentUser, db: DbSession) -> Response:
     association = db.get(UtilisateurEquipement, (user.id_user, id_equipement))
     if association is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Équipement personnel introuvable.")
     equipement = db.get(Equipement, id_equipement)
     db.delete(association)
-    db.flush()
-    # S'il n'appartient plus à personne, il disparaît aussi des listes de matériel.
-    encore_possede = db.scalar(
-        select(UtilisateurEquipement.id_equipement)
-        .where(UtilisateurEquipement.id_equipement == id_equipement)
-        .limit(1)
-    ) or db.scalar(
-        select(GroupeEquipement.id_equipement)
-        .where(GroupeEquipement.id_equipement == id_equipement)
-        .limit(1)
-    )
-    if encore_possede is None:
-        db.execute(
-            EvenementEquipement.__table__.delete().where(
-                EvenementEquipement.id_equipement == id_equipement
-            )
-        )
-        db.flush()
     _supprimer_si_orphelin(db, equipement)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
