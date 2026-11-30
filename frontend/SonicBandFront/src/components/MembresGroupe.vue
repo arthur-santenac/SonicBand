@@ -74,6 +74,9 @@ const props = defineProps({
   monRole: { type: String, default: 'membre' },
 })
 
+// Nombre d'admins, pour savoir si l'utilisateur peut quitter le groupe.
+const emit = defineEmits(['admins'])
+
 const auth = useAuthStore()
 const store = useGroupesStore()
 
@@ -183,6 +186,7 @@ async function annuler(inv) {
 
 onMounted(charger)
 watch(() => props.idGrp, charger)
+watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 </script>
 
 <style scoped>

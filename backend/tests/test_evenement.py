@@ -11,6 +11,7 @@ def test_evenement_columns():
         "titre_event",
         "type",
         "date_event",
+        "date_fin_event",
         "heure_debut_event",
         "heure_fin_event",
         "lieu_event",

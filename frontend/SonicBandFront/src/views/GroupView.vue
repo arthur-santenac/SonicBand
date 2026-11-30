@@ -15,50 +15,72 @@
         <h1>{{ group.name }}</h1>
       </header>
 
-      <!-- Onglet Membres : inviter et retirer des musiciens -->
+      <!-- Onglet Membres : inviter et retirer des musiciens, quitter ou supprimer le groupe -->
       <section v-if="activeTab === 'membres'" class="members-section">
         <h2 class="section-title">Membres</h2>
-        <MembresGroupe :id-grp="group.id" :mon-role="group.role" />
+        <MembresGroupe :id-grp="group.id" :mon-role="group.role" @admins="nbAdmins = $event" />
+        <h2 class="section-title section-gap">Le groupe</h2>
+        <ActionsGroupe
+          :id-grp="group.id"
+          :nom-groupe="group.name"
+          :mon-role="group.role"
+          :nb-admins="nbAdmins"
+        />
       </section>
 
       <RepertoireGroupe v-else-if="activeTab === 'repertoires'" :id-grp="group.id" />
 
       <section v-else-if="activeTab === 'apercu'">
-        <h2 class="section-title">Prochains événements</h2>
+        <div class="section-head">
+          <h2 class="section-title">Prochains événements</h2>
+          <button v-if="estAdmin" type="button" class="btn-dark" @click="formulaireOuvert = true">
+            + Fixer une date
+          </button>
+        </div>
 
-        <p v-if="group.events.length === 0" class="empty-state">
+        <p v-if="erreurEvenements" class="load-error" role="alert">{{ erreurEvenements }}</p>
+        <p v-else-if="chargementEvenements" class="empty-state">Chargement…</p>
+        <p v-else-if="evenements.length === 0" class="empty-state">
           Aucun événement prévu pour le moment.
+          <template v-if="estAdmin">Clique sur « Fixer une date » pour en ajouter un.</template>
         </p>
 
-        <ul v-else class="events-list">
-          <li class="event-card" v-for="event in group.events" :key="event.id">
+        <p v-if="erreurAction" class="load-error" role="alert">{{ erreurAction }}</p>
+
+        <ul v-if="!chargementEvenements && evenements.length" class="events-list">
+          <li class="event-card" v-for="event in evenements" :key="event.id_event">
             <div class="event-date">
-              <strong>{{ event.day }}</strong>
-              <span>{{ event.time }}</span>
+              <strong>{{ libelleJours(event) }}</strong>
+              <span>{{ libelleHoraire(event) }}</span>
             </div>
 
             <div class="event-info">
-              <span class="event-type" :class="typeClass(event.type)">{{ event.type }}</span>
-              <span class="event-place">{{ event.place }}</span>
+              <span class="event-type" :class="'type-' + event.type">
+                {{ libelleType(event.type) }}
+              </span>
+              <span class="event-place">{{ event.lieu || 'Lieu à préciser' }}</span>
             </div>
 
-            <div class="event-links" v-if="event.type === 'Concert'">
-              <button type="button" class="btn-outline">Voir la setlist</button>
-              <button type="button" class="btn-outline">Listes de matériel</button>
+            <div class="event-links" v-if="event.type === 'concert'">
+              <button type="button" class="btn-outline" disabled title="Bientôt disponible">
+                Voir la setlist
+              </button>
+              <button type="button" class="btn-outline" disabled title="Bientôt disponible">
+                Listes de matériel
+              </button>
             </div>
 
             <div class="event-stats">
-              <span class="stat">
-                <span class="dot dot-present"></span>
-                <strong>{{ event.present }}/{{ group.membersCount }}</strong> Présents
-              </span>
-              <span class="stat">
-                <span class="dot dot-absent"></span>
-                <strong>{{ event.absent }}/{{ group.membersCount }}</strong> Absents
-              </span>
-              <span class="stat">
-                <span class="dot dot-none"></span>
-                <strong>{{ sansReponse(event) }}/{{ group.membersCount }}</strong> Sans rép.
+              <span
+                v-for="c in compteurs(event)"
+                :key="c.cle"
+                class="stat"
+                tabindex="0"
+                :aria-label="`${c.musiciens.length} sur ${total(event)} ${c.libelle} : ${listeNoms(c.musiciens)}`"
+              >
+                <span class="dot" :class="'dot-' + c.cle"></span>
+                <strong>{{ c.musiciens.length }}/{{ total(event) }}</strong> {{ c.libelle }}
+                <span class="tip" role="tooltip">{{ listeNoms(c.musiciens) }}</span>
               </span>
             </div>
 
@@ -66,8 +88,9 @@
               <button
                 type="button"
                 class="btn-answer"
-                :class="{ selected: event.myAnswer === 'present' }"
-                :aria-pressed="event.myAnswer === 'present'"
+                :class="{ selected: event.ma_reponse === 'present' }"
+                :aria-pressed="event.ma_reponse === 'present'"
+                :disabled="enCours === event.id_event"
                 @click="repondre(event, 'present')"
               >
                 Je viens
@@ -75,15 +98,52 @@
               <button
                 type="button"
                 class="btn-answer"
-                :class="{ selected: event.myAnswer === 'absent' }"
-                :aria-pressed="event.myAnswer === 'absent'"
+                :class="{ selected: event.ma_reponse === 'absent' }"
+                :aria-pressed="event.ma_reponse === 'absent'"
+                :disabled="enCours === event.id_event"
                 @click="repondre(event, 'absent')"
               >
                 Je ne peux pas
               </button>
+              <button
+                v-if="estAdmin"
+                type="button"
+                class="btn-delete"
+                :aria-label="`Supprimer ${event.titre}`"
+                title="Supprimer l'événement"
+                @click="supprimer(event)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                </svg>
+              </button>
             </div>
           </li>
         </ul>
+
+        <!-- Fixer une date depuis l'aperçu (admins) -->
+        <div v-if="formulaireOuvert" class="modal-overlay" @click.self="formulaireOuvert = false">
+          <div class="modal" role="dialog" aria-modal="true">
+            <FormulaireEvenement
+              :id-grp="group.id"
+              annulable
+              @annuler="formulaireOuvert = false"
+              @cree="evenementCree"
+            />
+          </div>
+        </div>
       </section>
     </main>
 
@@ -108,12 +168,17 @@ import { RouterLink, useRoute } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
 import MembresGroupe from '@/components/MembresGroupe.vue'
+import ActionsGroupe from '@/components/ActionsGroupe.vue'
 import RepertoireGroupe from '@/components/RepertoireGroupe.vue'
+import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import { evenementsApi } from '@/services/evenements'
+import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
-import { evenementsDemo } from '@/data/groupes'
+import { libelleHoraire, libelleJours, libelleType, listeNoms } from '@/utils/evenements'
 
 const route = useRoute()
 const store = useGroupesStore()
+const auth = useAuthStore()
 
 const group = computed(() => {
   const g = store.groupes.find((x) => x.id_grp === Number(route.params.id))
@@ -125,38 +190,106 @@ const group = computed(() => {
     colorClass: couleur(g.id_grp),
     membersCount: g.nb_membres,
     role: g.mon_role,
-    events: evenementsDemo(g.nom_grp),
   }
 })
+
+const estAdmin = computed(() => group.value?.role === 'admin')
+const nbAdmins = ref(null)
 
 const activeTab = ref('apercu')
 watch(
   () => [route.params.id, route.query.tab],
   () => {
     const tab = route.query.tab
-    activeTab.value = ['apercu', 'repertoires', 'membres'].includes(tab)
-      ? tab
-      : 'apercu'
+    activeTab.value = ['apercu', 'repertoires', 'membres'].includes(tab) ? tab : 'apercu'
   },
   { immediate: true },
 )
 
-function typeClass(type) {
-  return type === 'Concert' ? 'type-concert' : 'type-repetition'
+// --- Évènements à venir ------------------------------------------------------
+
+const evenements = ref([])
+const chargementEvenements = ref(true)
+const erreurEvenements = ref('')
+const erreurAction = ref('')
+const enCours = ref(null)
+const formulaireOuvert = ref(false)
+
+let sequence = 0
+async function chargerEvenements() {
+  const idGrp = group.value?.id
+  if (!idGrp) return
+  const n = ++sequence
+  erreurEvenements.value = ''
+  try {
+    const data = await evenementsApi.aVenir(auth.token, idGrp)
+    if (n === sequence) evenements.value = data
+  } catch (err) {
+    if (n === sequence) erreurEvenements.value = err.message
+  } finally {
+    if (n === sequence) chargementEvenements.value = false
+  }
 }
 
-function sansReponse(event) {
-  return Math.max(0, group.value.membersCount - event.present - event.absent)
+watch(
+  () => [group.value?.id, activeTab.value],
+  ([id, tab], ancien) => {
+    if (!id || tab !== 'apercu') return
+    if (!ancien || ancien[0] !== id) {
+      evenements.value = []
+      chargementEvenements.value = true
+    }
+    chargerEvenements()
+  },
+  { immediate: true },
+)
+
+function total(event) {
+  return event.presents.length + event.absents.length + event.sans_reponse.length
 }
 
-function repondre(event, reponse) {
-  if (event.myAnswer === 'present') event.present--
-  if (event.myAnswer === 'absent') event.absent--
+function compteurs(event) {
+  return [
+    { cle: 'present', libelle: 'Présents', musiciens: event.presents },
+    { cle: 'absent', libelle: 'Absents', musiciens: event.absents },
+    { cle: 'none', libelle: 'Sans rép.', musiciens: event.sans_reponse },
+  ]
+}
 
-  event.myAnswer = event.myAnswer === reponse ? null : reponse
+function remplacer(maj) {
+  const i = evenements.value.findIndex((e) => e.id_event === maj.id_event)
+  if (i !== -1) evenements.value[i] = maj
+}
 
-  if (event.myAnswer === 'present') event.present++
-  if (event.myAnswer === 'absent') event.absent++
+// Recliquer sur le même bouton ne retire pas la réponse (manuel §3).
+async function repondre(event, reponse) {
+  if (event.ma_reponse === reponse) return
+  erreurAction.value = ''
+  enCours.value = event.id_event
+  try {
+    remplacer(await evenementsApi.repondre(auth.token, group.value.id, event.id_event, reponse))
+  } catch (err) {
+    erreurAction.value = err.message
+  } finally {
+    enCours.value = null
+  }
+}
+
+async function supprimer(event) {
+  if (!window.confirm(`Supprimer « ${event.titre} » (${libelleJours(event)}) ?`)) return
+  erreurAction.value = ''
+  try {
+    await evenementsApi.supprimer(auth.token, group.value.id, event.id_event)
+    evenements.value = evenements.value.filter((e) => e.id_event !== event.id_event)
+    store.rafraichirGroupe(group.value.id).catch(() => {})
+  } catch (err) {
+    erreurAction.value = err.message
+  }
+}
+
+function evenementCree() {
+  formulaireOuvert.value = false
+  chargerEvenements()
 }
 </script>
 
@@ -315,6 +448,47 @@ button {
   border-radius: 20px;
 }
 
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.section-head .section-title {
+  margin: 0;
+}
+
+.section-gap {
+  margin-top: 32px;
+}
+
+.btn-dark {
+  background: #111;
+  color: white;
+  border: 1px solid #111;
+  border-radius: 30px;
+  padding: 9px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-dark:hover {
+  background: #000;
+}
+
+.load-error {
+  background: #fdf0ef;
+  color: #c0322b;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
 .type-repetition {
   background-color: #d6e4fd;
   color: #1c3d7a;
@@ -348,8 +522,13 @@ button {
   white-space: nowrap;
 }
 
-.btn-outline:hover {
+.btn-outline:not(:disabled):hover {
   background-color: #f4f5f7;
+}
+
+.btn-outline:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .event-stats {
@@ -365,9 +544,40 @@ button {
 }
 
 .stat {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 5px;
+  cursor: default;
+  border-radius: 8px;
+}
+
+.stat:focus-visible {
+  outline: 2px solid #2f6fe0;
+  outline-offset: 2px;
+}
+
+/* Infobulle : le nom des musiciens qui ont donné cette réponse */
+.tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1c1e21;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.stat:hover .tip,
+.stat:focus .tip {
+  display: block;
 }
 
 .stat strong {
@@ -416,6 +626,48 @@ button {
 
 .btn-answer:hover {
   border-color: #1c1e21;
+}
+
+.btn-answer:disabled {
+  cursor: default;
+}
+
+.btn-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8a8d93;
+  cursor: pointer;
+}
+
+.btn-delete:hover {
+  color: #c0322b;
+  background: #fdf0ef;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
 .btn-answer.selected {

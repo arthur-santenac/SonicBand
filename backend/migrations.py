@@ -12,7 +12,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 # Tables apparues après la première version de la base.
-TABLES_AJOUTEES = ("piece_jointe",)
+TABLES_AJOUTEES = ("piece_jointe", "participation")
 
 # table -> [(colonne, définition SQL valable pour SQLite et PostgreSQL)]
 COLONNES_AJOUTEES = {
@@ -23,6 +23,7 @@ COLONNES_AJOUTEES = {
             "INTEGER REFERENCES disponibilite(id_dispo) ON DELETE CASCADE",
         ),
     ],
+    "evenement": [("date_fin_event", "DATE")],
 }
 
 

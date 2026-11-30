@@ -47,7 +47,16 @@
         </header>
 
         <MesDisponibilites v-if="vue === 'moi'" v-model:lundi="lundi" />
-        <DisponibilitesGroupe v-else v-model:lundi="lundi" :id-grp="groupe.id_grp" />
+        <div v-else class="groupe-layout" :class="{ 'avec-panneau': estAdmin }">
+          <DisponibilitesGroupe v-model:lundi="lundi" :id-grp="groupe.id_grp" />
+          <!-- Fixer une date : réservé aux admins (manuel §4) -->
+          <aside v-if="estAdmin" class="panneau">
+            <FormulaireEvenement :id-grp="groupe.id_grp" />
+            <RouterLink class="lien-apercu" :to="{ name: 'group', params: { id: groupe.id_grp } }">
+              Voir les événements dans l'aperçu ›
+            </RouterLink>
+          </aside>
+        </div>
       </template>
 
       <p v-else-if="!store.charge" class="empty-state">{{ store.erreur || 'Chargement…' }}</p>
@@ -70,6 +79,7 @@ import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
 import MesDisponibilites from '@/components/MesDisponibilites.vue'
 import DisponibilitesGroupe from '@/components/DisponibilitesGroupe.vue'
+import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
 import { useGroupesStore } from '@/stores/groupes'
 import { lundiDe } from '@/utils/semaine'
 
@@ -81,6 +91,7 @@ const store = useGroupesStore()
 const lundi = ref(lundiDe())
 
 const groupe = computed(() => store.groupes.find((g) => g.id_grp === Number(route.params.id)))
+const estAdmin = computed(() => groupe.value?.mon_role === 'admin')
 const vue = computed(() => (route.query.vue === 'groupe' ? 'groupe' : 'moi'))
 
 function choisirVue(v) {
@@ -154,5 +165,36 @@ h1 {
 
 .empty-state {
   color: #65676b;
+}
+
+.groupe-layout.avec-panneau {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.panneau {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lien-apercu {
+  align-self: center;
+  color: #1c1e21;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lien-apercu:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1100px) {
+  .groupe-layout.avec-panneau {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

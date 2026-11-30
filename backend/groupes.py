@@ -6,7 +6,11 @@ Règles (manuel §2 et §7) :
 - l'invité accepte (il devient membre) ou supprime l'invitation depuis sa boîte de réception ;
 - un admin peut nommer un membre admin, ou repasser un admin en membre ;
 - un admin retire n'importe quel autre musicien ;
-- un groupe garde toujours au moins un admin.
+- un groupe garde toujours au moins un admin ;
+- un membre peut quitter le groupe ; un admin ne peut le quitter que s'il reste
+  au moins un autre admin ;
+- un admin peut supprimer le groupe, avec tout son contenu (répertoires,
+  évènements, matériel du groupe, invitations).
 """
 
 from typing import Annotated
@@ -18,7 +22,24 @@ from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
 from backend.database import get_db
-from backend.models import Groupe, Invitation, Utilisateur, UtilisateurGroupe
+from backend.evenements import oublier_reponses, prochain_evenement, supprimer_evenements
+from backend.models import (
+    Equipement,
+    EvenementEquipement,
+    Evenement,
+    Groupe,
+    GroupeEquipement,
+    GroupeEvenement,
+    Invitation,
+    Morceau,
+    PieceJointe,
+    Repertoire,
+    RepertoireMorceau,
+    Utilisateur,
+    UtilisateurEquipement,
+    UtilisateurGroupe,
+    Vote,
+)
 from backend.permissions import (
     ADMIN,
     MEMBRE,
@@ -64,6 +85,7 @@ def _groupe_out(db: Session, groupe: Groupe, role: str) -> GroupeOut:
         date_crea_grp=groupe.date_crea_grp,
         nb_membres=_nb_membres(db, groupe.id_grp),
         mon_role=role,
+        prochain_evenement=prochain_evenement(db, groupe.id_grp),
     )
 
 
@@ -112,6 +134,89 @@ def mes_groupes(user: CurrentUser, db: DbSession) -> list[GroupeOut]:
 @router.get("/groupes/{id_grp}", response_model=GroupeOut)
 def detail_groupe(id_grp: int, membership: Membership, db: DbSession) -> GroupeOut:
     return _groupe_out(db, db.get(Groupe, id_grp), membership.role)
+
+
+def _supprimer_contenu_groupe(db: Session, id_grp: int) -> None:
+    """Supprime tout ce qui appartient au groupe.
+
+    On n'attend pas les ON DELETE CASCADE : SQLite ne les applique pas par défaut.
+    Ce qui est partagé avec un autre groupe (évènement, morceau, équipement) est gardé.
+    """
+    # Évènements : ceux du groupe seul sont supprimés, les autres seulement détachés.
+    ids_event = list(db.scalars(select(GroupeEvenement.id_event).where(GroupeEvenement.id_grp == id_grp)))
+    partages = set(
+        db.scalars(
+            select(GroupeEvenement.id_event).where(
+                GroupeEvenement.id_event.in_(ids_event), GroupeEvenement.id_grp != id_grp
+            )
+        )
+    )
+    db.execute(GroupeEvenement.__table__.delete().where(GroupeEvenement.id_grp == id_grp))
+    supprimer_evenements(db, [i for i in ids_event if i not in partages])
+
+    # Répertoires, puis les morceaux qui ne sont plus dans aucun répertoire.
+    ids_rep = list(db.scalars(select(Repertoire.id_rep).where(Repertoire.id_grp == id_grp)))
+    if ids_rep:
+        ids_song = set(
+            db.scalars(select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_rep.in_(ids_rep)))
+        )
+        db.execute(RepertoireMorceau.__table__.delete().where(RepertoireMorceau.id_rep.in_(ids_rep)))
+        db.execute(
+            Evenement.__table__.update().where(Evenement.id_rep.in_(ids_rep)).values(id_rep=None)
+        )
+        db.execute(Repertoire.__table__.delete().where(Repertoire.id_rep.in_(ids_rep)))
+        encore_utilises = set(
+            db.scalars(select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_song.in_(ids_song)))
+        )
+        orphelins = list(ids_song - encore_utilises)
+        if orphelins:
+            db.execute(PieceJointe.__table__.delete().where(PieceJointe.id_song.in_(orphelins)))
+            db.execute(Vote.__table__.delete().where(Vote.id_song.in_(orphelins)))
+            db.execute(Morceau.__table__.delete().where(Morceau.id_song.in_(orphelins)))
+
+    # Matériel du groupe : supprimé s'il n'est plus utilisé ailleurs.
+    ids_equipement = list(
+        db.scalars(select(GroupeEquipement.id_equipement).where(GroupeEquipement.id_grp == id_grp))
+    )
+    db.execute(GroupeEquipement.__table__.delete().where(GroupeEquipement.id_grp == id_grp))
+    for id_equipement in ids_equipement:
+        utilise = any(
+            db.scalar(select(table.id_equipement).where(table.id_equipement == id_equipement).limit(1))
+            is not None
+            for table in (UtilisateurEquipement, GroupeEquipement, EvenementEquipement)
+        )
+        if not utilise:
+            db.execute(Equipement.__table__.delete().where(Equipement.id_equipement == id_equipement))
+
+    db.execute(Invitation.__table__.delete().where(Invitation.id_grp == id_grp))
+    db.execute(UtilisateurGroupe.__table__.delete().where(UtilisateurGroupe.id_grp == id_grp))
+    db.execute(Groupe.__table__.delete().where(Groupe.id_grp == id_grp))
+
+
+@router.delete("/groupes/{id_grp}", status_code=status.HTTP_204_NO_CONTENT)
+def supprimer_groupe(id_grp: int, _membership: GestionnaireMembership, db: DbSession) -> Response:
+    """Supprime définitivement le groupe (réservé aux admins)."""
+    _supprimer_contenu_groupe(db, id_grp)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/groupes/{id_grp}/quitter", status_code=status.HTTP_204_NO_CONTENT)
+def quitter_groupe(id_grp: int, membership: Membership, db: DbSession) -> Response:
+    """Le musicien connecté quitte le groupe.
+
+    Un admin ne peut partir que s'il reste au moins un autre admin.
+    """
+    if (membership.role or MEMBRE) == ADMIN and _nb_admins(db, id_grp) <= 1:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Tu es le seul admin du groupe : nomme d'abord un autre admin, "
+            "ou supprime le groupe.",
+        )
+    oublier_reponses(db, membership.id_user, id_grp)
+    db.delete(membership)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Membres ------------------------------------------------------------------
@@ -168,9 +273,13 @@ def retirer_membre(
     if cible is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ce musicien ne fait pas partie du groupe.")
     if cible.id_user == membership.id_user:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu ne peux pas te retirer toi-même du groupe.")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "Pour partir du groupe, utilise « Quitter le groupe ».",
+        )
     if not peut_retirer(membership.role, cible.role or MEMBRE):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu ne peux pas retirer ce musicien.")
+    oublier_reponses(db, cible.id_user, id_grp)
     db.delete(cible)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

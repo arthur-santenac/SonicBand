@@ -258,6 +258,8 @@ class Evenement(Base):
     titre_event: Mapped[str] = mapped_column(String(255), nullable=False)
     type: Mapped[str | None] = mapped_column(String(100))
     date_event: Mapped[date | None] = mapped_column(Date)
+    # Dernier jour d'un évènement sur plusieurs jours (NULL = même jour que date_event).
+    date_fin_event: Mapped[date | None] = mapped_column(Date)
     heure_debut_event: Mapped[time | None] = mapped_column(Time)
     heure_fin_event: Mapped[time | None] = mapped_column(Time)
     lieu_event: Mapped[str | None] = mapped_column(String(255))
@@ -272,6 +274,29 @@ class Evenement(Base):
     equipements_associes: Mapped[list["EvenementEquipement"]] = relationship(
         back_populates="evenement", passive_deletes=True
     )
+    participations: Mapped[list["Participation"]] = relationship(
+        back_populates="evenement", passive_deletes=True
+    )
+
+
+class Participation(Base):
+    """Réponse d'un musicien à un évènement : « present » (Je viens) ou « absent »."""
+
+    __tablename__ = "participation"
+    __table_args__ = (CheckConstraint("reponse IN ('present', 'absent')"),)
+
+    id_user: Mapped[int] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="CASCADE"), primary_key=True
+    )
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), primary_key=True
+    )
+    reponse: Mapped[str] = mapped_column(String(20), nullable=False)
+    date_reponse: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    evenement: Mapped["Evenement"] = relationship(back_populates="participations")
 
 
 class GroupeEvenement(Base):
@@ -398,6 +423,8 @@ __all__ = [
     "GroupeEvenement",
     "Invitation",
     "Morceau",
+    "Participation",
+    "PieceJointe",
     "Repertoire",
     "RepertoireMorceau",
     "Utilisateur",

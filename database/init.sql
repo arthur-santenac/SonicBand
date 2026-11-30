@@ -75,6 +75,8 @@ CREATE TABLE Evenement (
     titre_event VARCHAR(255) NOT NULL,
     type VARCHAR(100),
     date_event DATE,
+    -- Dernier jour d'un évènement sur plusieurs jours (NULL = même jour que date_event).
+    date_fin_event DATE,
     heure_debut_event TIME,
     heure_fin_event TIME,
     lieu_event VARCHAR(255),
@@ -87,6 +89,17 @@ CREATE TABLE Groupe_Evenement (
     id_event INT NOT NULL,
     PRIMARY KEY (id_grp, id_event),
     FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE,
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
+);
+
+-- Réponse d'un musicien à un évènement : « Je viens » (present) ou « Je ne peux pas » (absent).
+CREATE TABLE Participation (
+    id_user INT NOT NULL,
+    id_event INT NOT NULL,
+    reponse VARCHAR(20) NOT NULL CHECK (reponse IN ('present', 'absent')),
+    date_reponse TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_user, id_event),
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
     FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
 );
 
