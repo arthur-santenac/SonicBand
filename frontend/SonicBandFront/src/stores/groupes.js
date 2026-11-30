@@ -54,6 +54,20 @@ export const useGroupesStore = defineStore('groupes', () => {
     mettreAJour(await groupesApi.detail(token(), idGrp))
   }
 
+  function oublier(idGrp) {
+    groupes.value = groupes.value.filter((g) => g.id_grp !== Number(idGrp))
+  }
+
+  async function supprimer(idGrp) {
+    await groupesApi.supprimer(token(), idGrp)
+    oublier(idGrp)
+  }
+
+  async function quitter(idGrp) {
+    await groupesApi.quitter(token(), idGrp)
+    oublier(idGrp)
+  }
+
   async function accepter(invitation) {
     const groupe = await groupesApi.accepter(token(), invitation.id_invit)
     invitations.value = invitations.value.filter((i) => i.id_invit !== invitation.id_invit)
@@ -81,6 +95,8 @@ export const useGroupesStore = defineStore('groupes', () => {
     charger,
     creer,
     rafraichirGroupe,
+    supprimer,
+    quitter,
     accepter,
     refuser,
     vider,

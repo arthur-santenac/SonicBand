@@ -69,6 +69,7 @@ class GroupeOut(BaseModel):
     date_crea_grp: datetime | None = None
     nb_membres: int
     mon_role: str
+    prochain_evenement: "ProchainEvenementOut | None" = None
 
 
 class RoleIn(BaseModel):
@@ -203,6 +204,9 @@ class _HorairesIn(BaseModel):
     heure_debut: time | None = None
     heure_fin: time | None = None
 
+    def _plusieurs_jours(self) -> bool:
+        return False
+
     @model_validator(mode="after")
     def horaires_coherents(self):
         if self.toute_journee:
@@ -212,7 +216,7 @@ class _HorairesIn(BaseModel):
             raise ValueError("Les heures de début et de fin sont obligatoires.")
         self.heure_debut = self.heure_debut.replace(second=0, microsecond=0, tzinfo=None)
         self.heure_fin = self.heure_fin.replace(second=0, microsecond=0, tzinfo=None)
-        if self.heure_fin <= self.heure_debut:
+        if self.heure_fin <= self.heure_debut and not self._plusieurs_jours():
             raise ValueError("L'heure de fin doit être après l'heure de début.")
         return self
 
@@ -273,3 +277,70 @@ class DisponibilitesGroupeOut(BaseModel):
     semaine: date
     membres: list[MembreDispoOut]
     creneaux: list[CreneauGroupeOut]
+
+
+# --- Évènements -----------------------------------------------------------------
+
+TypeEvenement = Literal["repetition", "concert"]
+Reponse = Literal["present", "absent"]
+
+
+class EvenementIn(_HorairesIn):
+    """« Fixer une date » : répétition ou concert, réservé aux admins du groupe."""
+
+    type: TypeEvenement
+    date_debut: date
+    date_fin: date | None = None  # None = même jour que date_debut
+    lieu: str | None = Field(default=None, max_length=255)
+    titre: str | None = Field(default=None, max_length=255)
+
+    @field_validator("lieu", "titre")
+    @classmethod
+    def texte_nettoye(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+    def _plusieurs_jours(self) -> bool:
+        # Sur plusieurs jours, l'heure de fin peut être avant l'heure de début
+        # (ex. du samedi 20h au dimanche 2h).
+        return self.date_fin is not None and self.date_fin > self.date_debut
+
+    @model_validator(mode="after")
+    def dates_coherentes(self):
+        if self.date_fin is not None and self.date_fin < self.date_debut:
+            raise ValueError("Le jour de fin doit être le même jour ou après le jour de début.")
+        if self.date_fin == self.date_debut:
+            self.date_fin = None
+        return self
+
+
+class MusicienOut(BaseModel):
+    id_user: int
+    nom_user: str
+
+
+class EvenementOut(BaseModel):
+    id_event: int
+    titre: str
+    type: str  # « repetition » ou « concert »
+    date_debut: date
+    date_fin: date  # = date_debut pour un évènement d'un seul jour
+    heure_debut: str  # « HH:MM »
+    heure_fin: str
+    toute_journee: bool
+    lieu: str | None = None
+    presents: list[MusicienOut]
+    absents: list[MusicienOut]
+    sans_reponse: list[MusicienOut]
+    ma_reponse: str | None = None  # « present », « absent » ou None
+
+
+class ParticipationIn(BaseModel):
+    reponse: Reponse
+
+
+class ProchainEvenementOut(BaseModel):
+    id_event: int
+    type: str
+    date_debut: date

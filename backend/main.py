@@ -13,6 +13,7 @@ from backend.auth import router as auth_router
 from backend.config import get_settings
 from backend.disponibilites import router as disponibilites_router
 from backend.equipements import router as equipements_router
+from backend.evenements import router as evenements_router
 from backend.groupes import router as groupes_router
 from backend.repertoires import router as repertoires_router
 
@@ -49,6 +50,7 @@ app.include_router(groupes_router)
 app.include_router(equipements_router)
 app.include_router(repertoires_router)
 app.include_router(disponibilites_router)
+app.include_router(evenements_router)
 
 
 @app.get("/api/health")

@@ -24,7 +24,9 @@
             </div>
             <div class="group-details">
               <h3>{{ group.name }}</h3>
-              <p>{{ group.membersCount }} musiciens · {{ prochainEvenement(group) }}</p>
+              <p>
+                {{ group.membersCount }} musiciens · {{ resumeProchainEvenement(group.prochain) }}
+              </p>
             </div>
           </RouterLink>
 
@@ -45,7 +47,7 @@ import { RouterLink } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
-import { evenementsDemo, prochainEvenement } from '@/data/groupes'
+import { resumeProchainEvenement } from '@/utils/evenements'
 
 const auth = useAuthStore()
 const store = useGroupesStore()
@@ -59,7 +61,7 @@ const groups = computed(() =>
     initial: initiale(g.nom_grp),
     colorClass: couleur(g.id_grp),
     membersCount: g.nb_membres,
-    events: evenementsDemo(g.nom_grp),
+    prochain: g.prochain_evenement,
   })),
 )
 </script>
