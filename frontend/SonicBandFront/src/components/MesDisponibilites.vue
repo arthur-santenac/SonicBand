@@ -18,6 +18,8 @@
       <span class="swatch swatch-type"></span> Planning type (chaque semaine)
       <span class="swatch swatch-semaine"></span> Cette semaine seulement
       <span class="swatch swatch-retiree"></span> Retirée cette semaine (clique pour la remettre)
+      <span class="swatch swatch-occupe"></span> Pas disponible : tu as dit « Je viens » à un
+      événement
     </p>
 
     <!-- Ajouter / modifier une plage -->
@@ -168,6 +170,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
 import { disponibilitesApi } from '@/services/disponibilites'
 import { useAuthStore } from '@/stores/auth'
@@ -187,8 +190,11 @@ const props = defineProps({
 const emit = defineEmits(['update:lundi', 'modifie'])
 
 const auth = useAuthStore()
+const router = useRouter()
 
 const plages = ref([])
+// Évènements acceptés (« Je viens ») : créneaux où je ne suis plus disponible.
+const occupations = ref([])
 const erreur = ref('')
 const occupe = ref(false)
 const formulaire = ref(null)
@@ -205,7 +211,10 @@ async function charger() {
   erreur.value = ''
   try {
     const data = await disponibilitesApi.semaine(auth.token, semaine.value)
-    if (n === sequence) plages.value = data.plages
+    if (n === sequence) {
+      plages.value = data.plages
+      occupations.value = data.occupations ?? []
+    }
   } catch (err) {
     if (n === sequence) erreur.value = err.message
   }
@@ -215,14 +224,28 @@ watch(semaine, charger, { immediate: true })
 
 function appliquer(data) {
   plages.value = data.plages
+  occupations.value = data.occupations ?? []
   emit('modifie')
 }
 
 const numeroJour = (iso) => parseIso(iso).getDate()
 const horaires = (p) => formatPlage(versMinutes(p.heure_debut), versMinutes(p.heure_fin, true))
 
-const blocs = computed(() =>
-  plages.value.map((p) => {
+const blocsOccupes = computed(() =>
+  occupations.value.map((o) => ({
+    cle: `ev-${o.id_event}-${o.date}`,
+    jour: o.jour,
+    debut: o.debut,
+    fin: o.fin,
+    libelle: `Occupé · ${o.titre}`,
+    aria: `${JOURS_LONGS[o.jour]} ${formatPlage(o.debut, o.fin)} : pas disponible, ${o.titre} (${o.nom_grp})`,
+    classe: 'bloc-occupe',
+    occupation: o,
+  })),
+)
+
+const blocs = computed(() => [
+  ...plages.value.map((p) => {
     const debut = versMinutes(p.heure_debut)
     const fin = versMinutes(p.heure_fin, true)
     const libelleBloc = p.retiree ? 'Retirée cette semaine' : formatPlage(debut, fin)
@@ -237,9 +260,19 @@ const blocs = computed(() =>
       plage: p,
     }
   }),
-)
+  // Après les plages : les créneaux occupés passent par-dessus.
+  ...blocsOccupes.value,
+])
 
 function cliquerBloc(bloc) {
+  if (bloc.occupation) {
+    const o = bloc.occupation
+    router.push({
+      name: 'event',
+      params: { id: o.id_grp, idEvent: o.id_event, section: 'infos' },
+    })
+    return
+  }
   if (bloc.plage.retiree) remettre(bloc.plage)
   else ouvrirEdition(bloc.plage)
 }
@@ -426,6 +459,16 @@ button:disabled {
   box-shadow: inset 0 0 0 1.5px #2d62c8;
 }
 
+.mes-dispos :deep(.bloc-occupe) {
+  z-index: 2;
+  left: 6px;
+  right: 6px;
+  background: repeating-linear-gradient(-45deg, #f1d9d6, #f1d9d6 6px, #fbecea 6px, #fbecea 12px);
+  color: #8a2620;
+  box-shadow: inset 3px 0 0 #c0322b;
+  font-weight: 600;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -454,6 +497,11 @@ button:disabled {
 
 .swatch-semaine {
   background: #2d62c8;
+}
+
+.swatch-occupe {
+  background: repeating-linear-gradient(-45deg, #f1d9d6, #f1d9d6 3px, #fbecea 3px, #fbecea 6px);
+  box-shadow: inset 2px 0 0 #c0322b;
 }
 
 .swatch-retiree {

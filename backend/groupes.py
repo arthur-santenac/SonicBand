@@ -22,11 +22,11 @@ from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
 from backend.database import get_db
-from backend.evenements import oublier_reponses, prochain_evenement, supprimer_evenements
+from backend.evenements import oublier_membre, prochain_evenement, supprimer_evenements
 from backend.models import (
     Equipement,
     EvenementEquipement,
-    Evenement,
+    EvenementMorceau,
     Groupe,
     GroupeEquipement,
     GroupeEvenement,
@@ -161,15 +161,15 @@ def _supprimer_contenu_groupe(db: Session, id_grp: int) -> None:
             db.scalars(select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_rep.in_(ids_rep)))
         )
         db.execute(RepertoireMorceau.__table__.delete().where(RepertoireMorceau.id_rep.in_(ids_rep)))
-        db.execute(
-            Evenement.__table__.update().where(Evenement.id_rep.in_(ids_rep)).values(id_rep=None)
-        )
         db.execute(Repertoire.__table__.delete().where(Repertoire.id_rep.in_(ids_rep)))
         encore_utilises = set(
             db.scalars(select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_song.in_(ids_song)))
         )
         orphelins = list(ids_song - encore_utilises)
         if orphelins:
+            db.execute(
+                EvenementMorceau.__table__.delete().where(EvenementMorceau.id_song.in_(orphelins))
+            )
             db.execute(PieceJointe.__table__.delete().where(PieceJointe.id_song.in_(orphelins)))
             db.execute(Vote.__table__.delete().where(Vote.id_song.in_(orphelins)))
             db.execute(Morceau.__table__.delete().where(Morceau.id_song.in_(orphelins)))
@@ -213,7 +213,7 @@ def quitter_groupe(id_grp: int, membership: Membership, db: DbSession) -> Respon
             "Tu es le seul admin du groupe : nomme d'abord un autre admin, "
             "ou supprime le groupe.",
         )
-    oublier_reponses(db, membership.id_user, id_grp)
+    oublier_membre(db, membership.id_user, id_grp)
     db.delete(membership)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -279,7 +279,7 @@ def retirer_membre(
         )
     if not peut_retirer(membership.role, cible.role or MEMBRE):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu ne peux pas retirer ce musicien.")
-    oublier_reponses(db, cible.id_user, id_grp)
+    oublier_membre(db, cible.id_user, id_grp)
     db.delete(cible)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -19,6 +19,17 @@
       </div>
     </fieldset>
 
+    <label v-if="form.type === 'autre'" class="field">
+      <span class="field-label">Nom de l'événement</span>
+      <input
+        v-model="form.titre"
+        type="text"
+        maxlength="255"
+        placeholder="Enregistrement, séance photo, réunion…"
+        required
+      />
+    </label>
+
     <div class="row">
       <label class="field">
         <span class="field-label">Jour de début</span>
@@ -52,7 +63,7 @@
         v-model="form.lieu"
         type="text"
         maxlength="255"
-        :placeholder="form.type === 'concert' ? 'La Cave' : 'Studio Nord'"
+        :placeholder="{ concert: 'La Cave', repetition: 'Studio Nord' }[form.type] ?? 'Adresse'"
       />
     </label>
 
@@ -100,6 +111,7 @@ function formulaireVide() {
     heureDebut: '19:00',
     heureFin: '22:00',
     lieu: '',
+    titre: '',
   }
 }
 
@@ -125,9 +137,10 @@ async function envoyer() {
   try {
     const evenement = await evenementsApi.creer(auth.token, props.idGrp, corpsEvenement(form))
     succes.value =
-      evenement.type === 'concert'
-        ? "Concert ajouté à l'aperçu du groupe."
-        : "Répétition ajoutée à l'aperçu du groupe."
+      {
+        concert: "Concert ajouté à l'aperçu du groupe.",
+        repetition: "Répétition ajoutée à l'aperçu du groupe.",
+      }[evenement.type] ?? `« ${evenement.titre} » ajouté à l'aperçu du groupe.`
     Object.assign(form, formulaireVide())
     store.rafraichirGroupe(props.idGrp).catch(() => {})
     emit('cree', evenement)
@@ -182,7 +195,7 @@ fieldset .field-label {
 
 .type-toggle {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .type-btn {
@@ -191,9 +204,9 @@ fieldset .field-label {
   background: white;
   color: #1c1e21;
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 10px 6px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
 }

@@ -64,7 +64,6 @@
           <RouterLink :to="{ name: 'group', params: { id: idGrp } }" class="btn-primary">
             Terminer
           </RouterLink>
-          <RouterLink to="/home" class="btn-secondary">Plus tard</RouterLink>
         </div>
       </template>
     </main>

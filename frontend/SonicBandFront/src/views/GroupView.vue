@@ -52,23 +52,31 @@
             <div class="event-date">
               <strong>{{ libelleJours(event) }}</strong>
               <span>{{ libelleHoraire(event) }}</span>
+              <span v-if="event.heure_arrivee" class="arrivee">
+                Arrivée {{ libelleHeure(event.heure_arrivee) }}
+              </span>
             </div>
 
             <div class="event-info">
-              <span class="event-type" :class="'type-' + event.type">
-                {{ libelleType(event.type) }}
+              <span class="event-type" :class="'type-' + event.type" :title="event.titre">
+                {{ libelleType(event.type, event.titre) }}
               </span>
               <span class="event-place">{{ event.lieu || 'Lieu à préciser' }}</span>
             </div>
 
-            <div class="event-links" v-if="event.type === 'concert'">
-              <button type="button" class="btn-outline" disabled title="Bientôt disponible">
-                Voir la setlist
-              </button>
-              <button type="button" class="btn-outline" disabled title="Bientôt disponible">
-                Listes de matériel
-              </button>
-            </div>
+            <nav class="event-links" :aria-label="`Préparer : ${event.titre}`">
+              <RouterLink
+                v-for="lien in LIENS_EVENEMENT"
+                :key="lien.section"
+                class="btn-outline"
+                :to="{
+                  name: 'event',
+                  params: { id: group.id, idEvent: event.id_event, section: lien.section },
+                }"
+              >
+                {{ lien.libelle }}
+              </RouterLink>
+            </nav>
 
             <div class="event-stats">
               <span
@@ -174,7 +182,19 @@ import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
-import { libelleHoraire, libelleJours, libelleType, listeNoms } from '@/utils/evenements'
+import {
+  libelleHeure,
+  libelleHoraire,
+  libelleJours,
+  libelleType,
+  listeNoms,
+} from '@/utils/evenements'
+
+const LIENS_EVENEMENT = [
+  { section: 'infos', libelle: 'Infos' },
+  { section: 'setlist', libelle: 'Setlist' },
+  { section: 'materiel', libelle: 'Matériel' },
+]
 
 const route = useRoute()
 const store = useGroupesStore()
@@ -434,6 +454,7 @@ button {
 }
 
 .event-info {
+  min-width: 170px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -494,6 +515,21 @@ button {
   color: #1c3d7a;
 }
 
+.type-autre {
+  background-color: #fbe7c6;
+  color: #6b4a12;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrivee {
+  font-size: 0.78rem !important;
+  color: #1c3d7a !important;
+  font-weight: 500;
+}
+
 .type-concert {
   background-color: #ead9f9;
   color: #4b2a6b;
@@ -511,6 +547,7 @@ button {
 }
 
 .btn-outline {
+  text-decoration: none;
   background: white;
   border: 1px solid #1c1e21;
   color: #1c1e21;
@@ -522,13 +559,8 @@ button {
   white-space: nowrap;
 }
 
-.btn-outline:not(:disabled):hover {
+.btn-outline:hover {
   background-color: #f4f5f7;
-}
-
-.btn-outline:disabled {
-  cursor: default;
-  opacity: 0.55;
 }
 
 .event-stats {

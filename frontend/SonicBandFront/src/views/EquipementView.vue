@@ -30,10 +30,7 @@
       <p v-if="loading" class="empty-state" aria-live="polite">Chargement des équipements…</p>
 
       <template v-else-if="group">
-        <section
-          class="equipment-section"
-          aria-labelledby="group-equipment-title"
-        >
+        <section class="equipment-section" aria-labelledby="group-equipment-title">
           <h2 id="group-equipment-title" class="visually-hidden">Équipements du groupe</h2>
           <div class="table-header" aria-hidden="true">
             <span class="col-name">Équipement</span>
@@ -42,11 +39,7 @@
           </div>
 
           <div class="equipment-list">
-            <div
-              class="equipment-item"
-              v-for="item in groupEquipment"
-              :key="item.id_equipement"
-            >
+            <div class="equipment-item" v-for="item in groupEquipment" :key="item.id_equipement">
               <span class="item-name">{{ item.nom_equipement }}</span>
               <span class="item-owner">{{ item.proprietaire }}</span>
               <button
@@ -65,10 +58,7 @@
           </div>
         </section>
 
-        <section
-          class="my-equipment-section"
-          aria-labelledby="my-equipment-title"
-        >
+        <section class="my-equipment-section" aria-labelledby="my-equipment-title">
           <header class="section-header">
             <div>
               <h2 id="my-equipment-title">Mes équipements</h2>
@@ -77,11 +67,7 @@
           </header>
 
           <div class="equipment-list">
-            <div
-              class="equipment-item"
-              v-for="item in myEquipment"
-              :key="item.id_equipement"
-            >
+            <div class="equipment-item" v-for="item in myEquipment" :key="item.id_equipement">
               <span class="item-name">{{ item.nom_equipement }}</span>
               <button
                 type="button"
@@ -195,9 +181,7 @@ const modalType = ref(null)
 const newEquipmentName = ref('')
 let loadSequence = 0
 
-const group = computed(() =>
-  store.groupes.find((item) => item.id_grp === Number(route.params.id)),
-)
+const group = computed(() => store.groupes.find((item) => item.id_grp === Number(route.params.id)))
 
 function naviguerVersOnglet(onglet) {
   router.push({
@@ -241,11 +225,9 @@ async function loadEquipment() {
   }
 }
 
-watch(
-  [() => route.params.id, () => store.charge, () => store.erreur],
-  loadEquipment,
-  { immediate: true },
-)
+watch([() => route.params.id, () => store.charge, () => store.erreur], loadEquipment, {
+  immediate: true,
+})
 
 function openModal(type) {
   modalType.value = type
@@ -432,7 +414,9 @@ h2 {
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
 }
 
 .btn-primary {

@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+# Lance le backend (SQLite) et le frontend. Ctrl+C arrête les deux.
 cd "$(dirname "$0")"
 
 source backend/venv/bin/activate
