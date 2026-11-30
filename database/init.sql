@@ -80,8 +80,8 @@ CREATE TABLE Evenement (
     heure_debut_event TIME,
     heure_fin_event TIME,
     lieu_event VARCHAR(255),
-    id_rep INT,
-    FOREIGN KEY (id_rep) REFERENCES Repertoire(id_rep) ON DELETE SET NULL
+    -- Heure à laquelle les musiciens doivent arriver (les autres infos sont dans Evenement_Info).
+    heure_arrivee TIME
 );
 
 CREATE TABLE Groupe_Evenement (
@@ -141,6 +141,26 @@ CREATE TABLE Repertoire_Morceau (
     position INT,
     PRIMARY KEY (id_rep, id_song),
     FOREIGN KEY (id_rep) REFERENCES Repertoire(id_rep) ON DELETE CASCADE,
+    FOREIGN KEY (id_song) REFERENCES Morceau(id_song) ON DELETE CASCADE
+);
+
+-- Setlist d'un évènement (concert, répétition ou autre) : morceaux dans l'ordre.
+-- Infos pratiques d'un évènement, ajoutées par les admins : un titre et une description.
+CREATE TABLE Evenement_Info (
+    id_info SERIAL PRIMARY KEY,
+    id_event INT NOT NULL,
+    titre_info VARCHAR(100) NOT NULL,
+    description_info TEXT,
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
+);
+CREATE INDEX ix_evenement_info_id_event ON Evenement_Info (id_event);
+
+CREATE TABLE Evenement_Morceau (
+    id_event INT NOT NULL,
+    id_song INT NOT NULL,
+    position INT NOT NULL,
+    PRIMARY KEY (id_event, id_song),
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE,
     FOREIGN KEY (id_song) REFERENCES Morceau(id_song) ON DELETE CASCADE
 );
 

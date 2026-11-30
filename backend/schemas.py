@@ -252,9 +252,25 @@ class PlageOut(BaseModel):
     retiree: bool  # plage du planning type retirée pour cette semaine
 
 
+class OccupationOut(BaseModel):
+    """Créneau pris par un évènement auquel l'utilisateur a répondu « Je viens »."""
+
+    id_event: int
+    id_grp: int
+    nom_grp: str
+    titre: str
+    type: str
+    date: date
+    jour: int  # 0 = lundi
+    debut: int  # minutes depuis minuit
+    fin: int  # minutes depuis minuit (1440 = minuit)
+
+
 class SemaineDispoOut(BaseModel):
     semaine: date  # lundi de la semaine
     plages: list[PlageOut]
+    # Évènements acceptés : l'utilisateur n'est pas disponible sur ces créneaux.
+    occupations: list[OccupationOut] = []
 
 
 class MembreDispoOut(BaseModel):
@@ -281,12 +297,21 @@ class DisponibilitesGroupeOut(BaseModel):
 
 # --- Évènements -----------------------------------------------------------------
 
-TypeEvenement = Literal["repetition", "concert"]
+TypeEvenement = Literal["repetition", "concert", "autre"]
 Reponse = Literal["present", "absent"]
 
 
+def _texte(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return value.strip() or None
+
+
 class EvenementIn(_HorairesIn):
-    """« Fixer une date » : répétition ou concert, réservé aux admins du groupe."""
+    """« Fixer une date » : répétition, concert ou autre évènement (réservé aux admins).
+
+    Pour un évènement « autre », le nom est obligatoire (ex. « Enregistrement studio »).
+    """
 
     type: TypeEvenement
     date_debut: date
@@ -297,9 +322,7 @@ class EvenementIn(_HorairesIn):
     @field_validator("lieu", "titre")
     @classmethod
     def texte_nettoye(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        return value.strip() or None
+        return _texte(value)
 
     def _plusieurs_jours(self) -> bool:
         # Sur plusieurs jours, l'heure de fin peut être avant l'heure de début
@@ -312,7 +335,55 @@ class EvenementIn(_HorairesIn):
             raise ValueError("Le jour de fin doit être le même jour ou après le jour de début.")
         if self.date_fin == self.date_debut:
             self.date_fin = None
+        if self.type == "autre" and not self.titre:
+            raise ValueError("Donne un nom à l'événement.")
         return self
+
+
+class EvenementUpdate(BaseModel):
+    """Modification partielle d'un évènement : seuls les champs envoyés changent."""
+
+    heure_arrivee: time | None = None
+    titre: str | None = Field(default=None, max_length=255)
+    lieu: str | None = Field(default=None, max_length=255)
+    toute_journee: bool | None = None
+    heure_debut: time | None = None
+    heure_fin: time | None = None
+
+    @field_validator("titre", "lieu")
+    @classmethod
+    def texte_evenement(cls, value: str | None) -> str | None:
+        return _texte(value)
+
+    @field_validator("heure_arrivee", "heure_debut", "heure_fin")
+    @classmethod
+    def heure_sans_secondes(cls, value: time | None) -> time | None:
+        return value.replace(second=0, microsecond=0, tzinfo=None) if value else None
+
+
+class InfoEvenementIn(BaseModel):
+    """Info pratique libre d'un évènement (ex. « Logement » : « Hôtel Ibis »)."""
+
+    titre: str = Field(max_length=100)
+    description: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("titre", "description")
+    @classmethod
+    def texte_info(cls, value: str | None) -> str | None:
+        return _texte(value)
+
+    @field_validator("titre")
+    @classmethod
+    def titre_obligatoire(cls, value: str | None) -> str:
+        if not value:
+            raise ValueError("Donne un titre à l'info.")
+        return value
+
+
+class InfoEvenementOut(BaseModel):
+    id_info: int
+    titre: str
+    description: str | None = None
 
 
 class MusicienOut(BaseModel):
@@ -323,7 +394,7 @@ class MusicienOut(BaseModel):
 class EvenementOut(BaseModel):
     id_event: int
     titre: str
-    type: str  # « repetition » ou « concert »
+    type: str  # « repetition », « concert » ou « autre »
     date_debut: date
     date_fin: date  # = date_debut pour un évènement d'un seul jour
     heure_debut: str  # « HH:MM »
@@ -334,6 +405,11 @@ class EvenementOut(BaseModel):
     absents: list[MusicienOut]
     sans_reponse: list[MusicienOut]
     ma_reponse: str | None = None  # « present », « absent » ou None
+    # Infos pratiques
+    heure_arrivee: str | None = None  # « HH:MM »
+    infos: list[InfoEvenementOut] = []
+    nb_morceaux: int = 0
+    nb_equipements: int = 0
 
 
 class ParticipationIn(BaseModel):
@@ -343,4 +419,37 @@ class ParticipationIn(BaseModel):
 class ProchainEvenementOut(BaseModel):
     id_event: int
     type: str
+    titre: str
     date_debut: date
+
+
+# --- Setlist et matériel d'un évènement -------------------------------------------
+
+
+class SetlistAjoutIn(BaseModel):
+    id_song: int
+
+
+class SetlistOrdreIn(BaseModel):
+    """Nouvel ordre de la setlist : tous ses morceaux, du premier au dernier."""
+
+    ordre: list[int]
+
+
+class SetlistMorceauOut(BaseModel):
+    id_song: int
+    titre_song: str
+    compositeur: str | None = None
+    position: int
+    repertoires: list[str]
+
+
+class MaterielAjoutIn(BaseModel):
+    id_equipement: int
+
+
+class MaterielOut(BaseModel):
+    id_equipement: int
+    nom_equipement: str
+    proprietaire: str | None = None
+    est_equipement_groupe: bool = False

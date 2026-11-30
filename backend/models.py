@@ -243,9 +243,6 @@ class Repertoire(Base):
     )
 
     groupe: Mapped["Groupe"] = relationship(back_populates="repertoires")
-    evenements: Mapped[list["Evenement"]] = relationship(
-        back_populates="repertoire", passive_deletes=True
-    )
     morceaux_associes: Mapped[list["RepertoireMorceau"]] = relationship(
         back_populates="repertoire", passive_deletes=True
     )
@@ -263,11 +260,9 @@ class Evenement(Base):
     heure_debut_event: Mapped[time | None] = mapped_column(Time)
     heure_fin_event: Mapped[time | None] = mapped_column(Time)
     lieu_event: Mapped[str | None] = mapped_column(String(255))
-    id_rep: Mapped[int | None] = mapped_column(
-        ForeignKey("repertoire.id_rep", ondelete="SET NULL")
-    )
+    # Infos pratiques, remplies par les admins.
+    heure_arrivee: Mapped[time | None] = mapped_column(Time)
 
-    repertoire: Mapped["Repertoire | None"] = relationship(back_populates="evenements")
     groupes_associes: Mapped[list["GroupeEvenement"]] = relationship(
         back_populates="evenement", passive_deletes=True
     )
@@ -277,6 +272,27 @@ class Evenement(Base):
     participations: Mapped[list["Participation"]] = relationship(
         back_populates="evenement", passive_deletes=True
     )
+    morceaux_associes: Mapped[list["EvenementMorceau"]] = relationship(
+        back_populates="evenement", passive_deletes=True
+    )
+    infos: Mapped[list["EvenementInfo"]] = relationship(
+        back_populates="evenement", passive_deletes=True, order_by="EvenementInfo.id_info"
+    )
+
+
+class EvenementInfo(Base):
+    """Info pratique d'un évènement, ajoutée par un admin : un titre et une description."""
+
+    __tablename__ = "evenement_info"
+
+    id_info: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), nullable=False, index=True
+    )
+    titre_info: Mapped[str] = mapped_column(String(100), nullable=False)
+    description_info: Mapped[str | None] = mapped_column(Text)
+
+    evenement: Mapped["Evenement"] = relationship(back_populates="infos")
 
 
 class Participation(Base):
@@ -297,6 +313,23 @@ class Participation(Base):
     )
 
     evenement: Mapped["Evenement"] = relationship(back_populates="participations")
+
+
+class EvenementMorceau(Base):
+    """Setlist d'un évènement : les morceaux à jouer, dans l'ordre (position 1, 2…)."""
+
+    __tablename__ = "evenement_morceau"
+
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), primary_key=True
+    )
+    id_song: Mapped[int] = mapped_column(
+        ForeignKey("morceau.id_song", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    evenement: Mapped["Evenement"] = relationship(back_populates="morceaux_associes")
+    morceau: Mapped["Morceau"] = relationship()
 
 
 class GroupeEvenement(Base):
@@ -418,6 +451,7 @@ __all__ = [
     "Equipement",
     "Evenement",
     "EvenementEquipement",
+    "EvenementMorceau",
     "Groupe",
     "GroupeEquipement",
     "GroupeEvenement",

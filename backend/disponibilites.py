@@ -7,6 +7,10 @@ peut être retirée pour une seule semaine.
 
 Le calendrier du groupe superpose les plages de tous ses membres : chaque créneau
 renvoyé indique qui est libre, le frontend fonce le bleu selon ce nombre.
+
+Quand un musicien répond « Je viens » à un évènement, il n'est plus disponible
+pendant cet évènement : le créneau apparaît comme occupé dans ses disponibilités
+et il n'est plus compté libre dans le calendrier de ses groupes.
 """
 
 from datetime import date, time, timedelta
@@ -18,7 +22,15 @@ from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
 from backend.database import get_db
-from backend.models import Disponibilite, Utilisateur, UtilisateurGroupe
+from backend.models import (
+    Disponibilite,
+    Evenement,
+    Groupe,
+    GroupeEvenement,
+    Participation,
+    Utilisateur,
+    UtilisateurGroupe,
+)
 from backend.permissions import Membership
 from backend.schemas import (
     DEBUT_JOURNEE,
@@ -28,6 +40,7 @@ from backend.schemas import (
     DisponibilitesGroupeOut,
     DisponibiliteUpdate,
     MembreDispoOut,
+    OccupationOut,
     PlageOut,
     SemaineDispoOut,
 )
@@ -102,6 +115,86 @@ def _occurrences(db: Session, ids_user: list[int], debut: date) -> list[tuple[Di
     return resultat
 
 
+def occupations(db: Session, ids_user: list[int], debut: date) -> dict[int, list[OccupationOut]]:
+    """Évènements acceptés (« Je viens ») par ces utilisateurs pendant la semaine du lundi `debut`.
+
+    Un évènement sur plusieurs jours est découpé jour par jour : le premier jour à
+    partir de l'heure de début, les jours du milieu en entier, le dernier jusqu'à
+    l'heure de fin.
+    """
+    fin_semaine = debut + timedelta(days=6)
+    resultat: dict[int, list[OccupationOut]] = {i: [] for i in ids_user}
+    if not ids_user:
+        return resultat
+    rows = db.execute(
+        select(Participation.id_user, Evenement, Groupe.id_grp, Groupe.nom_grp)
+        .join(Evenement, Evenement.id_event == Participation.id_event)
+        .join(GroupeEvenement, GroupeEvenement.id_event == Evenement.id_event)
+        .join(Groupe, Groupe.id_grp == GroupeEvenement.id_grp)
+        .join(
+            UtilisateurGroupe,
+            (UtilisateurGroupe.id_grp == Groupe.id_grp)
+            & (UtilisateurGroupe.id_user == Participation.id_user),
+        )
+        .where(
+            Participation.id_user.in_(ids_user),
+            Participation.reponse == "present",
+            Evenement.date_event <= fin_semaine,
+            or_(
+                Evenement.date_fin_event >= debut,
+                Evenement.date_fin_event.is_(None) & (Evenement.date_event >= debut),
+            ),
+        )
+        .order_by(Evenement.date_event, Evenement.heure_debut_event, Evenement.id_event)
+    ).all()
+    vus: set[tuple[int, int]] = set()
+    for id_user, ev, id_grp, nom_grp in rows:
+        if (id_user, ev.id_event) in vus:  # évènement partagé entre deux groupes
+            continue
+        vus.add((id_user, ev.id_event))
+        premier, dernier = ev.date_event, ev.date_fin_event or ev.date_event
+        h_debut = minutes(ev.heure_debut_event or DEBUT_JOURNEE)
+        h_fin = minutes(ev.heure_fin_event or FIN_JOURNEE, fin=True)
+        jour = max(premier, debut)
+        while jour <= min(dernier, fin_semaine):
+            a = h_debut if jour == premier else 0
+            b = h_fin if jour == dernier else MINUTES_JOUR
+            if b > a:
+                resultat[id_user].append(
+                    OccupationOut(
+                        id_event=ev.id_event,
+                        id_grp=id_grp,
+                        nom_grp=nom_grp,
+                        titre=ev.titre_event,
+                        type=ev.type or "repetition",
+                        date=jour,
+                        jour=jour.weekday(),
+                        debut=a,
+                        fin=b,
+                    )
+                )
+            jour += timedelta(days=1)
+    return resultat
+
+
+def soustraire(
+    plages: list[tuple[int, int]], occupees: list[tuple[int, int]]
+) -> list[tuple[int, int]]:
+    """Retire des plages libres les créneaux occupés (minutes)."""
+    for oa, ob in occupees:
+        restantes = []
+        for a, b in plages:
+            if ob <= a or oa >= b:
+                restantes.append((a, b))
+                continue
+            if a < oa:
+                restantes.append((a, oa))
+            if ob < b:
+                restantes.append((ob, b))
+        plages = restantes
+    return plages
+
+
 def _semaine_out(db: Session, user: Utilisateur, semaine: date) -> SemaineDispoOut:
     debut = lundi(semaine)
     plages = [
@@ -118,7 +211,11 @@ def _semaine_out(db: Session, user: Utilisateur, semaine: date) -> SemaineDispoO
         )
         for plage, jour, retiree in _occurrences(db, [user.id_user], debut)
     ]
-    return SemaineDispoOut(semaine=debut, plages=plages)
+    return SemaineDispoOut(
+        semaine=debut,
+        plages=plages,
+        occupations=occupations(db, [user.id_user], debut)[user.id_user],
+    )
 
 
 def _get_plage(db: Session, id_dispo: int, user: Utilisateur) -> Disponibilite:
@@ -371,6 +468,13 @@ def disponibilites_groupe(
         par_jour.setdefault(jour, {}).setdefault(plage.id_user, []).append(
             (minutes(plage.heure_debut_dispo), minutes(plage.heure_fin_dispo, fin=True))
         )
+
+    # Un musicien qui a dit « Je viens » à un évènement n'est plus libre pendant celui-ci.
+    for id_user, occs in occupations(db, ids, debut).items():
+        for occ in occs:
+            plages_jour = par_jour.get(occ.date, {})
+            if id_user in plages_jour:
+                plages_jour[id_user] = soustraire(plages_jour[id_user], [(occ.debut, occ.fin)])
 
     creneaux = [
         CreneauGroupeOut(date=jour, jour=jour.weekday(), debut=a, fin=b, disponibles=libres)

@@ -12,7 +12,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload, undefer
 
 from backend.database import get_db
-from backend.models import Morceau, PieceJointe, Repertoire, RepertoireMorceau
+from backend.models import (
+    EvenementMorceau,
+    Morceau,
+    PieceJointe,
+    Repertoire,
+    RepertoireMorceau,
+)
 from backend.permissions import Membership
 from backend.schemas import (
     MorceauIn,
@@ -184,6 +190,8 @@ def retirer_morceau(
         select(func.count()).select_from(RepertoireMorceau).where(RepertoireMorceau.id_song == id_song)
     )
     if not encore_utilise:
+        # Il disparaît aussi des setlists où il figurait.
+        db.execute(EvenementMorceau.__table__.delete().where(EvenementMorceau.id_song == id_song))
         db.execute(PieceJointe.__table__.delete().where(PieceJointe.id_song == id_song))
         db.execute(Morceau.__table__.delete().where(Morceau.id_song == id_song))
     db.commit()

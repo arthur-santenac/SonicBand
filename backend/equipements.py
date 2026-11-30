@@ -13,6 +13,7 @@ from backend.models import (
     Equipement,
     Groupe,
     GroupeEquipement,
+    GroupeEvenement,
     Utilisateur,
     UtilisateurEquipement,
     UtilisateurGroupe,
@@ -136,6 +137,16 @@ def retirer_equipement_groupe(
         )
     equipement = db.get(Equipement, id_equipement)
     db.delete(association)
+    # Le matériel retiré du groupe disparaît des listes de matériel de ses évènements.
+    db.execute(
+        EvenementEquipement.__table__.delete().where(
+            EvenementEquipement.id_equipement == id_equipement,
+            EvenementEquipement.id_event.in_(
+                select(GroupeEvenement.id_event).where(GroupeEvenement.id_grp == id_grp)
+            ),
+        )
+    )
+    db.flush()
     _supprimer_si_orphelin(db, equipement)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -198,6 +209,24 @@ def retirer_equipement_personnel(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Équipement personnel introuvable.")
     equipement = db.get(Equipement, id_equipement)
     db.delete(association)
+    db.flush()
+    # S'il n'appartient plus à personne, il disparaît aussi des listes de matériel.
+    encore_possede = db.scalar(
+        select(UtilisateurEquipement.id_equipement)
+        .where(UtilisateurEquipement.id_equipement == id_equipement)
+        .limit(1)
+    ) or db.scalar(
+        select(GroupeEquipement.id_equipement)
+        .where(GroupeEquipement.id_equipement == id_equipement)
+        .limit(1)
+    )
+    if encore_possede is None:
+        db.execute(
+            EvenementEquipement.__table__.delete().where(
+                EvenementEquipement.id_equipement == id_equipement
+            )
+        )
+        db.flush()
     _supprimer_si_orphelin(db, equipement)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
