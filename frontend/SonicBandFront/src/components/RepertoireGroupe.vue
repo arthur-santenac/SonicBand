@@ -183,6 +183,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
 
@@ -224,10 +225,22 @@ watch(
   { immediate: true },
 )
 
-async function charger() {
-  chargement.value = true
-  erreur.value = ''
-  message.value = ''
+useTempsReel(() => charger({ silencieux: true }), {
+  idGrp: () => props.idGrp,
+  occupe: () =>
+    envoiRepertoire.value ||
+    envoiManuel.value ||
+    morceauEnSuppression.value !== null ||
+    morceauEnEnvoi.value !== null,
+})
+
+// `silencieux` : rechargement en temps réel, qui garde l'affichage et les messages.
+async function charger({ silencieux = false } = {}) {
+  if (!silencieux) {
+    chargement.value = true
+    erreur.value = ''
+    message.value = ''
+  }
   try {
     repertoires.value = await repertoiresApi.lister(auth.token, props.idGrp)
     if (!repertoires.value.some((repertoire) => repertoire.id_rep === idRepertoire.value)) {

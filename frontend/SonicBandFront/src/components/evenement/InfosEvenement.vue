@@ -212,12 +212,21 @@ const envoi = ref(false)
 const erreur = ref('')
 const succes = ref('')
 
+const valeursForm = (ev) => ({
+  heure_arrivee: ev.heure_arrivee ?? '',
+  lieu: ev.lieu ?? '',
+  titre: ev.titre,
+})
+
+// Quand l'évènement est rechargé (temps réel), on met à jour les champs, sauf ceux
+// que l'admin est en train de modifier : sa saisie n'est pas écrasée.
 watch(
   () => props.evenement,
-  (ev) => {
-    form.heure_arrivee = ev.heure_arrivee ?? ''
-    form.lieu = ev.lieu ?? ''
-    form.titre = ev.titre
+  (ev, ancien) => {
+    const avant = ancien ? valeursForm(ancien) : null
+    for (const [champ, valeur] of Object.entries(valeursForm(ev))) {
+      if (!avant || form[champ] === avant[champ]) form[champ] = valeur
+    }
   },
   { immediate: true },
 )
@@ -238,6 +247,7 @@ async function enregistrer() {
       props.evenement.id_event,
       champs,
     )
+    Object.assign(form, valeursForm(maj))
     emit('maj', maj)
     succes.value = 'Enregistré. Tous les membres du groupe peuvent le voir.'
     store.rafraichirGroupe(props.idGrp).catch(() => {})

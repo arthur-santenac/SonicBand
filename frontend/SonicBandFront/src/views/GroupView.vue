@@ -179,6 +179,7 @@ import MembresGroupe from '@/components/MembresGroupe.vue'
 import ActionsGroupe from '@/components/ActionsGroupe.vue'
 import RepertoireGroupe from '@/components/RepertoireGroupe.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
@@ -311,6 +312,14 @@ function evenementCree() {
   formulaireOuvert.value = false
   chargerEvenements()
 }
+
+// Temps réel : les évènements à venir et les réponses des autres se mettent à jour seuls.
+useTempsReel(
+  () => {
+    if (activeTab.value === 'apercu') chargerEvenements()
+  },
+  { idGrp: () => group.value?.id, occupe: () => enCours.value !== null },
+)
 </script>
 
 <style scoped>

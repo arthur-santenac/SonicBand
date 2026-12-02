@@ -175,6 +175,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
@@ -218,11 +219,15 @@ const catalogueFiltre = computed(() =>
   }),
 )
 
-async function charger() {
-  chargement.value = true
+let sequence = 0
+// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
+async function charger({ silencieux = false } = {}) {
+  const n = ++sequence
+  if (!silencieux) chargement.value = true
   erreur.value = ''
   try {
-    setlist.value = await evenementsApi.setlist(auth.token, props.idGrp, props.evenement.id_event)
+    const data = await evenementsApi.setlist(auth.token, props.idGrp, props.evenement.id_event)
+    if (n === sequence) setlist.value = data
   } catch (err) {
     erreur.value = err.message
   } finally {
@@ -235,7 +240,9 @@ async function action(appel) {
   erreur.value = ''
   occupe.value = true
   try {
-    setlist.value = await appel()
+    const data = await appel()
+    sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
+    setlist.value = data
     emit('maj', { ...props.evenement, nb_morceaux: setlist.value.length })
   } catch (err) {
     erreur.value = err.message
@@ -284,11 +291,13 @@ const debut = ref('')
 const fin = ref('')
 const erreurHoraires = ref('')
 
+// Horaires changés par quelqu'un d'autre : on les reprend, sauf si l'admin est en
+// train de les modifier ici.
 watch(
   () => [props.evenement.heure_debut, props.evenement.heure_fin],
-  ([d, f]) => {
-    debut.value = d
-    fin.value = f
+  ([d, f], ancien) => {
+    if (!ancien || debut.value === ancien[0]) debut.value = d
+    if (!ancien || fin.value === ancien[1]) fin.value = f
   },
   { immediate: true },
 )
@@ -301,6 +310,8 @@ async function enregistrerHoraires() {
       heure_debut: debut.value,
       heure_fin: fin.value,
     })
+    debut.value = maj.heure_debut
+    fin.value = maj.heure_fin
     emit('maj', maj)
   } catch (err) {
     erreurHoraires.value = err.message
@@ -319,7 +330,14 @@ async function chargerCatalogue() {
   }
 }
 
-onMounted(charger)
+onMounted(() => charger())
+useTempsReel(
+  () => {
+    charger({ silencieux: true })
+    if (props.estAdmin) chargerCatalogue()
+  },
+  { idGrp: () => props.idGrp, occupe: () => occupe.value },
+)
 watch(
   () => props.estAdmin,
   (admin) => admin && chargerCatalogue(),

@@ -172,6 +172,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -222,7 +223,11 @@ async function charger() {
 
 watch(semaine, charger, { immediate: true })
 
+// Temps réel : mes dispos changées depuis un autre onglet, ou un évènement accepté.
+useTempsReel(charger, { occupe: () => occupe.value })
+
 function appliquer(data) {
+  sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
   plages.value = data.plages
   occupations.value = data.occupations ?? []
   emit('modifie')

@@ -67,6 +67,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 import { groupesApi } from '@/services/groupes'
+import { useTempsReel } from '@/composables/useTempsReel'
 
 const props = defineProps({
   idGrp: { type: Number, required: true },
@@ -132,8 +133,9 @@ async function changerRole(m) {
   }
 }
 
-async function charger() {
-  chargement.value = true
+// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
+async function charger({ silencieux = false } = {}) {
+  if (!silencieux) chargement.value = true
   erreur.value = ''
   try {
     const data = await groupesApi.membres(auth.token, props.idGrp)
@@ -184,8 +186,15 @@ async function annuler(inv) {
   }
 }
 
-onMounted(charger)
-watch(() => props.idGrp, charger)
+onMounted(() => charger())
+watch(
+  () => props.idGrp,
+  () => charger(),
+)
+useTempsReel(() => charger({ silencieux: true }), {
+  idGrp: () => props.idGrp,
+  occupe: () => envoi.value || enCours.value !== null,
+})
 watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 </script>
 

@@ -17,6 +17,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
   - **Matériel** : matériel du groupe et des membres à emporter.
 - **Répertoires** : un répertoire par style, avec des morceaux, des liens d'écoute et des pièces jointes (partitions, tablatures…).
 - **Équipement** : le matériel de chaque membre et celui du groupe.
+- **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.
 
 ## Lancer avec Docker
 
@@ -96,6 +97,7 @@ backend/            API FastAPI
   repertoires.py    répertoires, morceaux, pièces jointes
   equipements.py    matériel des membres et du groupe
   permissions.py    rôles admin / membre
+  temps_reel.py     WebSocket : prévient les pages ouvertes qu'une donnée a changé
   migrations.py     mise à jour d'une base existante
   tests/            tests pytest (fixture commune dans conftest.py)
 database/init.sql   schéma PostgreSQL (Docker)
@@ -104,5 +106,6 @@ frontend/SonicBandFront/
   src/components/   composants (formulaires, listes, pages d'un évènement…)
   src/services/     appels à l'API
   src/stores/       état partagé (Pinia)
+  src/composables/  useTempsReel : recharge un composant quand ses données changent
   src/utils/        fonctions de dates et d'affichage, avec leurs tests
 ```
