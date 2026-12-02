@@ -8,7 +8,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 ## Fonctionnalités
 
 - **Comptes** : inscription, connexion (jeton JWT).
-- **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Un admin peut supprimer le groupe. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin.
+- **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Un admin peut supprimer le groupe. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin. Un admin peut ajouter une photo au groupe : elle remplace l'initiale partout où le groupe apparaît.
 - **Disponibilités** : chaque musicien saisit ses plages libres (ponctuelles ou chaque semaine). La heat map du groupe montre quand tout le monde est libre. Quand un musicien répond « Je viens » à un évènement, ce créneau devient « occupé » dans ses disponibilités et il n'est plus compté libre pour ses groupes.
 - **Évènements** : les admins fixent une date. Il y a trois types d'évènements : répétition, concert, ou « autre » avec un nom libre (enregistrement, séance photo…). Dans l'Aperçu, chacun répond « Je viens » ou « Je ne peux pas ».
 - Chaque évènement a trois pages, que tous les membres consultent et que seuls les admins modifient :
@@ -91,7 +91,7 @@ La CI GitHub (`.github/workflows/ci.yml`) lance tout cela à chaque push.
 backend/            API FastAPI
   main.py           point d'entrée (routes, démarrage)
   auth.py           inscription, connexion, utilisateur courant
-  groupes.py        groupes, membres, rôles, invitations, quitter / supprimer
+  groupes.py        groupes, photo, membres, rôles, invitations, quitter / supprimer
   evenements.py     évènements, réponses, infos pratiques, setlist, matériel
   disponibilites.py disponibilités et heat map du groupe
   repertoires.py    répertoires, morceaux, pièces jointes
@@ -106,6 +106,7 @@ frontend/SonicBandFront/
   src/components/   composants (formulaires, listes, pages d'un évènement…)
   src/services/     appels à l'API
   src/stores/       état partagé (Pinia)
-  src/composables/  useTempsReel : recharge un composant quand ses données changent
+  src/composables/  useTempsReel (recharge un composant quand ses données changent),
+                    photo du groupe (affichage et envoi)
   src/utils/        fonctions de dates et d'affichage, avec leurs tests
 ```

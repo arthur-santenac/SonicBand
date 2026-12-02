@@ -20,7 +20,9 @@
             :to="{ name: 'group', params: { id: group.id } }"
           >
             <div class="group-card-header">
-              <div class="card-bubble" :class="group.colorClass">{{ group.initial }}</div>
+              <div class="card-bubble" :class="group.colorClass">
+                <PhotoGroupe :nom="group.name" :url="group.photo" />
+              </div>
             </div>
             <div class="group-details">
               <h3>{{ group.name }}</h3>
@@ -45,8 +47,9 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
+import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import { useAuthStore } from '@/stores/auth'
-import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
+import { couleur, useGroupesStore } from '@/stores/groupes'
 import { resumeProchainEvenement } from '@/utils/evenements'
 
 const auth = useAuthStore()
@@ -58,7 +61,7 @@ const groups = computed(() =>
   store.groupes.map((g) => ({
     id: g.id_grp,
     name: g.nom_grp,
-    initial: initiale(g.nom_grp),
+    photo: g.url_photo,
     colorClass: couleur(g.id_grp),
     membersCount: g.nb_membres,
     prochain: g.prochain_evenement,

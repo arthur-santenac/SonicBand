@@ -110,6 +110,7 @@ class InvitationRecueOut(BaseModel):
     id_invit: int
     id_grp: int
     nom_grp: str
+    url_photo: str | None = None
     invite_par: str | None = None
     date_invit: datetime | None = None
 

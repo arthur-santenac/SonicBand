@@ -33,11 +33,26 @@
           />
           <div class="photo-row">
             <div class="photo-preview" :class="couleur(store.groupes.length + 1)">
-              {{ initiale(nom) }}
+              <PhotoGroupe :nom="nom" :apercu="apercuPhoto" />
             </div>
-            <div>
-              <p class="field-label">Photo du groupe</p>
-              <p class="hint">Pour l'instant, la pastille affiche l'initiale du groupe.</p>
+            <div class="photo-text">
+              <p class="field-label">Photo du groupe <span class="optional">(facultatif)</span></p>
+              <p class="hint">Sans photo, la pastille affiche l'initiale du groupe.</p>
+            </div>
+            <div class="photo-actions">
+              <button v-if="photo" type="button" class="btn-small" @click="choisirPhoto(null)">
+                Retirer
+              </button>
+              <button type="button" class="btn-small" @click="inputPhoto?.click()">
+                {{ photo ? 'Changer' : 'Choisir une photo' }}
+              </button>
+              <input
+                ref="inputPhoto"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                hidden
+                @change="photoChoisie"
+              />
             </div>
           </div>
         </form>
@@ -71,11 +86,13 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import MembresGroupe from '@/components/MembresGroupe.vue'
-import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
+import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import { couleur, useGroupesStore } from '@/stores/groupes'
+import { reduirePhoto, verifierPhoto } from '@/utils/photo'
 
 const route = useRoute()
 const router = useRouter()
@@ -89,6 +106,28 @@ const nom = ref('')
 const erreur = ref('')
 const envoi = ref(false)
 
+// Photo choisie avant la création : envoyée juste après la création du groupe.
+const inputPhoto = ref(null)
+const photo = ref(null)
+const apercuPhoto = ref(null)
+
+function choisirPhoto(fichier) {
+  if (apercuPhoto.value) URL.revokeObjectURL(apercuPhoto.value)
+  photo.value = fichier
+  apercuPhoto.value = fichier ? URL.createObjectURL(fichier) : null
+}
+
+function photoChoisie(event) {
+  const fichier = event.target.files?.[0]
+  event.target.value = ''
+  if (!fichier) return
+  const probleme = verifierPhoto(fichier)
+  erreur.value = probleme
+  if (!probleme) choisirPhoto(fichier)
+}
+
+onBeforeUnmount(() => choisirPhoto(null))
+
 async function creerGroupe() {
   erreur.value = ''
   if (!nom.value.trim()) {
@@ -98,6 +137,15 @@ async function creerGroupe() {
   envoi.value = true
   try {
     const g = await store.creer(nom.value.trim())
+    if (photo.value) {
+      // Le groupe existe déjà : si la photo ne passe pas, on continue quand même.
+      // Un admin pourra la remettre depuis la page du groupe (onglet Membres).
+      try {
+        await store.changerPhoto(g.id_grp, await reduirePhoto(photo.value))
+      } catch {
+        // rien
+      }
+    }
     router.push({ name: 'group-musicians', params: { id: g.id_grp } })
   } catch (err) {
     erreur.value = err.message
@@ -212,6 +260,39 @@ h1 {
   margin-top: 20px;
 }
 
+.photo-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.optional {
+  font-weight: 400;
+  color: #65676b;
+}
+
+.photo-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-small {
+  font-family: inherit;
+  background: white;
+  border: 1px solid #dcdfe4;
+  color: #1c1e21;
+  border-radius: 30px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-small:hover {
+  background: #f0f2f5;
+}
+
 .photo-preview {
   width: 64px;
   height: 64px;
@@ -300,6 +381,9 @@ h1 {
   }
   .actions {
     flex-direction: column;
+  }
+  .photo-row {
+    flex-wrap: wrap;
   }
 }
 </style>

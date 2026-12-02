@@ -8,6 +8,15 @@ export const groupesApi = {
   supprimer: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}`, { method: 'DELETE', token }),
   quitter: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}/quitter`, { method: 'POST', token }),
 
+  // `photo` : image (Blob ou File), déjà réduite par utils/photo.js.
+  changerPhoto: (token, idGrp, photo) => {
+    const body = new FormData()
+    body.append('photo', photo, 'photo.jpg')
+    return apiFetch(`/api/groupes/${idGrp}/photo`, { method: 'PUT', body, token })
+  },
+  retirerPhoto: (token, idGrp) =>
+    apiFetch(`/api/groupes/${idGrp}/photo`, { method: 'DELETE', token }),
+
   membres: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}/membres`, { token }),
   retirerMembre: (token, idGrp, idUser) =>
     apiFetch(`/api/groupes/${idGrp}/membres/${idUser}`, { method: 'DELETE', token }),

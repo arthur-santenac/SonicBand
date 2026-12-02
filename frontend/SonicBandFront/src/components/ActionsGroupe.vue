@@ -1,5 +1,45 @@
 <template>
   <div class="actions-card">
+    <div v-if="estAdmin" class="action-row">
+      <div class="photo-bubble" :class="couleur(idGrp)">
+        <PhotoGroupe :nom="nomGroupe" :url="urlPhoto" />
+      </div>
+      <div class="action-text">
+        <strong>Photo du groupe</strong>
+        <span v-if="photo.erreur.value" class="photo-error" role="alert">
+          {{ photo.erreur.value }}
+        </span>
+        <span v-else-if="photo.envoi.value">Envoi en cours…</span>
+        <span v-else>
+          Elle remplace l'initiale partout où le groupe apparaît. JPEG, PNG, WebP ou GIF.
+        </span>
+      </div>
+      <button
+        v-if="urlPhoto"
+        type="button"
+        class="btn-outline"
+        :disabled="photo.envoi.value"
+        @click="photo.retirer()"
+      >
+        Retirer
+      </button>
+      <button
+        type="button"
+        class="btn-outline"
+        :disabled="photo.envoi.value"
+        @click="inputPhoto?.click()"
+      >
+        {{ urlPhoto ? 'Changer la photo' : 'Ajouter une photo' }}
+      </button>
+      <input
+        ref="inputPhoto"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        hidden
+        @change="photo.choisir"
+      />
+    </div>
+
     <div class="action-row">
       <div class="action-text">
         <strong>Quitter le groupe</strong>
@@ -76,11 +116,14 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useGroupesStore } from '@/stores/groupes'
+import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import { useEnvoiPhoto } from '@/composables/envoiPhoto'
+import { couleur, useGroupesStore } from '@/stores/groupes'
 
 const props = defineProps({
   idGrp: { type: Number, required: true },
   nomGroupe: { type: String, required: true },
+  urlPhoto: { type: String, default: null },
   monRole: { type: String, default: 'membre' },
   // Nombre d'admins du groupe (null tant que la liste des membres n'est pas chargée).
   nbAdmins: { type: Number, default: null },
@@ -90,6 +133,9 @@ const router = useRouter()
 const store = useGroupesStore()
 
 const estAdmin = computed(() => props.monRole === 'admin')
+
+const inputPhoto = ref(null)
+const photo = useEnvoiPhoto(() => props.idGrp)
 // Même règle que l'API : un admin ne part que s'il reste au moins un autre admin.
 const seulAdmin = computed(() => estAdmin.value && props.nbAdmins !== null && props.nbAdmins <= 1)
 
@@ -180,6 +226,40 @@ button {
 button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.photo-bubble {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #000;
+}
+
+.action-text .photo-error {
+  color: #c0322b;
+}
+
+.btn-outline:not(:disabled):hover {
+  background: #f0f2f5;
+}
+
+.bg-blue {
+  background-color: #aecbfa;
+}
+.bg-purple {
+  background-color: #d7b4f3;
+}
+.bg-green {
+  background-color: #ceead6;
+}
+.bg-red {
+  background-color: #fad2cf;
 }
 
 .btn-danger-outline {

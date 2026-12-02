@@ -146,6 +146,23 @@ class Groupe(Base):
     )
 
 
+class GroupePhoto(Base):
+    """Photo d'un groupe, stockée dans la base comme les pièces jointes.
+
+    `Groupe.url_photo` pointe vers la route qui la renvoie, avec un numéro de
+    version : le navigateur peut la garder en cache tant qu'elle ne change pas.
+    """
+
+    __tablename__ = "groupe_photo"
+
+    id_grp: Mapped[int] = mapped_column(
+        ForeignKey("groupe.id_grp", ondelete="CASCADE"), primary_key=True
+    )
+    type_mime: Mapped[str] = mapped_column(String(50), nullable=False)
+    contenu: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
+    date_maj: Mapped[datetime | None] = mapped_column(DateTime, server_default=func.now())
+
+
 class GroupeEquipement(Base):
     __tablename__ = "groupe_equipement"
 

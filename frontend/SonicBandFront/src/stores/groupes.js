@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { groupesApi } from '@/services/groupes'
 import { useAuthStore } from '@/stores/auth'
+import { viderPhotos } from '@/composables/photoGroupe'
 
 const COULEURS = ['bg-blue', 'bg-purple', 'bg-green', 'bg-red']
 
@@ -54,6 +55,16 @@ export const useGroupesStore = defineStore('groupes', () => {
     mettreAJour(await groupesApi.detail(token(), idGrp))
   }
 
+  async function changerPhoto(idGrp, photo) {
+    const groupe = await groupesApi.changerPhoto(token(), idGrp, photo)
+    mettreAJour(groupe)
+    return groupe
+  }
+
+  async function retirerPhoto(idGrp) {
+    mettreAJour(await groupesApi.retirerPhoto(token(), idGrp))
+  }
+
   function oublier(idGrp) {
     groupes.value = groupes.value.filter((g) => g.id_grp !== Number(idGrp))
   }
@@ -85,6 +96,7 @@ export const useGroupesStore = defineStore('groupes', () => {
     groupes.value = []
     invitations.value = []
     charge.value = false
+    viderPhotos()
   }
 
   return {
@@ -95,6 +107,8 @@ export const useGroupesStore = defineStore('groupes', () => {
     charger,
     creer,
     rafraichirGroupe,
+    changerPhoto,
+    retirerPhoto,
     supprimer,
     quitter,
     accepter,

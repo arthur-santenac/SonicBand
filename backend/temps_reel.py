@@ -1,22 +1,3 @@
-"""Mise à jour en temps réel : le serveur prévient les navigateurs ouverts qu'une donnée a changé.
-
-Principe, volontairement simple :
-
-1. Chaque onglet de l'application ouvre une connexion WebSocket sur `/api/temps-reel`
-   et s'authentifie en envoyant son jeton dans le premier message.
-2. Après chaque requête qui modifie des données (POST, PUT, PATCH, DELETE réussi),
-   le middleware `MiddlewareTempsReel` envoie à tous les onglets connectés un petit
-   message `{"type": "maj", "id_grp": 3}` (ou `"id_grp": null` hors d'un groupe).
-3. L'onglet recharge alors, via l'API habituelle, ce qu'il affiche. Le message ne
-   contient aucune donnée : chacun ne relit que ce que ses droits lui permettent de voir.
-
-L'onglet qui a fait la modification n'est pas prévenu (il l'affiche déjà) : il envoie
-son identifiant dans l'en-tête `X-Client-Id` de ses requêtes.
-
-Les connexions sont gardées en mémoire : cela suppose un seul processus uvicorn, ce qui
-est le cas avec `start.sh` et `docker-compose.yml`.
-"""
-
 import asyncio
 import json
 import re
