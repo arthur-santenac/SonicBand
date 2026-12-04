@@ -3,7 +3,9 @@ import {
   couleurHeatmap,
   formatMinutes,
   formatPlage,
+  grilleMois,
   joursDeLaSemaine,
+  libelleMois,
   libelleSemaine,
   lundiDe,
   toIso,
@@ -50,5 +52,29 @@ describe('semaine', () => {
     const bleu = (c) => Number(c.match(/\d+/g)[0])
     expect(bleu(clair)).toBeGreaterThan(bleu(moyen))
     expect(bleu(moyen)).toBeGreaterThan(bleu(fonce))
+  })
+
+  it('nomme le mois du mini-calendrier', () => {
+    expect(libelleMois(new Date(2026, 11, 1))).toBe('Décembre 2026')
+  })
+
+  it('construit la grille du mois, lundi -> dimanche', () => {
+    const grille = grilleMois(2026, 11) // décembre 2026 : du 1er (mardi) au 31 (jeudi)
+    expect(grille.map((l) => l.iso)).toEqual([
+      '2026-11-30',
+      '2026-12-07',
+      '2026-12-14',
+      '2026-12-21',
+      '2026-12-28',
+    ])
+    expect(grille.every((l) => l.jours.length === 7)).toBe(true)
+    expect(grille[0].jours[0]).toMatchObject({ iso: '2026-11-30', numero: 30, horsMois: true })
+    expect(grille[0].jours[1]).toMatchObject({ iso: '2026-12-01', horsMois: false })
+    // pas de ligne entière composée de jours du mois suivant
+    expect(grille.at(-1).jours.some((j) => !j.horsMois)).toBe(true)
+  })
+
+  it('ne garde que 4 lignes pour un février qui tient sur 4 semaines', () => {
+    expect(grilleMois(2027, 1)).toHaveLength(4) // février 2027 : lundi 1er au dimanche 28
   })
 })
