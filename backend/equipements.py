@@ -134,7 +134,6 @@ def retirer_equipement_groupe(
         )
     equipement = db.get(Equipement, id_equipement)
     db.delete(association)
-    # Le matériel retiré du groupe disparaît des listes de matériel de ses évènements.
     db.execute(
         EvenementEquipement.__table__.delete().where(
             EvenementEquipement.id_equipement == id_equipement,

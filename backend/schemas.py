@@ -1,5 +1,3 @@
-"""Schémas Pydantic des requêtes et réponses de l'API."""
-
 from datetime import date, datetime, time
 from typing import Literal
 from pydantic import (
@@ -28,7 +26,6 @@ class RegisterIn(BaseModel):
     @field_validator("mot_de_passe")
     @classmethod
     def longueur_bcrypt(cls, v: str) -> str:
-        # bcrypt ne prend en compte que les 72 premiers octets.
         if len(v.encode("utf-8")) > 72:
             raise ValueError("Le mot de passe ne doit pas dépasser 72 octets.")
         return v
@@ -200,7 +197,6 @@ class RepertoireOut(BaseModel):
     morceaux: list[MorceauOut]
 
 
-# Une plage « toute la journée » va de 00:00 à 23:59 (23:59 = jusqu'à minuit).
 DEBUT_JOURNEE = time(0, 0)
 FIN_JOURNEE = time(23, 59)
 
@@ -232,9 +228,8 @@ class _HorairesIn(BaseModel):
 class DisponibiliteIn(_HorairesIn):
     """Ajout d'une plage sur un ou plusieurs jours de la semaine affichée."""
 
-    semaine: date  # n'importe quel jour de la semaine affichée
-    jours: list[int] = Field(min_length=1, max_length=7)  # 0 = lundi … 6 = dimanche
-    repeter: bool = False  # planning type (chaque semaine)
+    jours: list[int] = Field(min_length=1, max_length=7)
+    repeter: bool = False
 
     @field_validator("jours")
     @classmethod
@@ -253,11 +248,11 @@ class PlageOut(BaseModel):
     id_dispo: int
     date: date
     jour: int
-    heure_debut: str  # « HH:MM »
+    heure_debut: str
     heure_fin: str
     toute_journee: bool
-    recurrente: bool  # True = planning type
-    retiree: bool  # plage du planning type retirée pour cette semaine
+    recurrente: bool
+    retiree: bool
 
 
 class OccupationOut(BaseModel):
@@ -269,22 +264,21 @@ class OccupationOut(BaseModel):
     titre: str
     type: str
     date: date
-    jour: int  # 0 = lundi
-    debut: int  # minutes depuis minuit
-    fin: int  # minutes depuis minuit (1440 = minuit)
+    jour: int
+    debut: int
+    fin: int
 
 
 class SemaineDispoOut(BaseModel):
-    semaine: date  # lundi de la semaine
+    semaine: date
     plages: list[PlageOut]
-    # Évènements acceptés : l'utilisateur n'est pas disponible sur ces créneaux.
     occupations: list[OccupationOut] = []
 
 
 class MembreDispoOut(BaseModel):
     id_user: int
     nom_user: str
-    renseigne: bool  # False = n'a encore saisi aucune disponibilité
+    renseigne: bool
 
 
 class CreneauGroupeOut(BaseModel):
@@ -292,9 +286,9 @@ class CreneauGroupeOut(BaseModel):
 
     date: date
     jour: int
-    debut: int  # minutes depuis minuit
-    fin: int  # minutes depuis minuit (1440 = minuit)
-    disponibles: list[int]  # id_user des membres libres
+    debut: int
+    fin: int
+    disponibles: list[int]
 
 
 class DisponibilitesGroupeOut(BaseModel):
@@ -302,8 +296,6 @@ class DisponibilitesGroupeOut(BaseModel):
     membres: list[MembreDispoOut]
     creneaux: list[CreneauGroupeOut]
 
-
-# --- Évènements -----------------------------------------------------------------
 
 TypeEvenement = Literal["repetition", "concert", "autre"]
 Reponse = Literal["present", "absent"]
@@ -323,7 +315,7 @@ class EvenementIn(_HorairesIn):
 
     type: TypeEvenement
     date_debut: date
-    date_fin: date | None = None  # None = même jour que date_debut
+    date_fin: date | None = None
     lieu: str | None = Field(default=None, max_length=255)
     titre: str | None = Field(default=None, max_length=255)
 
@@ -333,8 +325,6 @@ class EvenementIn(_HorairesIn):
         return _texte(value)
 
     def _plusieurs_jours(self) -> bool:
-        # Sur plusieurs jours, l'heure de fin peut être avant l'heure de début
-        # (ex. du samedi 20h au dimanche 2h).
         return self.date_fin is not None and self.date_fin > self.date_debut
 
     @model_validator(mode="after")
@@ -404,19 +394,18 @@ class MusicienOut(BaseModel):
 class EvenementOut(BaseModel):
     id_event: int
     titre: str
-    type: str  # « repetition », « concert » ou « autre »
+    type: str
     date_debut: date
-    date_fin: date  # = date_debut pour un évènement d'un seul jour
-    heure_debut: str  # « HH:MM »
+    date_fin: date
+    heure_debut: str
     heure_fin: str
     toute_journee: bool
     lieu: str | None = None
     presents: list[MusicienOut]
     absents: list[MusicienOut]
     sans_reponse: list[MusicienOut]
-    ma_reponse: str | None = None  # « present », « absent » ou None
-    # Infos pratiques
-    heure_arrivee: str | None = None  # « HH:MM »
+    ma_reponse: str | None = None
+    heure_arrivee: str | None = None
     infos: list[InfoEvenementOut] = []
     nb_morceaux: int = 0
     nb_equipements: int = 0

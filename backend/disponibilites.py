@@ -139,7 +139,7 @@ def occupations(
     ).all()
     vus: set[tuple[int, int]] = set()
     for id_user, ev, id_grp, nom_grp in rows:
-        if (id_user, ev.id_event) in vus:  # évènement partagé entre deux groupes
+        if (id_user, ev.id_event) in vus:
             continue
         vus.add((id_user, ev.id_event))
         premier, dernier = ev.date_event, ev.date_fin_event or ev.date_event

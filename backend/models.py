@@ -218,7 +218,6 @@ class Invitation(Base):
     __tablename__ = "invitation"
     __table_args__ = (
         CheckConstraint("statut IN ('en_attente', 'acceptee', 'refusee')"),
-        # Une seule invitation en attente par e-mail et par groupe (e-mails stockés en minuscules).
         Index(
             "invitation_en_attente_unique",
             "id_grp",
@@ -276,12 +275,10 @@ class Evenement(Base):
     titre_event: Mapped[str] = mapped_column(String(255), nullable=False)
     type: Mapped[str | None] = mapped_column(String(100))
     date_event: Mapped[date | None] = mapped_column(Date)
-    # Dernier jour d'un évènement sur plusieurs jours (NULL = même jour que date_event).
     date_fin_event: Mapped[date | None] = mapped_column(Date)
     heure_debut_event: Mapped[time | None] = mapped_column(Time)
     heure_fin_event: Mapped[time | None] = mapped_column(Time)
     lieu_event: Mapped[str | None] = mapped_column(String(255))
-    # Infos pratiques, remplies par les admins.
     heure_arrivee: Mapped[time | None] = mapped_column(Time)
 
     groupes_associes: Mapped[list["GroupeEvenement"]] = relationship(
