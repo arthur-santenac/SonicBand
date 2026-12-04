@@ -3,7 +3,7 @@
 Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les répétitions et les concerts, préparer les setlists et le matériel, et partager les infos pratiques.
 
 - **Backend** : FastAPI + SQLAlchemy 2 (`backend/`), base PostgreSQL (Docker) ou SQLite (sans Docker).
-- **Frontend** : Vue 3 + Vite + Pinia (`frontend/SonicBandFront/`).
+- **Frontend** : Vue 3 + Vite + Pinia (`frontend/`).
 
 ## Fonctionnalités
 
@@ -25,7 +25,7 @@ Docker lance PostgreSQL et le backend. Le frontend tourne avec Vite :
 
 ```bash
 docker compose up -d          # base + API sur http://localhost:8000
-cd frontend/SonicBandFront
+cd frontend
 npm install
 npm run dev                   # http://localhost:8080
 ```
@@ -59,7 +59,7 @@ export DATABASE_URL=sqlite:///./db.sqlite3
 python -m uvicorn backend.main:app --reload
 
 # Terminal 2 : frontend
-cd frontend/SonicBandFront
+cd frontend
 npm run dev
 ```
 
@@ -76,7 +76,7 @@ source backend/venv/bin/activate
 python -m pytest backend/tests
 
 # Frontend
-cd frontend/SonicBandFront
+cd frontend
 npx vitest run        # tests unitaires
 npm run lint          # oxlint + eslint
 npm run format:check  # Prettier
@@ -101,7 +101,7 @@ backend/            API FastAPI
   migrations.py     mise à jour d'une base existante
   tests/            tests pytest (fixture commune dans conftest.py)
 database/init.sql   schéma PostgreSQL (Docker)
-frontend/SonicBandFront/
+frontend/           application Vue (Vite)
   src/views/        pages (accueil, groupe, évènement, disponibilités…)
   src/components/   composants (formulaires, listes, pages d'un évènement…)
   src/services/     appels à l'API

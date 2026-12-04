@@ -1,10 +1,6 @@
-"""Évènements : création par les admins, aperçu des évènements à venir et réponses."""
-
 from datetime import date, timedelta
-
 import pytest
 from sqlalchemy.orm import Session
-
 from backend.models import Evenement, GroupeEvenement
 
 
@@ -17,7 +13,12 @@ def _jour(n):
 
 
 def _creer(ctx, **data):
-    corps = {"type": "repetition", "date_debut": _jour(1), "heure_debut": "19:00", "heure_fin": "22:00"}
+    corps = {
+        "type": "repetition",
+        "date_debut": _jour(1),
+        "heure_debut": "19:00",
+        "heure_fin": "22:00",
+    }
     corps.update(data)
     return ctx.client.post(f"/api/groupes/{ctx.id_grp}/evenements", json=corps)
 
@@ -43,7 +44,12 @@ def test_un_admin_fixe_une_repetition(ctx):
 
 def test_concert_toute_la_journee_sur_plusieurs_jours(ctx):
     ev = _creer(
-        ctx, type="concert", date_debut=_jour(2), date_fin=_jour(3), toute_journee=True, lieu="La Cave"
+        ctx,
+        type="concert",
+        date_debut=_jour(2),
+        date_fin=_jour(3),
+        toute_journee=True,
+        lieu="La Cave",
     ).json()
     assert ev["titre"] == "Concert à La Cave"
     assert (ev["date_debut"], ev["date_fin"]) == (_jour(2), _jour(3))
@@ -52,7 +58,13 @@ def test_concert_toute_la_journee_sur_plusieurs_jours(ctx):
 
 
 def test_sur_plusieurs_jours_l_heure_de_fin_peut_etre_avant_le_debut(ctx):
-    r = _creer(ctx, date_debut=_jour(1), date_fin=_jour(2), heure_debut="20:00", heure_fin="02:00")
+    r = _creer(
+        ctx,
+        date_debut=_jour(1),
+        date_fin=_jour(2),
+        heure_debut="20:00",
+        heure_fin="02:00",
+    )
     assert r.status_code == 201
 
 
@@ -65,7 +77,9 @@ def test_un_membre_ne_peut_pas_creer_d_evenement(ctx):
 
 
 def test_un_admin_nomme_peut_creer_un_evenement(ctx):
-    ctx.client.patch(f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"})
+    ctx.client.patch(
+        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"}
+    )
     _en(ctx, "Arthur")
     assert _creer(ctx).status_code == 201
 
@@ -89,13 +103,19 @@ def test_l_apercu_ne_montre_que_les_evenements_a_venir_dans_l_ordre(ctx):
     _creer(ctx, date_debut=_jour(5), lieu="B")
     _creer(ctx, date_debut=_jour(0), lieu="A")
     with Session(ctx.engine) as db:
-        passe = Evenement(titre_event="Vieux concert", type="concert", date_event=date.today() - timedelta(days=3))
+        passe = Evenement(
+            titre_event="Vieux concert",
+            type="concert",
+            date_event=date.today() - timedelta(days=3),
+        )
         db.add(passe)
         db.flush()
         db.add(GroupeEvenement(id_grp=ctx.id_grp, id_event=passe.id_event))
         db.commit()
     assert [e["lieu"] for e in _liste(ctx)] == ["A", "B"]
-    tous = ctx.client.get(f"/api/groupes/{ctx.id_grp}/evenements", params={"tous": True}).json()
+    tous = ctx.client.get(
+        f"/api/groupes/{ctx.id_grp}/evenements", params={"tous": True}
+    ).json()
     assert len(tous) == 3
 
     groupe = ctx.client.get(f"/api/groupes/{ctx.id_grp}").json()
@@ -107,7 +127,9 @@ def test_les_evenements_sont_reserves_aux_membres_du_groupe(ctx):
     ev = _creer(ctx).json()
     autre = ctx.client.post("/api/groupes", json={"nom": "Oasis"}).json()
     _en(ctx, "Arthur")
-    assert ctx.client.get(f"/api/groupes/{autre['id_grp']}/evenements").status_code == 404
+    assert (
+        ctx.client.get(f"/api/groupes/{autre['id_grp']}/evenements").status_code == 404
+    )
     # Un évènement ne peut pas être lu à travers un autre groupe.
     _en(ctx, "Paul")
     r = ctx.client.put(
@@ -127,7 +149,10 @@ def test_repondre_je_viens_puis_je_ne_peux_pas(ctx):
     assert [m["nom_user"] for m in r.json()["presents"]] == ["Arthur"]
 
     # Recliquer sur le même bouton garde la réponse.
-    assert ctx.client.put(url, json={"reponse": "present"}).json()["ma_reponse"] == "present"
+    assert (
+        ctx.client.put(url, json={"reponse": "present"}).json()["ma_reponse"]
+        == "present"
+    )
 
     r = ctx.client.put(url, json={"reponse": "absent"})
     assert r.json()["presents"] == []

@@ -1,10 +1,6 @@
-"""Mise à jour en temps réel : notifications WebSocket après chaque modification."""
-
 import json
-
 import pytest
 from starlette.websockets import WebSocketDisconnect
-
 from backend.security import create_access_token
 from backend.temps_reel import diffuseur, evenement_pour
 
@@ -20,7 +16,10 @@ def connecter(ctx, client_id="onglet-arthur", nom="Arthur"):
 
 
 def test_evenement_pour_extrait_le_groupe():
-    assert evenement_pour("/api/groupes/12/evenements/3") == {"type": "maj", "id_grp": 12}
+    assert evenement_pour("/api/groupes/12/evenements/3") == {
+        "type": "maj",
+        "id_grp": 12,
+    }
     assert evenement_pour("/api/groupes/7") == {"type": "maj", "id_grp": 7}
     assert evenement_pour("/api/groupes") == {"type": "maj", "id_grp": None}
     assert evenement_pour("/api/disponibilites/4") == {"type": "maj", "id_grp": None}
@@ -53,17 +52,14 @@ def test_modification_notifie_les_autres_onglets(ctx):
 def test_onglet_auteur_pas_notifie_et_lecture_ignoree(ctx):
     ws, session = connecter(ctx, client_id="onglet-paul")
     try:
-        # L'onglet qui modifie ne reçoit rien ; une simple lecture non plus.
         ctx.client.post(
             f"/api/groupes/{ctx.id_grp}/repertoires",
             json={"nom_rep": "Compos"},
             headers={"X-Client-Id": "onglet-paul"},
         )
         ctx.client.get(f"/api/groupes/{ctx.id_grp}/repertoires")
-        # Une requête refusée ne notifie pas.
         r = ctx.client.post(f"/api/groupes/{ctx.id_grp}/repertoires", json={})
         assert r.status_code == 422
-        # Une modification hors groupe, faite depuis un autre onglet : notifiée.
         ctx.client.post("/api/groupes", json={"nom": "Pixies"})
         assert session.receive_json() == {"type": "maj", "id_grp": None}
     finally:

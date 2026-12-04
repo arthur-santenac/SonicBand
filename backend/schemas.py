@@ -2,8 +2,14 @@
 
 from datetime import date, datetime, time
 from typing import Literal
-
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 class RegisterIn(BaseModel):
@@ -193,7 +199,6 @@ class RepertoireOut(BaseModel):
     nom_rep: str
     morceaux: list[MorceauOut]
 
-# --- Disponibilités -------------------------------------------------------------
 
 # Une plage « toute la journée » va de 00:00 à 23:59 (23:59 = jusqu'à minuit).
 DEBUT_JOURNEE = time(0, 0)
@@ -215,7 +220,9 @@ class _HorairesIn(BaseModel):
             return self
         if self.heure_debut is None or self.heure_fin is None:
             raise ValueError("Les heures de début et de fin sont obligatoires.")
-        self.heure_debut = self.heure_debut.replace(second=0, microsecond=0, tzinfo=None)
+        self.heure_debut = self.heure_debut.replace(
+            second=0, microsecond=0, tzinfo=None
+        )
         self.heure_fin = self.heure_fin.replace(second=0, microsecond=0, tzinfo=None)
         if self.heure_fin <= self.heure_debut and not self._plusieurs_jours():
             raise ValueError("L'heure de fin doit être après l'heure de début.")
@@ -333,7 +340,9 @@ class EvenementIn(_HorairesIn):
     @model_validator(mode="after")
     def dates_coherentes(self):
         if self.date_fin is not None and self.date_fin < self.date_debut:
-            raise ValueError("Le jour de fin doit être le même jour ou après le jour de début.")
+            raise ValueError(
+                "Le jour de fin doit être le même jour ou après le jour de début."
+            )
         if self.date_fin == self.date_debut:
             self.date_fin = None
         if self.type == "autre" and not self.titre:
@@ -422,9 +431,6 @@ class ProchainEvenementOut(BaseModel):
     type: str
     titre: str
     date_debut: date
-
-
-# --- Setlist et matériel d'un évènement -------------------------------------------
 
 
 class SetlistAjoutIn(BaseModel):

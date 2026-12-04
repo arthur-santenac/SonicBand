@@ -8,7 +8,7 @@ source backend/venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r backend/requirements-dev.txt
 
-cd frontend/SonicBandFront
+cd frontend
 npm install
 
 echo "Installation terminée. Lance ./start.sh pour démarrer SonicBand."

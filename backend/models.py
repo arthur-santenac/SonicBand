@@ -14,7 +14,13 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, deferred, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    deferred,
+    mapped_column,
+    relationship,
+)
 
 
 class Base(DeclarativeBase):
@@ -160,7 +166,9 @@ class GroupePhoto(Base):
     )
     type_mime: Mapped[str] = mapped_column(String(50), nullable=False)
     contenu: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
-    date_maj: Mapped[datetime | None] = mapped_column(DateTime, server_default=func.now())
+    date_maj: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.now()
+    )
 
 
 class GroupeEquipement(Base):
@@ -174,9 +182,7 @@ class GroupeEquipement(Base):
     )
 
     groupe: Mapped["Groupe"] = relationship(back_populates="equipements_associes")
-    equipement: Mapped["Equipement"] = relationship(
-        back_populates="groupes_associes"
-    )
+    equipement: Mapped["Equipement"] = relationship(back_populates="groupes_associes")
 
 
 class UtilisateurGroupe(Base):
@@ -198,9 +204,7 @@ class UtilisateurGroupe(Base):
         DateTime, server_default=func.now()
     )
 
-    utilisateur: Mapped["Utilisateur"] = relationship(
-        back_populates="groupes_associes"
-    )
+    utilisateur: Mapped["Utilisateur"] = relationship(back_populates="groupes_associes")
     groupe: Mapped["Groupe"] = relationship(back_populates="membres_associes")
 
 
@@ -293,7 +297,9 @@ class Evenement(Base):
         back_populates="evenement", passive_deletes=True
     )
     infos: Mapped[list["EvenementInfo"]] = relationship(
-        back_populates="evenement", passive_deletes=True, order_by="EvenementInfo.id_info"
+        back_populates="evenement",
+        passive_deletes=True,
+        order_by="EvenementInfo.id_info",
     )
 
 
@@ -373,9 +379,7 @@ class EvenementEquipement(Base):
         ForeignKey("equipement.id_equipement", ondelete="CASCADE"), primary_key=True
     )
 
-    evenement: Mapped["Evenement"] = relationship(
-        back_populates="equipements_associes"
-    )
+    evenement: Mapped["Evenement"] = relationship(back_populates="equipements_associes")
     equipement: Mapped["Equipement"] = relationship(
         back_populates="evenements_associes"
     )
@@ -439,9 +443,7 @@ class RepertoireMorceau(Base):
     )
     position: Mapped[int | None] = mapped_column(Integer)
 
-    repertoire: Mapped["Repertoire"] = relationship(
-        back_populates="morceaux_associes"
-    )
+    repertoire: Mapped["Repertoire"] = relationship(back_populates="morceaux_associes")
     morceau: Mapped["Morceau"] = relationship(back_populates="repertoires_associes")
 
 

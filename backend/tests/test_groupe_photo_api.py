@@ -1,13 +1,9 @@
-"""Photo d'un groupe : ajout, remplacement, retrait, droits et suppression du groupe."""
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-
 import backend.main
 from backend.auth import get_current_user
 from backend.models import GroupePhoto, Utilisateur
 
-# Débuts de fichiers suffisants pour reconnaître le format.
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32
 WEBP = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 32
@@ -103,7 +99,6 @@ def test_admin_retire_la_photo(ctx):
     assert r.json()["url_photo"] is None
     assert ctx.client.get(_url(ctx)).status_code == 404
     assert _nb_photos(ctx) == 0
-    # Retirer une photo absente ne pose pas de problème.
     assert ctx.client.delete(_url(ctx)).status_code == 200
 
 
@@ -111,12 +106,17 @@ def test_photo_visible_par_un_invite_mais_pas_par_un_inconnu(ctx):
     url = _envoyer(ctx, PNG).json()["url_photo"]
     with Session(ctx.engine) as db:
         for nom in ("Dave", "Krist"):
-            db.add(Utilisateur(nom_user=nom, email_user=f"{nom.lower()}@example.com", mdp_hash="h"))
+            db.add(
+                Utilisateur(
+                    nom_user=nom, email_user=f"{nom.lower()}@example.com", mdp_hash="h"
+                )
+            )
         db.commit()
         ids = {u.nom_user: u.id_user for u in db.scalars(select(Utilisateur))}
-    ctx.client.post(f"/api/groupes/{ctx.id_grp}/invitations", json={"email": "dave@example.com"})
+    ctx.client.post(
+        f"/api/groupes/{ctx.id_grp}/invitations", json={"email": "dave@example.com"}
+    )
 
-    # La boîte de réception a besoin de l'e-mail : on connecte un vrai utilisateur.
     def utilisateur_courant():
         with Session(ctx.engine) as db:
             user = db.get(Utilisateur, ctx.courant["id"])
