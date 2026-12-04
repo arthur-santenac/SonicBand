@@ -1,18 +1,16 @@
 import asyncio
 import json
 import re
-
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
-
 from backend.security import decode_access_token
 
 router = APIRouter(prefix="/api", tags=["temps réel"])
 
 METHODES_MODIFIANTES = {"POST", "PUT", "PATCH", "DELETE"}
-# Requêtes qui ne changent rien pour les autres utilisateurs.
+
 CHEMINS_IGNORES = {"/api/auth/login", "/api/auth/register"}
 CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d+)(?:/|$)")
-DELAI_AUTHENTIFICATION = 10  # secondes pour envoyer le jeton après l'ouverture
+DELAI_AUTHENTIFICATION = 10
 
 
 class Diffuseur:
@@ -29,7 +27,11 @@ class Diffuseur:
         self.connexions.pop(ws, None)
 
     async def diffuser(self, message: dict, sauf_client: str | None = None) -> None:
-        cibles = [ws for ws, client in self.connexions.items() if not client or client != sauf_client]
+        cibles = [
+            ws
+            for ws, client in self.connexions.items()
+            if not client or client != sauf_client
+        ]
         if not cibles:
             return
         texte = json.dumps(message)
@@ -57,7 +59,9 @@ async def temps_reel(ws: WebSocket) -> None:
     try:
         # Premier message : {"token": "...", "client": "..."}. Le jeton n'est pas mis
         # dans l'URL pour ne pas apparaître dans les journaux du serveur.
-        texte = await asyncio.wait_for(ws.receive_text(), timeout=DELAI_AUTHENTIFICATION)
+        texte = await asyncio.wait_for(
+            ws.receive_text(), timeout=DELAI_AUTHENTIFICATION
+        )
         donnees = json.loads(texte)
         id_user = decode_access_token(str(donnees.get("token", "")))
         client = str(donnees.get("client", ""))[:100]

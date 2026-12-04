@@ -1,7 +1,4 @@
-"""« Je viens » à un évènement : le musicien n'est plus disponible sur ce créneau."""
-
 from datetime import date, timedelta
-
 from backend.disponibilites import soustraire
 
 
@@ -18,14 +15,24 @@ def _dispo(ctx, jour, debut, fin):
     """Plage libre ponctuelle pour l'utilisateur courant, le jour `jour` (0 = lundi) de la semaine prochaine."""
     r = ctx.client.post(
         "/api/disponibilites",
-        json={"semaine": _lundi_prochain().isoformat(), "jours": [jour], "heure_debut": debut, "heure_fin": fin},
+        json={
+            "semaine": _lundi_prochain().isoformat(),
+            "jours": [jour],
+            "heure_debut": debut,
+            "heure_fin": fin,
+        },
     )
     assert r.status_code == 201, r.text
 
 
 def _evenement(ctx, **data):
-    corps = {"type": "repetition", "date_debut": (_lundi_prochain() + timedelta(days=2)).isoformat(),
-             "heure_debut": "19:00", "heure_fin": "21:00", "lieu": "Studio Nord"}
+    corps = {
+        "type": "repetition",
+        "date_debut": (_lundi_prochain() + timedelta(days=2)).isoformat(),
+        "heure_debut": "19:00",
+        "heure_fin": "21:00",
+        "lieu": "Studio Nord",
+    }
     corps.update(data)
     avant = ctx.courant["id"]
     _en(ctx, "Paul")
@@ -36,18 +43,22 @@ def _evenement(ctx, **data):
 
 def _repondre(ctx, ev, reponse):
     r = ctx.client.put(
-        f"/api/groupes/{ctx.id_grp}/evenements/{ev['id_event']}/participation", json={"reponse": reponse}
+        f"/api/groupes/{ctx.id_grp}/evenements/{ev['id_event']}/participation",
+        json={"reponse": reponse},
     )
     assert r.status_code == 200
 
 
 def _semaine(ctx):
-    return ctx.client.get("/api/disponibilites", params={"semaine": _lundi_prochain().isoformat()}).json()
+    return ctx.client.get(
+        "/api/disponibilites", params={"semaine": _lundi_prochain().isoformat()}
+    ).json()
 
 
 def _groupe(ctx):
     return ctx.client.get(
-        f"/api/groupes/{ctx.id_grp}/disponibilites", params={"semaine": _lundi_prochain().isoformat()}
+        f"/api/groupes/{ctx.id_grp}/disponibilites",
+        params={"semaine": _lundi_prochain().isoformat()},
     ).json()
 
 
@@ -55,7 +66,10 @@ def test_soustraire():
     assert soustraire([(0, 600)], [(120, 180)]) == [(0, 120), (180, 600)]
     assert soustraire([(0, 600)], [(0, 600)]) == []
     assert soustraire([(100, 200)], [(300, 400)]) == [(100, 200)]
-    assert soustraire([(100, 200), (300, 500)], [(150, 350)]) == [(100, 150), (350, 500)]
+    assert soustraire([(100, 200), (300, 500)], [(150, 350)]) == [
+        (100, 150),
+        (350, 500),
+    ]
 
 
 def test_je_viens_rend_occupe_dans_mes_dispos(ctx):
@@ -70,7 +84,6 @@ def test_je_viens_rend_occupe_dans_mes_dispos(ctx):
     assert occs[0]["nom_grp"] == "Nirvana"
     assert (occs[0]["jour"], occs[0]["debut"], occs[0]["fin"]) == (2, 19 * 60, 21 * 60)
 
-    # Changer d'avis libère le créneau.
     _repondre(ctx, ev, "absent")
     assert _semaine(ctx)["occupations"] == []
 
@@ -99,7 +112,9 @@ def test_le_membre_qui_vient_n_est_plus_libre_pour_le_groupe(ctx):
 
     _en(ctx, "Arthur")
     _repondre(ctx, ev, "present")
-    creneaux = [(c["debut"], c["fin"], c["disponibles"]) for c in _groupe(ctx)["creneaux"]]
+    creneaux = [
+        (c["debut"], c["fin"], c["disponibles"]) for c in _groupe(ctx)["creneaux"]
+    ]
     arthur, louis = ctx.ids["Arthur"], ctx.ids["Louis"]
     assert creneaux == [
         (18 * 60, 19 * 60, sorted([arthur, louis])),
@@ -115,7 +130,6 @@ def test_un_absent_ou_un_ancien_membre_reste_libre(ctx):
     _repondre(ctx, ev, "absent")
     assert len(_groupe(ctx)["creneaux"]) == 1
 
-    # Arthur vient, puis quitte le groupe : sa réponse est effacée, il redevient libre.
     _repondre(ctx, ev, "present")
     assert _semaine(ctx)["occupations"] != []
     ctx.client.post(f"/api/groupes/{ctx.id_grp}/quitter")

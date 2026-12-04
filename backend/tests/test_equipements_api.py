@@ -1,11 +1,9 @@
 from types import SimpleNamespace
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
-
 import backend.database
 import backend.main
 from backend.auth import get_current_user
@@ -135,9 +133,7 @@ def test_equipment_routes_require_group_membership_and_personal_ownership(
 
     current_user["id_user"] = outsider_id
     assert client.get(f"/api/groupes/{group_id}/equipements").status_code == 404
-    response = client.delete(
-        f"/api/equipements/personnels/{created['id_equipement']}"
-    )
+    response = client.delete(f"/api/equipements/personnels/{created['id_equipement']}")
     assert response.status_code == 404
 
 

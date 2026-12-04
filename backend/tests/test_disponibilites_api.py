@@ -1,11 +1,9 @@
 from types import SimpleNamespace
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
-
 import backend.database
 import backend.main
 from backend.auth import get_current_user
@@ -15,7 +13,6 @@ from backend.disponibilites import creneaux_communs
 from backend.migrations import mettre_a_jour_schema
 from backend.models import Base, Groupe, Utilisateur, UtilisateurGroupe
 
-# Semaine du lundi 9 au dimanche 15 novembre 2026 (celle de la maquette).
 SEMAINE = "2026-11-09"
 SEMAINE_SUIVANTE = "2026-11-16"
 SEMAINE_PRECEDENTE = "2026-11-02"
@@ -31,21 +28,39 @@ def dispo_client(monkeypatch):
     Base.metadata.create_all(engine)
 
     with Session(engine) as db:
-        paul = Utilisateur(nom_user="Paul", email_user="paul@example.test", mdp_hash="h")
-        arthur = Utilisateur(nom_user="Arthur", email_user="arthur@example.test", mdp_hash="h")
-        louis = Utilisateur(nom_user="Louis", email_user="louis@example.test", mdp_hash="h")
-        dehors = Utilisateur(nom_user="Dehors", email_user="dehors@example.test", mdp_hash="h")
+        paul = Utilisateur(
+            nom_user="Paul", email_user="paul@example.test", mdp_hash="h"
+        )
+        arthur = Utilisateur(
+            nom_user="Arthur", email_user="arthur@example.test", mdp_hash="h"
+        )
+        louis = Utilisateur(
+            nom_user="Louis", email_user="louis@example.test", mdp_hash="h"
+        )
+        dehors = Utilisateur(
+            nom_user="Dehors", email_user="dehors@example.test", mdp_hash="h"
+        )
         nirvana = Groupe(nom_grp="Nirvana")
         u2 = Groupe(nom_grp="U2")
         db.add_all([paul, arthur, louis, dehors, nirvana, u2])
         db.flush()
         db.add_all(
             [
-                UtilisateurGroupe(id_user=paul.id_user, id_grp=nirvana.id_grp, role="admin"),
-                UtilisateurGroupe(id_user=arthur.id_user, id_grp=nirvana.id_grp, role="membre"),
-                UtilisateurGroupe(id_user=louis.id_user, id_grp=nirvana.id_grp, role="membre"),
-                UtilisateurGroupe(id_user=paul.id_user, id_grp=u2.id_grp, role="membre"),
-                UtilisateurGroupe(id_user=dehors.id_user, id_grp=u2.id_grp, role="admin"),
+                UtilisateurGroupe(
+                    id_user=paul.id_user, id_grp=nirvana.id_grp, role="admin"
+                ),
+                UtilisateurGroupe(
+                    id_user=arthur.id_user, id_grp=nirvana.id_grp, role="membre"
+                ),
+                UtilisateurGroupe(
+                    id_user=louis.id_user, id_grp=nirvana.id_grp, role="membre"
+                ),
+                UtilisateurGroupe(
+                    id_user=paul.id_user, id_grp=u2.id_grp, role="membre"
+                ),
+                UtilisateurGroupe(
+                    id_user=dehors.id_user, id_grp=u2.id_grp, role="admin"
+                ),
             ]
         )
         db.commit()
@@ -68,7 +83,9 @@ def dispo_client(monkeypatch):
         return SimpleNamespace(id_user=current["id_user"])
 
     monkeypatch.setattr(backend.database, "engine", engine)
-    monkeypatch.setattr(backend.main, "get_settings", lambda: Settings(database_url="sqlite://"))
+    monkeypatch.setattr(
+        backend.main, "get_settings", lambda: Settings(database_url="sqlite://")
+    )
     backend.main.app.dependency_overrides[get_db] = override_db
     backend.main.app.dependency_overrides[get_current_user] = override_user
 
@@ -82,7 +99,12 @@ def dispo_client(monkeypatch):
 
 
 def ajouter(client, **kwargs):
-    body = {"semaine": SEMAINE, "jours": [0], "heure_debut": "19:00", "heure_fin": "22:00"}
+    body = {
+        "semaine": SEMAINE,
+        "jours": [0],
+        "heure_debut": "19:00",
+        "heure_fin": "22:00",
+    }
     body.update(kwargs)
     response = client.post("/api/disponibilites", json=body)
     assert response.status_code == 201, response.text
@@ -101,7 +123,9 @@ def test_ajout_ponctuel_sur_plusieurs_jours_uniquement_cette_semaine(dispo_clien
     semaine = ajouter(client, jours=[0, 1], heure_debut="19:30", heure_fin="22:30")
 
     assert semaine["semaine"] == SEMAINE
-    assert [(p["date"], p["heure_debut"], p["heure_fin"]) for p in semaine["plages"]] == [
+    assert [
+        (p["date"], p["heure_debut"], p["heure_fin"]) for p in semaine["plages"]
+    ] == [
         ("2026-11-09", "19:30", "22:30"),
         ("2026-11-10", "19:30", "22:30"),
     ]
@@ -119,7 +143,10 @@ def test_planning_type_revient_chaque_semaine_mais_pas_avant(dispo_client):
     client, _, _ = dispo_client
     ajouter(client, jours=[1], repeter=True)
 
-    for semaine, date_attendue in [(SEMAINE, "2026-11-10"), (SEMAINE_SUIVANTE, "2026-11-17")]:
+    for semaine, date_attendue in [
+        (SEMAINE, "2026-11-10"),
+        (SEMAINE_SUIVANTE, "2026-11-17"),
+    ]:
         [plage] = plages(client, semaine)
         assert plage["date"] == date_attendue
         assert plage["recurrente"] is True
@@ -128,7 +155,9 @@ def test_planning_type_revient_chaque_semaine_mais_pas_avant(dispo_client):
 
 def test_toute_la_journee(dispo_client):
     client, _, _ = dispo_client
-    [plage] = ajouter(client, toute_journee=True, heure_debut=None, heure_fin=None)["plages"]
+    [plage] = ajouter(client, toute_journee=True, heure_debut=None, heure_fin=None)[
+        "plages"
+    ]
     assert (plage["heure_debut"], plage["heure_fin"], plage["toute_journee"]) == (
         "00:00",
         "23:59",
@@ -148,7 +177,12 @@ def test_toute_la_journee(dispo_client):
 )
 def test_ajout_invalide(dispo_client, body):
     client, _, _ = dispo_client
-    payload = {"semaine": SEMAINE, "jours": [0], "heure_debut": "19:00", "heure_fin": "22:00"}
+    payload = {
+        "semaine": SEMAINE,
+        "jours": [0],
+        "heure_debut": "19:00",
+        "heure_fin": "22:00",
+    }
     payload.update(body)
     assert client.post("/api/disponibilites", json=payload).status_code == 422
 
@@ -197,9 +231,13 @@ def test_supprimer_planning_type_a_partir_de_la_semaine_affichee(dispo_client):
 def test_supprimer_planning_type_des_sa_premiere_semaine_le_supprime(dispo_client):
     client, _, _ = dispo_client
     [plage] = ajouter(client, jours=[1], repeter=True)["plages"]
-    client.post(f"/api/disponibilites/{plage['id_dispo']}/retrait", params={"semaine": SEMAINE})
+    client.post(
+        f"/api/disponibilites/{plage['id_dispo']}/retrait", params={"semaine": SEMAINE}
+    )
 
-    client.delete(f"/api/disponibilites/{plage['id_dispo']}", params={"semaine": SEMAINE})
+    client.delete(
+        f"/api/disponibilites/{plage['id_dispo']}", params={"semaine": SEMAINE}
+    )
     assert plages(client) == []
     assert plages(client, SEMAINE_SUIVANTE) == []
 
@@ -210,7 +248,12 @@ def test_modifier_une_plage_ponctuelle(dispo_client):
 
     response = client.put(
         f"/api/disponibilites/{plage['id_dispo']}",
-        json={"semaine": SEMAINE, "jour": 3, "heure_debut": "12:00", "heure_fin": "16:00"},
+        json={
+            "semaine": SEMAINE,
+            "jour": 3,
+            "heure_debut": "12:00",
+            "heure_fin": "16:00",
+        },
     )
     assert response.status_code == 200
     [modifiee] = response.json()["plages"]
@@ -253,11 +296,18 @@ def test_on_ne_touche_pas_aux_plages_des_autres(dispo_client):
 
     en_tant_que(ids.arthur)
     assert plages(client) == []
-    response = client.delete(f"/api/disponibilites/{plage['id_dispo']}", params={"semaine": SEMAINE})
+    response = client.delete(
+        f"/api/disponibilites/{plage['id_dispo']}", params={"semaine": SEMAINE}
+    )
     assert response.status_code == 404
     response = client.put(
         f"/api/disponibilites/{plage['id_dispo']}",
-        json={"semaine": SEMAINE, "jour": 0, "heure_debut": "08:00", "heure_fin": "09:00"},
+        json={
+            "semaine": SEMAINE,
+            "jour": 0,
+            "heure_debut": "08:00",
+            "heure_fin": "09:00",
+        },
     )
     assert response.status_code == 404
 
@@ -287,12 +337,16 @@ def test_heat_map_du_groupe_compte_les_membres_libres(dispo_client):
     en_tant_que(ids.arthur)
     ajouter(client, jours=[0], heure_debut="19:00", heure_fin="23:00")
     # Une plage retirée cette semaine ne compte pas.
-    [plage] = ajouter(client, jours=[2], heure_debut="10:00", heure_fin="12:00", repeter=True)[
-        "plages"
-    ][1:]
-    client.post(f"/api/disponibilites/{plage['id_dispo']}/retrait", params={"semaine": SEMAINE})
+    [plage] = ajouter(
+        client, jours=[2], heure_debut="10:00", heure_fin="12:00", repeter=True
+    )["plages"][1:]
+    client.post(
+        f"/api/disponibilites/{plage['id_dispo']}/retrait", params={"semaine": SEMAINE}
+    )
 
-    data = client.get(f"/api/groupes/{ids.nirvana}/disponibilites", params={"semaine": SEMAINE})
+    data = client.get(
+        f"/api/groupes/{ids.nirvana}/disponibilites", params={"semaine": SEMAINE}
+    )
     assert data.status_code == 200
     data = data.json()
 
@@ -302,7 +356,9 @@ def test_heat_map_du_groupe_compte_les_membres_libres(dispo_client):
         ("Louis", False),
         ("Paul", True),
     ]
-    assert [(c["date"], c["debut"], c["fin"], c["disponibles"]) for c in data["creneaux"]] == [
+    assert [
+        (c["date"], c["debut"], c["fin"], c["disponibles"]) for c in data["creneaux"]
+    ] == [
         ("2026-11-09", 18 * 60, 19 * 60, [ids.paul]),
         ("2026-11-09", 19 * 60, 22 * 60, sorted([ids.paul, ids.arthur])),
         ("2026-11-09", 22 * 60, 23 * 60, [ids.arthur]),
@@ -336,5 +392,7 @@ def test_migration_ajoute_les_colonnes_manquantes():
     mettre_a_jour_schema(engine)
     mettre_a_jour_schema(engine)  # sans effet la deuxième fois
     with engine.connect() as conn:
-        colonnes = {row[1] for row in conn.execute(text("PRAGMA table_info(disponibilite)"))}
+        colonnes = {
+            row[1] for row in conn.execute(text("PRAGMA table_info(disponibilite)"))
+        }
     assert {"date_fin_repet", "id_dispo_type"} <= colonnes

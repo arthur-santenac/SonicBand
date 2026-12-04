@@ -1,11 +1,9 @@
 from types import SimpleNamespace
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
-
 import backend.database
 import backend.main
 from backend.auth import get_current_user
@@ -108,7 +106,9 @@ def test_group_members_can_manage_repertoires_and_songs(repertoire_client):
         f"/morceaux/{song['id_song']}"
     )
     assert delete_response.status_code == 204
-    assert client.get(f"/api/groupes/{group_id}/repertoires").json()[0]["morceaux"] == []
+    assert (
+        client.get(f"/api/groupes/{group_id}/repertoires").json()[0]["morceaux"] == []
+    )
 
 
 def test_repertoire_routes_are_limited_to_group_members(repertoire_client):

@@ -25,7 +25,9 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 def _find_by_email(db: Session, email: str) -> Utilisateur | None:
-    return db.scalar(select(Utilisateur).where(func.lower(Utilisateur.email_user) == email.lower()))
+    return db.scalar(
+        select(Utilisateur).where(func.lower(Utilisateur.email_user) == email.lower())
+    )
 
 
 def get_current_user(
@@ -55,7 +57,9 @@ CurrentUser = Annotated[Utilisateur, Depends(get_current_user)]
 def register(data: RegisterIn, db: DbSession) -> AuthOut:
     email = data.email.lower()
     if _find_by_email(db, email) is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail.")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
+        )
 
     user = Utilisateur(
         nom_user=data.nom,
@@ -74,7 +78,9 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail.")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
+        )
     db.refresh(user)
     return AuthOut(
         access_token=create_access_token(user.id_user),
@@ -86,7 +92,9 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
 def login(data: LoginIn, db: DbSession) -> AuthOut:
     user = _find_by_email(db, data.email)
     if user is None or not verify_password(data.mot_de_passe, user.mdp_hash):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect.")
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect."
+        )
     return AuthOut(
         access_token=create_access_token(user.id_user),
         utilisateur=UtilisateurOut.model_validate(user),

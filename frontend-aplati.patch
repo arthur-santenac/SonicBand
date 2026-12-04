@@ -1,0 +1,319 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 58f16dd..3597f8e 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -29,7 +29,7 @@ jobs:
+     runs-on: ubuntu-latest
+     defaults:
+       run:
+-        working-directory: ./frontend/SonicBandFront
++        working-directory: ./frontend
+     steps:
+       - uses: actions/checkout@v4
+ 
+@@ -37,7 +37,7 @@ jobs:
+         with:
+           node-version: '22'
+           cache: 'npm'
+-          cache-dependency-path: frontend/SonicBandFront/package-lock.json
++          cache-dependency-path: frontend/package-lock.json
+ 
+       - name: Installer les dépendances
+         run: npm ci
+diff --git a/README.md b/README.md
+index 7f4e848..07de732 100644
+--- a/README.md
++++ b/README.md
+@@ -3,7 +3,7 @@
+ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les répétitions et les concerts, préparer les setlists et le matériel, et partager les infos pratiques.
+ 
+ - **Backend** : FastAPI + SQLAlchemy 2 (`backend/`), base PostgreSQL (Docker) ou SQLite (sans Docker).
+-- **Frontend** : Vue 3 + Vite + Pinia (`frontend/SonicBandFront/`).
++- **Frontend** : Vue 3 + Vite + Pinia (`frontend/`).
+ 
+ ## Fonctionnalités
+ 
+@@ -25,7 +25,7 @@ Docker lance PostgreSQL et le backend. Le frontend tourne avec Vite :
+ 
+ ```bash
+ docker compose up -d          # base + API sur http://localhost:8000
+-cd frontend/SonicBandFront
++cd frontend
+ npm install
+ npm run dev                   # http://localhost:8080
+ ```
+@@ -59,7 +59,7 @@ export DATABASE_URL=sqlite:///./db.sqlite3
+ python -m uvicorn backend.main:app --reload
+ 
+ # Terminal 2 : frontend
+-cd frontend/SonicBandFront
++cd frontend
+ npm run dev
+ ```
+ 
+@@ -76,7 +76,7 @@ source backend/venv/bin/activate
+ python -m pytest backend/tests
+ 
+ # Frontend
+-cd frontend/SonicBandFront
++cd frontend
+ npx vitest run        # tests unitaires
+ npm run lint          # oxlint + eslint
+ npm run format:check  # Prettier
+@@ -101,7 +101,7 @@ backend/            API FastAPI
+   migrations.py     mise à jour d'une base existante
+   tests/            tests pytest (fixture commune dans conftest.py)
+ database/init.sql   schéma PostgreSQL (Docker)
+-frontend/SonicBandFront/
++frontend/           application Vue (Vite)
+   src/views/        pages (accueil, groupe, évènement, disponibilités…)
+   src/components/   composants (formulaires, listes, pages d'un évènement…)
+   src/services/     appels à l'API
+diff --git a/frontend/SonicBandFront/.editorconfig b/frontend/.editorconfig
+similarity index 100%
+rename from frontend/SonicBandFront/.editorconfig
+rename to frontend/.editorconfig
+diff --git a/frontend/SonicBandFront/.gitattributes b/frontend/.gitattributes
+similarity index 100%
+rename from frontend/SonicBandFront/.gitattributes
+rename to frontend/.gitattributes
+diff --git a/frontend/SonicBandFront/.gitignore b/frontend/.gitignore
+similarity index 100%
+rename from frontend/SonicBandFront/.gitignore
+rename to frontend/.gitignore
+diff --git a/frontend/SonicBandFront/.oxlintrc.json b/frontend/.oxlintrc.json
+similarity index 100%
+rename from frontend/SonicBandFront/.oxlintrc.json
+rename to frontend/.oxlintrc.json
+diff --git a/frontend/SonicBandFront/.prettierrc.json b/frontend/.prettierrc.json
+similarity index 100%
+rename from frontend/SonicBandFront/.prettierrc.json
+rename to frontend/.prettierrc.json
+diff --git a/frontend/SonicBandFront/.vscode/extensions.json b/frontend/.vscode/extensions.json
+similarity index 100%
+rename from frontend/SonicBandFront/.vscode/extensions.json
+rename to frontend/.vscode/extensions.json
+diff --git a/frontend/SonicBandFront/eslint.config.js b/frontend/eslint.config.js
+similarity index 100%
+rename from frontend/SonicBandFront/eslint.config.js
+rename to frontend/eslint.config.js
+diff --git a/frontend/SonicBandFront/index.html b/frontend/index.html
+similarity index 100%
+rename from frontend/SonicBandFront/index.html
+rename to frontend/index.html
+diff --git a/frontend/SonicBandFront/jsconfig.json b/frontend/jsconfig.json
+similarity index 100%
+rename from frontend/SonicBandFront/jsconfig.json
+rename to frontend/jsconfig.json
+diff --git a/frontend/SonicBandFront/package-lock.json b/frontend/package-lock.json
+similarity index 100%
+rename from frontend/SonicBandFront/package-lock.json
+rename to frontend/package-lock.json
+diff --git a/frontend/SonicBandFront/package.json b/frontend/package.json
+similarity index 100%
+rename from frontend/SonicBandFront/package.json
+rename to frontend/package.json
+diff --git a/frontend/SonicBandFront/public/favicon.ico b/frontend/public/favicon.ico
+similarity index 100%
+rename from frontend/SonicBandFront/public/favicon.ico
+rename to frontend/public/favicon.ico
+diff --git a/frontend/SonicBandFront/src/App.vue b/frontend/src/App.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/App.vue
+rename to frontend/src/App.vue
+diff --git a/frontend/SonicBandFront/src/assets/auth.css b/frontend/src/assets/auth.css
+similarity index 100%
+rename from frontend/SonicBandFront/src/assets/auth.css
+rename to frontend/src/assets/auth.css
+diff --git a/frontend/SonicBandFront/src/assets/evenement.css b/frontend/src/assets/evenement.css
+similarity index 100%
+rename from frontend/SonicBandFront/src/assets/evenement.css
+rename to frontend/src/assets/evenement.css
+diff --git a/frontend/SonicBandFront/src/assets/logo.png b/frontend/src/assets/logo.png
+similarity index 100%
+rename from frontend/SonicBandFront/src/assets/logo.png
+rename to frontend/src/assets/logo.png
+diff --git a/frontend/SonicBandFront/src/assets/main.css b/frontend/src/assets/main.css
+similarity index 100%
+rename from frontend/SonicBandFront/src/assets/main.css
+rename to frontend/src/assets/main.css
+diff --git a/frontend/SonicBandFront/src/components/ActionsGroupe.vue b/frontend/src/components/ActionsGroupe.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/ActionsGroupe.vue
+rename to frontend/src/components/ActionsGroupe.vue
+diff --git a/frontend/SonicBandFront/src/components/AppLayout.vue b/frontend/src/components/AppLayout.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/AppLayout.vue
+rename to frontend/src/components/AppLayout.vue
+diff --git a/frontend/SonicBandFront/src/components/CalendrierSemaine.vue b/frontend/src/components/CalendrierSemaine.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/CalendrierSemaine.vue
+rename to frontend/src/components/CalendrierSemaine.vue
+diff --git a/frontend/SonicBandFront/src/components/DisponibilitesGroupe.vue b/frontend/src/components/DisponibilitesGroupe.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/DisponibilitesGroupe.vue
+rename to frontend/src/components/DisponibilitesGroupe.vue
+diff --git a/frontend/SonicBandFront/src/components/FormulaireEvenement.vue b/frontend/src/components/FormulaireEvenement.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/FormulaireEvenement.vue
+rename to frontend/src/components/FormulaireEvenement.vue
+diff --git a/frontend/SonicBandFront/src/components/MembresGroupe.vue b/frontend/src/components/MembresGroupe.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/MembresGroupe.vue
+rename to frontend/src/components/MembresGroupe.vue
+diff --git a/frontend/SonicBandFront/src/components/MesDisponibilites.vue b/frontend/src/components/MesDisponibilites.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/MesDisponibilites.vue
+rename to frontend/src/components/MesDisponibilites.vue
+diff --git a/frontend/SonicBandFront/src/components/NavigationGroupe.vue b/frontend/src/components/NavigationGroupe.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/NavigationGroupe.vue
+rename to frontend/src/components/NavigationGroupe.vue
+diff --git a/frontend/SonicBandFront/src/components/PhotoGroupe.vue b/frontend/src/components/PhotoGroupe.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/PhotoGroupe.vue
+rename to frontend/src/components/PhotoGroupe.vue
+diff --git a/frontend/SonicBandFront/src/components/RepertoireGroupe.vue b/frontend/src/components/RepertoireGroupe.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/RepertoireGroupe.vue
+rename to frontend/src/components/RepertoireGroupe.vue
+diff --git a/frontend/SonicBandFront/src/components/evenement/InfosEvenement.vue b/frontend/src/components/evenement/InfosEvenement.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/evenement/InfosEvenement.vue
+rename to frontend/src/components/evenement/InfosEvenement.vue
+diff --git a/frontend/SonicBandFront/src/components/evenement/MaterielEvenement.vue b/frontend/src/components/evenement/MaterielEvenement.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/evenement/MaterielEvenement.vue
+rename to frontend/src/components/evenement/MaterielEvenement.vue
+diff --git a/frontend/SonicBandFront/src/components/evenement/SetlistEvenement.vue b/frontend/src/components/evenement/SetlistEvenement.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/components/evenement/SetlistEvenement.vue
+rename to frontend/src/components/evenement/SetlistEvenement.vue
+diff --git a/frontend/SonicBandFront/src/composables/__tests__/useTempsReel.spec.js b/frontend/src/composables/__tests__/useTempsReel.spec.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/composables/__tests__/useTempsReel.spec.js
+rename to frontend/src/composables/__tests__/useTempsReel.spec.js
+diff --git a/frontend/SonicBandFront/src/composables/envoiPhoto.js b/frontend/src/composables/envoiPhoto.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/composables/envoiPhoto.js
+rename to frontend/src/composables/envoiPhoto.js
+diff --git a/frontend/SonicBandFront/src/composables/photoGroupe.js b/frontend/src/composables/photoGroupe.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/composables/photoGroupe.js
+rename to frontend/src/composables/photoGroupe.js
+diff --git a/frontend/SonicBandFront/src/composables/useTempsReel.js b/frontend/src/composables/useTempsReel.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/composables/useTempsReel.js
+rename to frontend/src/composables/useTempsReel.js
+diff --git a/frontend/SonicBandFront/src/main.js b/frontend/src/main.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/main.js
+rename to frontend/src/main.js
+diff --git a/frontend/SonicBandFront/src/router/index.js b/frontend/src/router/index.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/router/index.js
+rename to frontend/src/router/index.js
+diff --git a/frontend/SonicBandFront/src/services/api.js b/frontend/src/services/api.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/api.js
+rename to frontend/src/services/api.js
+diff --git a/frontend/SonicBandFront/src/services/disponibilites.js b/frontend/src/services/disponibilites.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/disponibilites.js
+rename to frontend/src/services/disponibilites.js
+diff --git a/frontend/SonicBandFront/src/services/equipements.js b/frontend/src/services/equipements.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/equipements.js
+rename to frontend/src/services/equipements.js
+diff --git a/frontend/SonicBandFront/src/services/evenements.js b/frontend/src/services/evenements.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/evenements.js
+rename to frontend/src/services/evenements.js
+diff --git a/frontend/SonicBandFront/src/services/groupes.js b/frontend/src/services/groupes.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/groupes.js
+rename to frontend/src/services/groupes.js
+diff --git a/frontend/SonicBandFront/src/services/repertoires.js b/frontend/src/services/repertoires.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/repertoires.js
+rename to frontend/src/services/repertoires.js
+diff --git a/frontend/SonicBandFront/src/services/tempsReel.js b/frontend/src/services/tempsReel.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/services/tempsReel.js
+rename to frontend/src/services/tempsReel.js
+diff --git a/frontend/SonicBandFront/src/stores/auth.js b/frontend/src/stores/auth.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/stores/auth.js
+rename to frontend/src/stores/auth.js
+diff --git a/frontend/SonicBandFront/src/stores/groupes.js b/frontend/src/stores/groupes.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/stores/groupes.js
+rename to frontend/src/stores/groupes.js
+diff --git a/frontend/SonicBandFront/src/utils/__tests__/evenements.spec.js b/frontend/src/utils/__tests__/evenements.spec.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/utils/__tests__/evenements.spec.js
+rename to frontend/src/utils/__tests__/evenements.spec.js
+diff --git a/frontend/SonicBandFront/src/utils/__tests__/photo.spec.js b/frontend/src/utils/__tests__/photo.spec.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/utils/__tests__/photo.spec.js
+rename to frontend/src/utils/__tests__/photo.spec.js
+diff --git a/frontend/SonicBandFront/src/utils/__tests__/semaine.spec.js b/frontend/src/utils/__tests__/semaine.spec.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/utils/__tests__/semaine.spec.js
+rename to frontend/src/utils/__tests__/semaine.spec.js
+diff --git a/frontend/SonicBandFront/src/utils/evenements.js b/frontend/src/utils/evenements.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/utils/evenements.js
+rename to frontend/src/utils/evenements.js
+diff --git a/frontend/SonicBandFront/src/utils/photo.js b/frontend/src/utils/photo.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/utils/photo.js
+rename to frontend/src/utils/photo.js
+diff --git a/frontend/SonicBandFront/src/utils/semaine.js b/frontend/src/utils/semaine.js
+similarity index 100%
+rename from frontend/SonicBandFront/src/utils/semaine.js
+rename to frontend/src/utils/semaine.js
+diff --git a/frontend/SonicBandFront/src/views/CreateGroupView.vue b/frontend/src/views/CreateGroupView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/CreateGroupView.vue
+rename to frontend/src/views/CreateGroupView.vue
+diff --git a/frontend/SonicBandFront/src/views/DisponibilitesView.vue b/frontend/src/views/DisponibilitesView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/DisponibilitesView.vue
+rename to frontend/src/views/DisponibilitesView.vue
+diff --git a/frontend/SonicBandFront/src/views/EquipementView.vue b/frontend/src/views/EquipementView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/EquipementView.vue
+rename to frontend/src/views/EquipementView.vue
+diff --git a/frontend/SonicBandFront/src/views/EvenementView.vue b/frontend/src/views/EvenementView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/EvenementView.vue
+rename to frontend/src/views/EvenementView.vue
+diff --git a/frontend/SonicBandFront/src/views/GroupView.vue b/frontend/src/views/GroupView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/GroupView.vue
+rename to frontend/src/views/GroupView.vue
+diff --git a/frontend/SonicBandFront/src/views/HomeView.vue b/frontend/src/views/HomeView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/HomeView.vue
+rename to frontend/src/views/HomeView.vue
+diff --git a/frontend/SonicBandFront/src/views/LoginView.vue b/frontend/src/views/LoginView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/LoginView.vue
+rename to frontend/src/views/LoginView.vue
+diff --git a/frontend/SonicBandFront/src/views/MesDisponibilitesView.vue b/frontend/src/views/MesDisponibilitesView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/MesDisponibilitesView.vue
+rename to frontend/src/views/MesDisponibilitesView.vue
+diff --git a/frontend/SonicBandFront/src/views/RegisterView.vue b/frontend/src/views/RegisterView.vue
+similarity index 100%
+rename from frontend/SonicBandFront/src/views/RegisterView.vue
+rename to frontend/src/views/RegisterView.vue
+diff --git a/frontend/SonicBandFront/vite.config.js b/frontend/vite.config.js
+similarity index 100%
+rename from frontend/SonicBandFront/vite.config.js
+rename to frontend/vite.config.js
+diff --git a/frontend/SonicBandFront/vitest.config.js b/frontend/vitest.config.js
+similarity index 100%
+rename from frontend/SonicBandFront/vitest.config.js
+rename to frontend/vitest.config.js

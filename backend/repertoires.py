@@ -1,16 +1,16 @@
-"""Routes des répertoires et morceaux des groupes.
-
-Chaque morceau peut recevoir des pièces jointes (partition, tablature, maquette
-audio, paroles…), utiles quand il n'y a pas de lien YouTube par exemple.
-"""
-
 from typing import Annotated
 from urllib.parse import quote
-
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload, undefer
-
 from backend.database import get_db
 from backend.models import (
     EvenementMorceau,
@@ -28,7 +28,6 @@ from backend.schemas import (
     RepertoireOut,
 )
 
-# Taille maximale d'une pièce jointe et nombre maximal de pièces par morceau.
 TAILLE_MAX_PJ = 10 * 1024 * 1024
 NB_MAX_PJ = 10
 
@@ -63,7 +62,9 @@ def _repertoire_out(db: Session, repertoire: Repertoire) -> RepertoireOut:
     return RepertoireOut(
         id_rep=repertoire.id_rep,
         nom_rep=repertoire.nom_rep,
-        morceaux=[_morceau_out(morceau, association.position) for association, morceau in rows],
+        morceaux=[
+            _morceau_out(morceau, association.position) for association, morceau in rows
+        ],
     )
 
 
@@ -75,7 +76,9 @@ def _morceau_out(morceau: Morceau, position: int | None) -> MorceauOut:
         lien_youtube=morceau.lien_youtube,
         url_img=morceau.url_img,
         position=position,
-        pieces_jointes=[PieceJointeOut.model_validate(pj) for pj in morceau.pieces_jointes],
+        pieces_jointes=[
+            PieceJointeOut.model_validate(pj) for pj in morceau.pieces_jointes
+        ],
     )
 
 
@@ -83,15 +86,25 @@ def _get_morceau(db: Session, id_grp: int, id_rep: int, id_song: int) -> Morceau
     """Morceau présent dans un répertoire du groupe, sinon 404."""
     repertoire = _get_repertoire(db, id_grp, id_rep)
     if db.get(RepertoireMorceau, (repertoire.id_rep, id_song)) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Morceau introuvable dans ce répertoire.")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Morceau introuvable dans ce répertoire."
+        )
     return db.get(Morceau, id_song)
 
 
 def _get_piece_jointe(
-    db: Session, id_grp: int, id_rep: int, id_song: int, id_pj: int, *, avec_contenu: bool = False
+    db: Session,
+    id_grp: int,
+    id_rep: int,
+    id_song: int,
+    id_pj: int,
+    *,
+    avec_contenu: bool = False,
 ) -> PieceJointe:
     _get_morceau(db, id_grp, id_rep, id_song)
-    requete = select(PieceJointe).where(PieceJointe.id_pj == id_pj, PieceJointe.id_song == id_song)
+    requete = select(PieceJointe).where(
+        PieceJointe.id_pj == id_pj, PieceJointe.id_song == id_song
+    )
     if avec_contenu:
         requete = requete.options(undefer(PieceJointe.contenu))
     piece = db.scalar(requete)
@@ -113,9 +126,7 @@ def lister_repertoires(
 
 
 @router.post(
-    "/repertoires",
-    response_model=RepertoireOut,
-    status_code=status.HTTP_201_CREATED,
+    "/repertoires", response_model=RepertoireOut, status_code=status.HTTP_201_CREATED
 )
 def creer_repertoire(
     id_grp: int, data: RepertoireIn, _membership: Membership, db: DbSession
@@ -133,11 +144,7 @@ def creer_repertoire(
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_morceau(
-    id_grp: int,
-    id_rep: int,
-    data: MorceauIn,
-    _membership: Membership,
-    db: DbSession,
+    id_grp: int, id_rep: int, data: MorceauIn, _membership: Membership, db: DbSession
 ) -> MorceauOut:
     repertoire = _get_repertoire(db, id_grp, id_rep)
     morceau = Morceau(
@@ -169,36 +176,34 @@ def ajouter_morceau(
 
 
 @router.delete(
-    "/repertoires/{id_rep}/morceaux/{id_song}",
-    status_code=status.HTTP_204_NO_CONTENT,
+    "/repertoires/{id_rep}/morceaux/{id_song}", status_code=status.HTTP_204_NO_CONTENT
 )
 def retirer_morceau(
-    id_grp: int,
-    id_rep: int,
-    id_song: int,
-    _membership: Membership,
-    db: DbSession,
+    id_grp: int, id_rep: int, id_song: int, _membership: Membership, db: DbSession
 ) -> Response:
     repertoire = _get_repertoire(db, id_grp, id_rep)
     association = db.get(RepertoireMorceau, (repertoire.id_rep, id_song))
     if association is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Morceau introuvable dans ce répertoire.")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Morceau introuvable dans ce répertoire."
+        )
     db.delete(association)
     db.flush()
-    # Un morceau qui n'est plus dans aucun répertoire est supprimé avec ses pièces jointes.
     encore_utilise = db.scalar(
-        select(func.count()).select_from(RepertoireMorceau).where(RepertoireMorceau.id_song == id_song)
+        select(func.count())
+        .select_from(RepertoireMorceau)
+        .where(RepertoireMorceau.id_song == id_song)
     )
     if not encore_utilise:
-        # Il disparaît aussi des setlists où il figurait.
-        db.execute(EvenementMorceau.__table__.delete().where(EvenementMorceau.id_song == id_song))
+        db.execute(
+            EvenementMorceau.__table__.delete().where(
+                EvenementMorceau.id_song == id_song
+            )
+        )
         db.execute(PieceJointe.__table__.delete().where(PieceJointe.id_song == id_song))
         db.execute(Morceau.__table__.delete().where(Morceau.id_song == id_song))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-# --- Pièces jointes -----------------------------------------------------------
 
 
 @router.post(
@@ -224,7 +229,12 @@ async def ajouter_pieces_jointes(
 
     pieces = []
     for fichier in fichiers:
-        nom = (fichier.filename or "fichier").replace("\\", "/").rsplit("/", 1)[-1].strip()[:255]
+        nom = (
+            (fichier.filename or "fichier")
+            .replace("\\", "/")
+            .rsplit("/", 1)[-1]
+            .strip()[:255]
+        )
         contenu = await fichier.read(TAILLE_MAX_PJ + 1)
         if len(contenu) > TAILLE_MAX_PJ:
             raise HTTPException(

@@ -1,14 +1,6 @@
-"""Point d'entrée de l'API SonicBand.
-
-Lancer en local depuis la racine du dépôt :
-    uvicorn backend.main:app --reload
-"""
-
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
 from backend.auth import router as auth_router
 from backend.config import get_settings
 from backend.disponibilites import router as disponibilites_router
@@ -22,9 +14,6 @@ from backend.temps_reel import router as temps_reel_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Sans Docker (SQLite), on crée au démarrage les tables qui manquent
-    # (ex. « invitation » sur une base créée avant). Rien n'est effacé.
-    # Avec Docker (PostgreSQL), c'est database/init.sql qui crée les tables.
     from backend.database import engine
     from backend.migrations import mettre_a_jour_schema
 
@@ -32,14 +21,13 @@ async def lifespan(_app: FastAPI):
         from backend.models import Base
 
         Base.metadata.create_all(engine)
-    # Ajoute les colonnes apparues depuis la création de la base (SQLite ou PostgreSQL).
+
     mettre_a_jour_schema(engine)
     yield
 
 
 app = FastAPI(title="SonicBand API", lifespan=lifespan)
 
-# Prévient les onglets ouverts après chaque modification (voir backend/temps_reel.py).
 app.add_middleware(MiddlewareTempsReel)
 
 app.add_middleware(

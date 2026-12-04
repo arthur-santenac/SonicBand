@@ -8,6 +8,6 @@ python -m uvicorn backend.main:app --reload &
 BACK_PID=$!
 trap "kill $BACK_PID" EXIT
 
-cd frontend/SonicBandFront
+cd frontend
 echo "Ouvrir http://localhost:8080"
 npm run dev

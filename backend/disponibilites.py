@@ -1,25 +1,8 @@
-"""Routes des disponibilités (manuel §4).
-
-Les disponibilités appartiennent à l'utilisateur, pas au groupe : les mêmes plages
-servent pour tous ses groupes. Une plage est soit ponctuelle (une date), soit dans
-le planning type (chaque semaine à partir d'une date). Une plage du planning type
-peut être retirée pour une seule semaine.
-
-Le calendrier du groupe superpose les plages de tous ses membres : chaque créneau
-renvoyé indique qui est libre, le frontend fonce le bleu selon ce nombre.
-
-Quand un musicien répond « Je viens » à un évènement, il n'est plus disponible
-pendant cet évènement : le créneau apparaît comme occupé dans ses disponibilités
-et il n'est plus compté libre dans le calendrier de ses groupes.
-"""
-
 from datetime import date, time, timedelta
 from typing import Annotated
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
-
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.models import (
@@ -51,11 +34,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 PONCTUELLE = "ponctuelle"
 HEBDO = "hebdo"
 RETIREE = "retiree"
-
 MINUTES_JOUR = 24 * 60
-
-
-# --- Outils -------------------------------------------------------------------
 
 
 def lundi(jour: date) -> date:
@@ -73,7 +52,9 @@ def _hhmm(heure: time) -> str:
     return heure.strftime("%H:%M")
 
 
-def _occurrences(db: Session, ids_user: list[int], debut: date) -> list[tuple[Disponibilite, date, bool]]:
+def _occurrences(
+    db: Session, ids_user: list[int], debut: date
+) -> list[tuple[Disponibilite, date, bool]]:
     """Plages (ponctuelles et planning type) des utilisateurs sur la semaine du lundi `debut`.
 
     Renvoie (plage, date de l'occurrence, retirée cette semaine ?).
@@ -111,11 +92,20 @@ def _occurrences(db: Session, ids_user: list[int], debut: date) -> list[tuple[Di
             if plage.date_fin_repet is not None and jour > plage.date_fin_repet:
                 continue
             resultat.append((plage, jour, (plage.id_dispo, jour) in retraits))
-    resultat.sort(key=lambda o: (o[1], o[0].heure_debut_dispo, o[0].heure_fin_dispo, o[0].id_dispo))
+    resultat.sort(
+        key=lambda o: (
+            o[1],
+            o[0].heure_debut_dispo,
+            o[0].heure_fin_dispo,
+            o[0].id_dispo,
+        )
+    )
     return resultat
 
 
-def occupations(db: Session, ids_user: list[int], debut: date) -> dict[int, list[OccupationOut]]:
+def occupations(
+    db: Session, ids_user: list[int], debut: date
+) -> dict[int, list[OccupationOut]]:
     """Évènements acceptés (« Je viens ») par ces utilisateurs pendant la semaine du lundi `debut`.
 
     Un évènement sur plusieurs jours est découpé jour par jour : le premier jour à
@@ -225,8 +215,13 @@ def _get_plage(db: Session, id_dispo: int, user: Utilisateur) -> Disponibilite:
     return plage
 
 
-def _supprimer_retraits(db: Session, plage: Disponibilite, a_partir_de: date | None = None) -> None:
-    condition = [Disponibilite.statut == RETIREE, Disponibilite.id_dispo_type == plage.id_dispo]
+def _supprimer_retraits(
+    db: Session, plage: Disponibilite, a_partir_de: date | None = None
+) -> None:
+    condition = [
+        Disponibilite.statut == RETIREE,
+        Disponibilite.id_dispo_type == plage.id_dispo,
+    ]
     if a_partir_de is not None:
         condition.append(Disponibilite.date_dispo >= a_partir_de)
     db.execute(delete(Disponibilite).where(*condition))
@@ -235,27 +230,27 @@ def _supprimer_retraits(db: Session, plage: Disponibilite, a_partir_de: date | N
 def _date_dans_semaine(plage: Disponibilite, semaine: date) -> date:
     """Date de l'occurrence d'une plage du planning type dans la semaine donnée."""
     jour = lundi(semaine) + timedelta(days=plage.date_dispo.weekday())
-    if jour < plage.date_dispo or (plage.date_fin_repet and jour > plage.date_fin_repet):
+    if jour < plage.date_dispo or (
+        plage.date_fin_repet and jour > plage.date_fin_repet
+    ):
         raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Cette plage ne fait pas partie de cette semaine."
+            status.HTTP_400_BAD_REQUEST,
+            "Cette plage ne fait pas partie de cette semaine.",
         )
     return jour
 
 
-# --- Mes disponibilités ---------------------------------------------------------
-
-
 @router.get("/disponibilites", response_model=SemaineDispoOut)
 def mes_disponibilites(
-    user: CurrentUser,
-    db: DbSession,
-    semaine: Annotated[date | None, Query()] = None,
+    user: CurrentUser, db: DbSession, semaine: Annotated[date | None, Query()] = None
 ) -> SemaineDispoOut:
     return _semaine_out(db, user, semaine or date.today())
 
 
 @router.post(
-    "/disponibilites", response_model=SemaineDispoOut, status_code=status.HTTP_201_CREATED
+    "/disponibilites",
+    response_model=SemaineDispoOut,
+    status_code=status.HTTP_201_CREATED,
 )
 def ajouter_disponibilite(
     data: DisponibiliteIn, user: CurrentUser, db: DbSession
@@ -288,15 +283,12 @@ def modifier_disponibilite(
     if plage.statut == PONCTUELLE or plage.date_dispo >= debut:
         if plage.statut == HEBDO:
             _date_dans_semaine(plage, debut)
-            # Les retraits déjà posés ne correspondent plus au nouveau jour.
             if nouvelle_date.weekday() != plage.date_dispo.weekday():
                 _supprimer_retraits(db, plage)
         plage.date_dispo = nouvelle_date
         plage.heure_debut_dispo = data.heure_debut
         plage.heure_fin_dispo = data.heure_fin
     else:
-        # Planning type commencé avant cette semaine : on l'arrête la veille et on
-        # crée la nouvelle version à partir de cette semaine.
         _date_dans_semaine(plage, debut)
         nouvelle = Disponibilite(
             id_user=user.id_user,
@@ -328,10 +320,7 @@ def modifier_disponibilite(
 
 @router.delete("/disponibilites/{id_dispo}", response_model=SemaineDispoOut)
 def supprimer_disponibilite(
-    id_dispo: int,
-    user: CurrentUser,
-    db: DbSession,
-    semaine: Annotated[date, Query()],
+    id_dispo: int, user: CurrentUser, db: DbSession, semaine: Annotated[date, Query()]
 ) -> SemaineDispoOut:
     """Supprime une plage. Une plage du planning type est retirée à partir de la
     semaine affichée, jamais des semaines précédentes."""
@@ -350,16 +339,14 @@ def supprimer_disponibilite(
 
 @router.post("/disponibilites/{id_dispo}/retrait", response_model=SemaineDispoOut)
 def retirer_cette_semaine(
-    id_dispo: int,
-    user: CurrentUser,
-    db: DbSession,
-    semaine: Annotated[date, Query()],
+    id_dispo: int, user: CurrentUser, db: DbSession, semaine: Annotated[date, Query()]
 ) -> SemaineDispoOut:
     """« Retirer cette semaine » : une plage du planning type est ignorée pour cette semaine."""
     plage = _get_plage(db, id_dispo, user)
     if plage.statut != HEBDO:
         raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "Seule une plage du planning type peut être retirée."
+            status.HTTP_400_BAD_REQUEST,
+            "Seule une plage du planning type peut être retirée.",
         )
     jour = _date_dans_semaine(plage, semaine)
     existe = db.scalar(
@@ -386,10 +373,7 @@ def retirer_cette_semaine(
 
 @router.delete("/disponibilites/{id_dispo}/retrait", response_model=SemaineDispoOut)
 def remettre_cette_semaine(
-    id_dispo: int,
-    user: CurrentUser,
-    db: DbSession,
-    semaine: Annotated[date, Query()],
+    id_dispo: int, user: CurrentUser, db: DbSession, semaine: Annotated[date, Query()]
 ) -> SemaineDispoOut:
     """Annule « Retirer cette semaine »."""
     plage = _get_plage(db, id_dispo, user)
@@ -404,9 +388,6 @@ def remettre_cette_semaine(
     )
     db.commit()
     return _semaine_out(db, user, debut)
-
-
-# --- Disponibilités du groupe ---------------------------------------------------
 
 
 def creneaux_communs(
@@ -469,22 +450,29 @@ def disponibilites_groupe(
             (minutes(plage.heure_debut_dispo), minutes(plage.heure_fin_dispo, fin=True))
         )
 
-    # Un musicien qui a dit « Je viens » à un évènement n'est plus libre pendant celui-ci.
     for id_user, occs in occupations(db, ids, debut).items():
         for occ in occs:
             plages_jour = par_jour.get(occ.date, {})
             if id_user in plages_jour:
-                plages_jour[id_user] = soustraire(plages_jour[id_user], [(occ.debut, occ.fin)])
+                plages_jour[id_user] = soustraire(
+                    plages_jour[id_user], [(occ.debut, occ.fin)]
+                )
 
     creneaux = [
-        CreneauGroupeOut(date=jour, jour=jour.weekday(), debut=a, fin=b, disponibles=libres)
+        CreneauGroupeOut(
+            date=jour, jour=jour.weekday(), debut=a, fin=b, disponibles=libres
+        )
         for jour in sorted(par_jour)
         for a, b, libres in creneaux_communs(par_jour[jour])
     ]
     return DisponibilitesGroupeOut(
         semaine=debut,
         membres=[
-            MembreDispoOut(id_user=m.id_user, nom_user=m.nom_user, renseigne=m.id_user in renseignes)
+            MembreDispoOut(
+                id_user=m.id_user,
+                nom_user=m.nom_user,
+                renseigne=m.id_user in renseignes,
+            )
             for m in membres
         ],
         creneaux=creneaux,
