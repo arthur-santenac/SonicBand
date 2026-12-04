@@ -99,7 +99,7 @@
           :class="[couleur(g.id_grp), { active: activeGroupId === g.id_grp }]"
           :title="g.nom_grp"
         >
-          {{ initiale(g.nom_grp) }}
+          <PhotoGroupe :nom="g.nom_grp" :url="g.url_photo" />
         </RouterLink>
 
         <RouterLink
@@ -129,7 +129,7 @@
           <div class="invitation-card" v-for="invit in invitations" :key="invit.id_invit">
             <div class="invit-info">
               <div class="card-bubble" :class="couleur(invit.id_grp)">
-                {{ initiale(invit.nom_grp) }}
+                <PhotoGroupe :nom="invit.nom_grp" :url="invit.url_photo" />
               </div>
               <div>
                 <h3>{{ invit.nom_grp }}</h3>
@@ -162,6 +162,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 
@@ -456,6 +457,10 @@ button {
   transition:
     opacity 0.2s,
     border-radius 0.2s;
+}
+
+.sidebar-bubble {
+  overflow: hidden;
 }
 
 .sidebar-bubble:hover {

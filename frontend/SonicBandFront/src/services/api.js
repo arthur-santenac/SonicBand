@@ -1,3 +1,5 @@
+import { idClient } from '@/services/tempsReel'
+
 const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
 export class ApiError extends Error {
@@ -31,6 +33,8 @@ async function envoyer(path, { method = 'GET', body, token } = {}) {
     options.body = JSON.stringify(body)
   }
   if (token) options.headers.Authorization = `Bearer ${token}`
+  // Le serveur ne préviendra pas cet onglet de sa propre modification (temps réel).
+  if (method !== 'GET') options.headers['X-Client-Id'] = idClient()
 
   let response
   try {

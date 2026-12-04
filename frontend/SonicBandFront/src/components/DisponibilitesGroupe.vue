@@ -36,6 +36,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
 import { useAuthStore } from '@/stores/auth'
 import { JOURS_LONGS, couleurHeatmap, degradeHeatmap, formatPlage, toIso } from '@/utils/semaine'
@@ -70,6 +71,9 @@ async function charger() {
 }
 
 watch(() => [props.idGrp, toIso(props.lundi), props.version], charger, { immediate: true })
+
+// Temps réel : la carte du groupe suit les dispos des autres membres.
+useTempsReel(charger, { idGrp: () => props.idGrp })
 
 const nomsParId = computed(() => new Map(membres.value.map((m) => [m.id_user, m.nom_user])))
 const nonRenseignes = computed(() => membres.value.filter((m) => !m.renseigne))

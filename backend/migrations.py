@@ -16,7 +16,13 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 # Tables apparues après la première version de la base.
-TABLES_AJOUTEES = ("piece_jointe", "participation", "evenement_morceau", "evenement_info")
+TABLES_AJOUTEES = (
+    "piece_jointe",
+    "participation",
+    "evenement_morceau",
+    "evenement_info",
+    "groupe_photo",
+)
 
 # table -> [(colonne, définition SQL valable pour SQLite et PostgreSQL)]
 COLONNES_AJOUTEES = {

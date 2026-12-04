@@ -67,6 +67,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
@@ -101,11 +102,15 @@ const disponibles = computed(() => {
   )
 })
 
-async function charger() {
-  chargement.value = true
+let sequence = 0
+// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
+async function charger({ silencieux = false } = {}) {
+  const n = ++sequence
+  if (!silencieux) chargement.value = true
   erreur.value = ''
   try {
-    materiel.value = await evenementsApi.materiel(auth.token, props.idGrp, props.evenement.id_event)
+    const data = await evenementsApi.materiel(auth.token, props.idGrp, props.evenement.id_event)
+    if (n === sequence) materiel.value = data
   } catch (err) {
     erreur.value = err.message
   } finally {
@@ -117,7 +122,9 @@ async function action(appel) {
   erreur.value = ''
   occupe.value = true
   try {
-    materiel.value = await appel()
+    const data = await appel()
+    sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
+    materiel.value = data
     emit('maj')
   } catch (err) {
     erreur.value = err.message
@@ -158,7 +165,15 @@ async function chargerEquipements() {
   }
 }
 
-onMounted(charger)
+onMounted(() => charger())
+// Temps réel : matériel prévu et équipements du groupe (ajoutés ailleurs) à jour.
+useTempsReel(
+  () => {
+    charger({ silencieux: true })
+    if (props.estAdmin) chargerEquipements()
+  },
+  { idGrp: () => props.idGrp, occupe: () => occupe.value },
+)
 watch(
   () => props.estAdmin,
   (admin) => admin && chargerEquipements(),

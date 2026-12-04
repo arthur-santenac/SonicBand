@@ -11,6 +11,8 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
+        // Laisse aussi passer la connexion temps réel (WebSocket).
+        ws: true,
       },
     },
   },

@@ -77,6 +77,7 @@ import NavigationGroupe from '@/components/NavigationGroupe.vue'
 import SetlistEvenement from '@/components/evenement/SetlistEvenement.vue'
 import MaterielEvenement from '@/components/evenement/MaterielEvenement.vue'
 import InfosEvenement from '@/components/evenement/InfosEvenement.vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
@@ -134,6 +135,9 @@ watch(
   },
   { immediate: true },
 )
+
+// Temps réel : titre, horaires, présences et infos suivent les changements des autres.
+useTempsReel(recharger, { idGrp })
 
 function allerOnglet(onglet) {
   router.push({ name: 'group', params: { id: route.params.id }, query: { tab: onglet } })

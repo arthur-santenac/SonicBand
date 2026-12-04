@@ -16,6 +16,8 @@ from backend.equipements import router as equipements_router
 from backend.evenements import router as evenements_router
 from backend.groupes import router as groupes_router
 from backend.repertoires import router as repertoires_router
+from backend.temps_reel import MiddlewareTempsReel
+from backend.temps_reel import router as temps_reel_router
 
 
 @asynccontextmanager
@@ -37,6 +39,9 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="SonicBand API", lifespan=lifespan)
 
+# Prévient les onglets ouverts après chaque modification (voir backend/temps_reel.py).
+app.add_middleware(MiddlewareTempsReel)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origin_list,
@@ -51,6 +56,7 @@ app.include_router(equipements_router)
 app.include_router(repertoires_router)
 app.include_router(disponibilites_router)
 app.include_router(evenements_router)
+app.include_router(temps_reel_router)
 
 
 @app.get("/api/health")

@@ -11,9 +11,49 @@
     <!-- Contenu principal -->
     <main class="main-content" v-if="group">
       <header class="group-header">
-        <div class="group-bubble" :class="group.colorClass">{{ group.initial }}</div>
+        <button
+          v-if="estAdmin"
+          type="button"
+          class="group-bubble bubble-editable"
+          :class="group.colorClass"
+          :disabled="photo.envoi.value"
+          :title="group.photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
+          :aria-label="group.photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
+          @click="inputPhoto?.click()"
+        >
+          <PhotoGroupe :nom="group.name" :url="group.photo" />
+          <span v-if="!group.photo" class="bubble-camera" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              stroke="currentColor"
+              stroke-width="2"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+              />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </span>
+        </button>
+        <div v-else class="group-bubble" :class="group.colorClass">
+          <PhotoGroupe :nom="group.name" :url="group.photo" />
+        </div>
+        <input
+          v-if="estAdmin"
+          ref="inputPhoto"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          hidden
+          @change="photo.choisir"
+        />
         <h1>{{ group.name }}</h1>
       </header>
+      <p v-if="photo.erreur.value" class="load-error" role="alert">{{ photo.erreur.value }}</p>
 
       <!-- Onglet Membres : inviter et retirer des musiciens, quitter ou supprimer le groupe -->
       <section v-if="activeTab === 'membres'" class="members-section">
@@ -23,6 +63,7 @@
         <ActionsGroupe
           :id-grp="group.id"
           :nom-groupe="group.name"
+          :url-photo="group.photo"
           :mon-role="group.role"
           :nb-admins="nbAdmins"
         />
@@ -177,11 +218,14 @@ import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
 import MembresGroupe from '@/components/MembresGroupe.vue'
 import ActionsGroupe from '@/components/ActionsGroupe.vue'
+import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import { useEnvoiPhoto } from '@/composables/envoiPhoto'
 import RepertoireGroupe from '@/components/RepertoireGroupe.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
-import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
+import { couleur, useGroupesStore } from '@/stores/groupes'
 import {
   libelleHeure,
   libelleHoraire,
@@ -206,7 +250,7 @@ const group = computed(() => {
   return {
     id: g.id_grp,
     name: g.nom_grp,
-    initial: initiale(g.nom_grp),
+    photo: g.url_photo,
     colorClass: couleur(g.id_grp),
     membersCount: g.nb_membres,
     role: g.mon_role,
@@ -214,6 +258,10 @@ const group = computed(() => {
 })
 
 const estAdmin = computed(() => group.value?.role === 'admin')
+
+// Photo du groupe : un admin clique sur la pastille pour la changer.
+const inputPhoto = ref(null)
+const photo = useEnvoiPhoto(() => group.value?.id)
 const nbAdmins = ref(null)
 
 const activeTab = ref('apercu')
@@ -311,6 +359,14 @@ function evenementCree() {
   formulaireOuvert.value = false
   chargerEvenements()
 }
+
+// Temps réel : les évènements à venir et les réponses des autres se mettent à jour seuls.
+useTempsReel(
+  () => {
+    if (activeTab.value === 'apercu') chargerEvenements()
+  },
+  { idGrp: () => group.value?.id, occupe: () => enCours.value !== null },
+)
 </script>
 
 <style scoped>
@@ -380,6 +436,10 @@ button {
 }
 
 .group-bubble {
+  position: relative;
+  padding: 0;
+  border: none;
+  font-family: inherit;
   width: 64px;
   height: 64px;
   border-radius: 18px;
@@ -390,6 +450,40 @@ button {
   font-weight: 700;
   color: #000;
   flex-shrink: 0;
+}
+
+.bubble-editable {
+  cursor: pointer;
+}
+
+.bubble-editable:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.bubble-editable:focus-visible {
+  outline: 3px solid #1c1e21;
+  outline-offset: 3px;
+}
+
+.bubble-camera {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1c1e21;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px white;
+  transition: transform 0.15s;
+}
+
+.bubble-editable:not(:disabled):hover .bubble-camera {
+  transform: scale(1.1);
 }
 
 .section-title {

@@ -45,6 +45,15 @@ CREATE TABLE Groupe (
     date_crea_grp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Photo d'un groupe (une au plus). Groupe.url_photo pointe vers la route qui la renvoie.
+CREATE TABLE Groupe_Photo (
+    id_grp INT PRIMARY KEY,
+    type_mime VARCHAR(50) NOT NULL,
+    contenu BYTEA NOT NULL,
+    date_maj TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE
+);
+
 CREATE TABLE Groupe_Equipement (
     id_grp INT NOT NULL,
     id_equipement INT NOT NULL,

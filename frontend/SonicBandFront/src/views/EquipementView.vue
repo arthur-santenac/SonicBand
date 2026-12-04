@@ -163,6 +163,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
+import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
@@ -191,7 +192,8 @@ function naviguerVersOnglet(onglet) {
   })
 }
 
-async function loadEquipment() {
+// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
+async function loadEquipment({ silencieux = false } = {}) {
   const sequence = ++loadSequence
   if (!store.charge) {
     loading.value = !store.erreur
@@ -205,8 +207,10 @@ async function loadEquipment() {
     return
   }
 
-  loading.value = true
-  errorMessage.value = ''
+  if (!silencieux) {
+    loading.value = true
+    errorMessage.value = ''
+  }
   try {
     const [groupItems, personalItems] = await Promise.all([
       equipementsApi.duGroupe(auth.token, route.params.id),
@@ -225,8 +229,13 @@ async function loadEquipment() {
   }
 }
 
-watch([() => route.params.id, () => store.charge, () => store.erreur], loadEquipment, {
+watch([() => route.params.id, () => store.charge, () => store.erreur], () => loadEquipment(), {
   immediate: true,
+})
+
+useTempsReel(() => loadEquipment({ silencieux: true }), {
+  idGrp: () => route.params.id,
+  occupe: () => busy.value,
 })
 
 function openModal(type) {

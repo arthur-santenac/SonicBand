@@ -10,15 +10,18 @@ Règles (manuel §2 et §7) :
 - un membre peut quitter le groupe ; un admin ne peut le quitter que s'il reste
   au moins un autre admin ;
 - un admin peut supprimer le groupe, avec tout son contenu (répertoires,
-  évènements, matériel du groupe, invitations).
+  évènements, matériel du groupe, invitations) ;
+- un admin peut ajouter, changer ou retirer la photo du groupe. Les membres, et
+  les musiciens invités, la voient.
 """
 
+import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from backend.auth import CurrentUser
 from backend.database import get_db
@@ -29,6 +32,7 @@ from backend.models import (
     EvenementMorceau,
     Groupe,
     GroupeEquipement,
+    GroupePhoto,
     GroupeEvenement,
     Invitation,
     Morceau,
@@ -189,6 +193,7 @@ def _supprimer_contenu_groupe(db: Session, id_grp: int) -> None:
             db.execute(Equipement.__table__.delete().where(Equipement.id_equipement == id_equipement))
 
     db.execute(Invitation.__table__.delete().where(Invitation.id_grp == id_grp))
+    db.execute(GroupePhoto.__table__.delete().where(GroupePhoto.id_grp == id_grp))
     db.execute(UtilisateurGroupe.__table__.delete().where(UtilisateurGroupe.id_grp == id_grp))
     db.execute(Groupe.__table__.delete().where(Groupe.id_grp == id_grp))
 
@@ -217,6 +222,106 @@ def quitter_groupe(id_grp: int, membership: Membership, db: DbSession) -> Respon
     db.delete(membership)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Photo du groupe -----------------------------------------------------------
+
+# Taille maximale de la photo envoyée. Le frontend la réduit avant l'envoi
+# (512 px de côté), elle pèse donc en pratique quelques dizaines de Ko.
+TAILLE_MAX_PHOTO = 5 * 1024 * 1024
+
+
+def _type_image(contenu: bytes) -> str | None:
+    """Type MIME d'après les premiers octets du fichier (on ne croit pas le navigateur)."""
+    if contenu.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if contenu.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if contenu[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if contenu[:4] == b"RIFF" and contenu[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+@router.put("/groupes/{id_grp}/photo", response_model=GroupeOut)
+async def changer_photo(
+    id_grp: int,
+    membership: GestionnaireMembership,
+    db: DbSession,
+    photo: Annotated[UploadFile, File(description="Image JPEG, PNG, WebP ou GIF")],
+) -> GroupeOut:
+    """Ajoute ou remplace la photo du groupe (réservé aux admins)."""
+    contenu = await photo.read(TAILLE_MAX_PHOTO + 1)
+    if len(contenu) > TAILLE_MAX_PHOTO:
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            f"La photo dépasse la taille maximale de {TAILLE_MAX_PHOTO // (1024 * 1024)} Mo.",
+        )
+    type_mime = _type_image(contenu)
+    if type_mime is None:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Choisis une image au format JPEG, PNG, WebP ou GIF.",
+        )
+
+    groupe = db.get(Groupe, id_grp)
+    existante = db.get(GroupePhoto, id_grp)
+    if existante is None:
+        db.add(GroupePhoto(id_grp=id_grp, type_mime=type_mime, contenu=contenu))
+    else:
+        existante.type_mime = type_mime
+        existante.contenu = contenu
+        existante.date_maj = func.now()
+    # Nouvelle adresse à chaque changement : les navigateurs ne gardent pas l'ancienne photo.
+    groupe.url_photo = f"/api/groupes/{id_grp}/photo?v={time.time_ns() // 1_000_000}"
+    db.commit()
+    db.refresh(groupe)
+    return _groupe_out(db, groupe, membership.role)
+
+
+@router.delete("/groupes/{id_grp}/photo", response_model=GroupeOut)
+def retirer_photo(id_grp: int, membership: GestionnaireMembership, db: DbSession) -> GroupeOut:
+    """Retire la photo : la pastille affiche de nouveau l'initiale du groupe."""
+    db.execute(GroupePhoto.__table__.delete().where(GroupePhoto.id_grp == id_grp))
+    groupe = db.get(Groupe, id_grp)
+    groupe.url_photo = None
+    db.commit()
+    db.refresh(groupe)
+    return _groupe_out(db, groupe, membership.role)
+
+
+@router.get("/groupes/{id_grp}/photo")
+def voir_photo(id_grp: int, user: CurrentUser, db: DbSession) -> Response:
+    """Renvoie la photo aux membres du groupe et aux musiciens invités à le rejoindre."""
+    autorise = db.get(UtilisateurGroupe, (user.id_user, id_grp)) is not None
+    if not autorise:
+        utilisateur = db.get(Utilisateur, user.id_user)
+        autorise = utilisateur is not None and db.scalar(
+            select(Invitation.id_invit)
+            .where(Invitation.id_grp == id_grp, *_invitations_pour(utilisateur))
+            .limit(1)
+        ) is not None
+    photo = (
+        db.scalar(
+            select(GroupePhoto)
+            .where(GroupePhoto.id_grp == id_grp)
+            .options(undefer(GroupePhoto.contenu))
+        )
+        if autorise
+        else None
+    )
+    if photo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Photo introuvable.")
+    return Response(
+        content=photo.contenu,
+        media_type=photo.type_mime,
+        headers={
+            # L'adresse change à chaque nouvelle photo : on peut la garder longtemps.
+            "Cache-Control": "private, max-age=31536000, immutable",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # --- Membres ------------------------------------------------------------------
@@ -400,7 +505,7 @@ def annuler_invitation(
 @router.get("/invitations", response_model=list[InvitationRecueOut])
 def mes_invitations(user: CurrentUser, db: DbSession) -> list[InvitationRecueOut]:
     rows = db.execute(
-        select(Invitation, Groupe.nom_grp, Utilisateur.nom_user)
+        select(Invitation, Groupe.nom_grp, Groupe.url_photo, Utilisateur.nom_user)
         .join(Groupe, Groupe.id_grp == Invitation.id_grp)
         .outerjoin(Utilisateur, Utilisateur.id_user == Invitation.invite_par)
         .where(*_invitations_pour(user))
@@ -411,10 +516,11 @@ def mes_invitations(user: CurrentUser, db: DbSession) -> list[InvitationRecueOut
             id_invit=inv.id_invit,
             id_grp=inv.id_grp,
             nom_grp=nom_grp,
+            url_photo=url_photo,
             invite_par=nom_inviteur,
             date_invit=inv.date_invit,
         )
-        for inv, nom_grp, nom_inviteur in rows
+        for inv, nom_grp, url_photo, nom_inviteur in rows
     ]
 
 
