@@ -385,7 +385,6 @@ def supprimer_evenement(
         .where(GroupeEvenement.id_event == id_event, GroupeEvenement.id_grp != id_grp)
     )
     if autres_groupes:
-        # Évènement partagé avec un autre groupe : on le retire seulement de celui-ci.
         db.execute(
             GroupeEvenement.__table__.delete().where(
                 GroupeEvenement.id_event == id_event, GroupeEvenement.id_grp == id_grp
@@ -417,9 +416,6 @@ def repondre(
         participation.reponse = data.reponse
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
-
-
-# --- Infos pratiques libres ----------------------------------------------------------
 
 
 def _get_info(db: Session, id_event: int, id_info: int) -> EvenementInfo:
@@ -480,9 +476,6 @@ def supprimer_info(
     db.delete(_get_info(db, id_event, id_info))
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
-
-
-# --- Setlist ----------------------------------------------------------------------
 
 
 def _setlist(db: Session, id_grp: int, id_event: int) -> list[SetlistMorceauOut]:
@@ -696,9 +689,6 @@ def retirer_de_la_setlist(
     return _setlist(db, id_grp, id_event)
 
 
-# --- Matériel -----------------------------------------------------------------------
-
-
 def _materiel(db: Session, id_grp: int, id_event: int) -> list[MaterielOut]:
     groupe = db.get(Groupe, id_grp)
     equipements = db.scalars(
@@ -739,7 +729,6 @@ def _materiel(db: Session, id_grp: int, id_event: int) -> list[MaterielOut]:
         )
         for e in equipements
     ]
-    # Comme sur la maquette : le matériel des membres d'abord, celui du groupe à la fin.
     return sorted(
         sortie,
         key=lambda m: (

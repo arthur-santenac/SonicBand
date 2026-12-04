@@ -1,5 +1,3 @@
-"""Hachage des mots de passe (bcrypt) et jetons d'accès (JWT)."""
-
 from datetime import UTC, datetime, timedelta
 import bcrypt
 import jwt

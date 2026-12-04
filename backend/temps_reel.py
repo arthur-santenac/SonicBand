@@ -17,7 +17,6 @@ class Diffuseur:
     """Garde la liste des onglets connectés et leur envoie les notifications."""
 
     def __init__(self) -> None:
-        # WebSocket -> identifiant de l'onglet (pour ne pas le prévenir de ses propres actions)
         self.connexions: dict[WebSocket, str] = {}
 
     def ajouter(self, ws: WebSocket, client: str) -> None:
@@ -38,7 +37,6 @@ class Diffuseur:
         resultats = await asyncio.gather(
             *(ws.send_text(texte) for ws in cibles), return_exceptions=True
         )
-        # Un onglet fermé sans prévenir : on l'oublie.
         for ws, resultat in zip(cibles, resultats, strict=True):
             if isinstance(resultat, Exception):
                 self.retirer(ws)
@@ -57,8 +55,6 @@ def evenement_pour(chemin: str) -> dict:
 async def temps_reel(ws: WebSocket) -> None:
     await ws.accept()
     try:
-        # Premier message : {"token": "...", "client": "..."}. Le jeton n'est pas mis
-        # dans l'URL pour ne pas apparaître dans les journaux du serveur.
         texte = await asyncio.wait_for(
             ws.receive_text(), timeout=DELAI_AUTHENTIFICATION
         )
@@ -71,13 +67,12 @@ async def temps_reel(ws: WebSocket) -> None:
         try:
             await ws.close(code=status.WS_1008_POLICY_VIOLATION)
         except RuntimeError:
-            pass  # déjà fermée par le navigateur
+            pass
         return
 
     diffuseur.ajouter(ws, client)
     try:
         await ws.send_text(json.dumps({"type": "pret"}))
-        # On garde la connexion ouverte ; les messages reçus (« ping ») sont ignorés.
         while True:
             await ws.receive_text()
     except WebSocketDisconnect:
