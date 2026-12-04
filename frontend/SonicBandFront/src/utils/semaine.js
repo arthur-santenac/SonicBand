@@ -56,6 +56,29 @@ export function libelleSemaine(lundi) {
   return `${lundi.getDate()} ${MOIS[lundi.getMonth()]} – ${fin}`
 }
 
+export function libelleMois(date) {
+  const texte = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date)
+  return texte.charAt(0).toUpperCase() + texte.slice(1)
+}
+
+// Grille d'un mois pour le mini-calendrier : une ligne par semaine (lundi -> dimanche),
+// avec les jours des mois voisins en `horsMois` pour compléter les lignes.
+export function grilleMois(annee, mois) {
+  const premier = new Date(annee, mois, 1)
+  const debut = lundiDe(premier)
+  const semaines = []
+  for (let s = 0; s < 6; s++) {
+    const lundi = ajouterJours(debut, s * 7)
+    const jours = Array.from({ length: 7 }, (_, i) => {
+      const date = ajouterJours(lundi, i)
+      return { date, iso: toIso(date), numero: date.getDate(), horsMois: date.getMonth() !== mois }
+    })
+    if (s > 0 && jours.every((j) => j.horsMois)) break
+    semaines.push({ lundi, iso: toIso(lundi), jours })
+  }
+  return semaines
+}
+
 // « 19:30 » -> minutes depuis minuit ; une fin à 23:59 compte jusqu'à minuit.
 export function versMinutes(hhmm, fin = false) {
   const [h, m] = hhmm.split(':').map(Number)
