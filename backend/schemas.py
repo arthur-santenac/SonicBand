@@ -228,6 +228,7 @@ class _HorairesIn(BaseModel):
 class DisponibiliteIn(_HorairesIn):
     """Ajout d'une plage sur un ou plusieurs jours de la semaine affichée."""
 
+    semaine: date
     jours: list[int] = Field(min_length=1, max_length=7)
     repeter: bool = False
 
