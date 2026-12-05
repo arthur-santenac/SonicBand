@@ -9,7 +9,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        // Dans Docker, l'API est joignable sous le nom du service : http://backend:8000
+        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
         changeOrigin: true,
         ws: true,
       },

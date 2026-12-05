@@ -21,16 +21,13 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 
 ## Lancer avec Docker
 
-Docker lance PostgreSQL et le backend. Le frontend tourne avec Vite :
+Docker lance tout : PostgreSQL, le backend et le frontend. Seul Docker est nécessaire, pas besoin de Python ni de Node :
 
 ```bash
-docker compose up -d          # base + API sur http://localhost:8000
-cd frontend
-npm install
-npm run dev                   # http://localhost:8080
+docker compose up -d --build  # application sur http://localhost:8080, API sur http://localhost:8000
 ```
 
-`docker compose ps` affiche l'état des conteneurs. À la première création de la base, `database/init.sql` crée les tables.
+Après une modification du code, relancer `docker compose up -d --build` pour reconstruire les conteneurs. `docker compose down` arrête tout. `docker compose ps` affiche l'état des conteneurs. À la première création de la base, `database/init.sql` crée les tables.
 
 ## Lancer sans Docker (SQLite)
 
