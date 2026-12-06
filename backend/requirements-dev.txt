@@ -1,0 +1,4 @@
+# Dépendances pour lancer les tests du backend (en plus de requirements.txt).
+-r requirements.txt
+pytest>=8.0,<10.0
+pytest-cov

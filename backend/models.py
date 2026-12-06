@@ -1,7 +1,26 @@
 from datetime import date, datetime, time
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, Time, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+    Time,
+    func,
+    text,
+)
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    deferred,
+    mapped_column,
+    relationship,
+)
 
 
 class Base(DeclarativeBase):
@@ -31,10 +50,27 @@ class Utilisateur(Base):
     votes: Mapped[list["Vote"]] = relationship(
         back_populates="utilisateur", passive_deletes=True
     )
+    invitations_recues: Mapped[list["Invitation"]] = relationship(
+        back_populates="utilisateur",
+        foreign_keys="Invitation.id_user",
+        passive_deletes=True,
+    )
 
 
 class Disponibilite(Base):
+    """Plage horaire libre d'un utilisateur, commune à tous ses groupes.
+
+    statut vaut :
+    - « ponctuelle » : la plage ne vaut que pour date_dispo ;
+    - « hebdo » : planning type, la plage revient chaque semaine le même jour que
+      date_dispo, à partir de date_dispo et jusqu'à date_fin_repet (incluse) si elle
+      est renseignée ;
+    - « retiree » : la plage hebdo id_dispo_type est retirée pour date_dispo seulement.
+    Une heure de fin à 23:59 signifie « jusqu'à minuit ».
+    """
+
     __tablename__ = "disponibilite"
+    __table_args__ = (Index("disponibilite_user_date", "id_user", "date_dispo"),)
 
     id_dispo: Mapped[int] = mapped_column(Integer, primary_key=True)
     date_dispo: Mapped[date] = mapped_column(Date, nullable=False)
@@ -43,6 +79,10 @@ class Disponibilite(Base):
     statut: Mapped[str] = mapped_column(String(50), nullable=False)
     id_user: Mapped[int] = mapped_column(
         ForeignKey("utilisateur.id_user", ondelete="CASCADE"), nullable=False
+    )
+    date_fin_repet: Mapped[date | None] = mapped_column(Date)
+    id_dispo_type: Mapped[int | None] = mapped_column(
+        ForeignKey("disponibilite.id_dispo", ondelete="CASCADE")
     )
 
     utilisateur: Mapped["Utilisateur"] = relationship(back_populates="disponibilites")
@@ -107,6 +147,28 @@ class Groupe(Base):
     evenements_associes: Mapped[list["GroupeEvenement"]] = relationship(
         back_populates="groupe", passive_deletes=True
     )
+    invitations: Mapped[list["Invitation"]] = relationship(
+        back_populates="groupe", passive_deletes=True
+    )
+
+
+class GroupePhoto(Base):
+    """Photo d'un groupe, stockée dans la base comme les pièces jointes.
+
+    `Groupe.url_photo` pointe vers la route qui la renvoie, avec un numéro de
+    version : le navigateur peut la garder en cache tant qu'elle ne change pas.
+    """
+
+    __tablename__ = "groupe_photo"
+
+    id_grp: Mapped[int] = mapped_column(
+        ForeignKey("groupe.id_grp", ondelete="CASCADE"), primary_key=True
+    )
+    type_mime: Mapped[str] = mapped_column(String(50), nullable=False)
+    contenu: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
+    date_maj: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.now()
+    )
 
 
 class GroupeEquipement(Base):
@@ -120,12 +182,15 @@ class GroupeEquipement(Base):
     )
 
     groupe: Mapped["Groupe"] = relationship(back_populates="equipements_associes")
-    equipement: Mapped["Equipement"] = relationship(
-        back_populates="groupes_associes"
-    )
+    equipement: Mapped["Equipement"] = relationship(back_populates="groupes_associes")
 
 
 class UtilisateurGroupe(Base):
+    """Appartenance d'un utilisateur à un groupe.
+
+    role vaut « admin » ou « membre ». Un groupe peut avoir plusieurs admins.
+    """
+
     __tablename__ = "utilisateur_groupe"
 
     id_user: Mapped[int] = mapped_column(
@@ -139,10 +204,53 @@ class UtilisateurGroupe(Base):
         DateTime, server_default=func.now()
     )
 
-    utilisateur: Mapped["Utilisateur"] = relationship(
-        back_populates="groupes_associes"
-    )
+    utilisateur: Mapped["Utilisateur"] = relationship(back_populates="groupes_associes")
     groupe: Mapped["Groupe"] = relationship(back_populates="membres_associes")
+
+
+class Invitation(Base):
+    """Invitation d'un musicien (par e-mail) à rejoindre un groupe.
+
+    id_user est renseigné si un compte existe déjà avec cet e-mail (ou dès que la
+    personne s'inscrit) ; statut vaut « en_attente », « acceptee » ou « refusee ».
+    """
+
+    __tablename__ = "invitation"
+    __table_args__ = (
+        CheckConstraint("statut IN ('en_attente', 'acceptee', 'refusee')"),
+        Index(
+            "invitation_en_attente_unique",
+            "id_grp",
+            "email_invit",
+            unique=True,
+            postgresql_where=text("statut = 'en_attente'"),
+            sqlite_where=text("statut = 'en_attente'"),
+        ),
+    )
+
+    id_invit: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_grp: Mapped[int] = mapped_column(
+        ForeignKey("groupe.id_grp", ondelete="CASCADE"), nullable=False
+    )
+    email_invit: Mapped[str] = mapped_column(String(255), nullable=False)
+    id_user: Mapped[int | None] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="CASCADE")
+    )
+    invite_par: Mapped[int | None] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="SET NULL")
+    )
+    statut: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="en_attente", server_default="en_attente"
+    )
+    date_invit: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+
+    groupe: Mapped["Groupe"] = relationship(back_populates="invitations")
+    utilisateur: Mapped["Utilisateur | None"] = relationship(
+        back_populates="invitations_recues", foreign_keys=[id_user]
+    )
+    inviteur: Mapped["Utilisateur | None"] = relationship(foreign_keys=[invite_par])
 
 
 class Repertoire(Base):
@@ -155,9 +263,6 @@ class Repertoire(Base):
     )
 
     groupe: Mapped["Groupe"] = relationship(back_populates="repertoires")
-    evenements: Mapped[list["Evenement"]] = relationship(
-        back_populates="repertoire", passive_deletes=True
-    )
     morceaux_associes: Mapped[list["RepertoireMorceau"]] = relationship(
         back_populates="repertoire", passive_deletes=True
     )
@@ -170,20 +275,81 @@ class Evenement(Base):
     titre_event: Mapped[str] = mapped_column(String(255), nullable=False)
     type: Mapped[str | None] = mapped_column(String(100))
     date_event: Mapped[date | None] = mapped_column(Date)
+    date_fin_event: Mapped[date | None] = mapped_column(Date)
     heure_debut_event: Mapped[time | None] = mapped_column(Time)
     heure_fin_event: Mapped[time | None] = mapped_column(Time)
     lieu_event: Mapped[str | None] = mapped_column(String(255))
-    id_rep: Mapped[int | None] = mapped_column(
-        ForeignKey("repertoire.id_rep", ondelete="SET NULL")
-    )
+    heure_arrivee: Mapped[time | None] = mapped_column(Time)
 
-    repertoire: Mapped["Repertoire | None"] = relationship(back_populates="evenements")
     groupes_associes: Mapped[list["GroupeEvenement"]] = relationship(
         back_populates="evenement", passive_deletes=True
     )
     equipements_associes: Mapped[list["EvenementEquipement"]] = relationship(
         back_populates="evenement", passive_deletes=True
     )
+    participations: Mapped[list["Participation"]] = relationship(
+        back_populates="evenement", passive_deletes=True
+    )
+    morceaux_associes: Mapped[list["EvenementMorceau"]] = relationship(
+        back_populates="evenement", passive_deletes=True
+    )
+    infos: Mapped[list["EvenementInfo"]] = relationship(
+        back_populates="evenement",
+        passive_deletes=True,
+        order_by="EvenementInfo.id_info",
+    )
+
+
+class EvenementInfo(Base):
+    """Info pratique d'un évènement, ajoutée par un admin : un titre et une description."""
+
+    __tablename__ = "evenement_info"
+
+    id_info: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), nullable=False, index=True
+    )
+    titre_info: Mapped[str] = mapped_column(String(100), nullable=False)
+    description_info: Mapped[str | None] = mapped_column(Text)
+
+    evenement: Mapped["Evenement"] = relationship(back_populates="infos")
+
+
+class Participation(Base):
+    """Réponse d'un musicien à un évènement : « present » (Je viens) ou « absent »."""
+
+    __tablename__ = "participation"
+    __table_args__ = (CheckConstraint("reponse IN ('present', 'absent')"),)
+
+    id_user: Mapped[int] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="CASCADE"), primary_key=True
+    )
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), primary_key=True
+    )
+    reponse: Mapped[str] = mapped_column(String(20), nullable=False)
+    date_reponse: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+    evenement: Mapped["Evenement"] = relationship(back_populates="participations")
+
+
+class EvenementMorceau(Base):
+    """Setlist d'un évènement : les morceaux à jouer, dans l'ordre (position 1, 2…)."""
+
+    __tablename__ = "evenement_morceau"
+
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), primary_key=True
+    )
+    id_song: Mapped[int] = mapped_column(
+        ForeignKey("morceau.id_song", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    evenement: Mapped["Evenement"] = relationship(back_populates="morceaux_associes")
+    morceau: Mapped["Morceau"] = relationship()
 
 
 class GroupeEvenement(Base):
@@ -210,9 +376,7 @@ class EvenementEquipement(Base):
         ForeignKey("equipement.id_equipement", ondelete="CASCADE"), primary_key=True
     )
 
-    evenement: Mapped["Evenement"] = relationship(
-        back_populates="equipements_associes"
-    )
+    evenement: Mapped["Evenement"] = relationship(back_populates="equipements_associes")
     equipement: Mapped["Equipement"] = relationship(
         back_populates="evenements_associes"
     )
@@ -236,6 +400,33 @@ class Morceau(Base):
     votes: Mapped[list["Vote"]] = relationship(
         back_populates="morceau", passive_deletes=True
     )
+    pieces_jointes: Mapped[list["PieceJointe"]] = relationship(
+        back_populates="morceau", passive_deletes=True, order_by="PieceJointe.id_pj"
+    )
+
+
+class PieceJointe(Base):
+    """Fichier joint à un morceau : partition, tablature, enregistrement, paroles…
+
+    Le contenu est stocké dans la base (pas de dossier à partager entre conteneurs).
+    Il n'est chargé que pour le téléchargement.
+    """
+
+    __tablename__ = "piece_jointe"
+
+    id_pj: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_song: Mapped[int] = mapped_column(
+        ForeignKey("morceau.id_song", ondelete="CASCADE"), nullable=False, index=True
+    )
+    nom_fichier: Mapped[str] = mapped_column(String(255), nullable=False)
+    type_mime: Mapped[str] = mapped_column(String(255), nullable=False)
+    taille: Mapped[int] = mapped_column(Integer, nullable=False)
+    contenu: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
+    date_ajout: Mapped[datetime | None] = mapped_column(
+        DateTime, server_default=func.now()
+    )
+
+    morceau: Mapped["Morceau"] = relationship(back_populates="pieces_jointes")
 
 
 class RepertoireMorceau(Base):
@@ -249,9 +440,7 @@ class RepertoireMorceau(Base):
     )
     position: Mapped[int | None] = mapped_column(Integer)
 
-    repertoire: Mapped["Repertoire"] = relationship(
-        back_populates="morceaux_associes"
-    )
+    repertoire: Mapped["Repertoire"] = relationship(back_populates="morceaux_associes")
     morceau: Mapped["Morceau"] = relationship(back_populates="repertoires_associes")
 
 
@@ -278,10 +467,14 @@ __all__ = [
     "Equipement",
     "Evenement",
     "EvenementEquipement",
+    "EvenementMorceau",
     "Groupe",
     "GroupeEquipement",
     "GroupeEvenement",
+    "Invitation",
     "Morceau",
+    "Participation",
+    "PieceJointe",
     "Repertoire",
     "RepertoireMorceau",
     "Utilisateur",

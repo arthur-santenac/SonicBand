@@ -1,0 +1,57 @@
+// Appels à l'API des évènements d'un groupe (voir backend/evenements.py).
+import { apiFetch } from '@/services/api'
+
+const url = (idGrp, idEvent = '', suite = '') =>
+  `/api/groupes/${idGrp}/evenements${idEvent !== '' ? `/${idEvent}` : ''}${suite}`
+
+export const evenementsApi = {
+  aVenir: (token, idGrp) => apiFetch(url(idGrp), { token }),
+  detail: (token, idGrp, idEvent) => apiFetch(url(idGrp, idEvent), { token }),
+  creer: (token, idGrp, evenement) =>
+    apiFetch(url(idGrp), { method: 'POST', body: evenement, token }),
+  // Modification partielle : horaires, heure d'arrivée, lieu ou nom.
+  modifier: (token, idGrp, idEvent, champs) =>
+    apiFetch(url(idGrp, idEvent), { method: 'PATCH', body: champs, token }),
+  supprimer: (token, idGrp, idEvent) => apiFetch(url(idGrp, idEvent), { method: 'DELETE', token }),
+  repondre: (token, idGrp, idEvent, reponse) =>
+    apiFetch(url(idGrp, idEvent, '/participation'), {
+      method: 'PUT',
+      body: { reponse },
+      token,
+    }),
+
+  // Infos pratiques libres : un titre et une description.
+  ajouterInfo: (token, idGrp, idEvent, info) =>
+    apiFetch(url(idGrp, idEvent, '/infos'), { method: 'POST', body: info, token }),
+  modifierInfo: (token, idGrp, idEvent, idInfo, info) =>
+    apiFetch(url(idGrp, idEvent, `/infos/${idInfo}`), { method: 'PUT', body: info, token }),
+  supprimerInfo: (token, idGrp, idEvent, idInfo) =>
+    apiFetch(url(idGrp, idEvent, `/infos/${idInfo}`), { method: 'DELETE', token }),
+
+  setlist: (token, idGrp, idEvent) => apiFetch(url(idGrp, idEvent, '/setlist'), { token }),
+  ajouterMorceau: (token, idGrp, idEvent, idSong) =>
+    apiFetch(url(idGrp, idEvent, '/setlist'), {
+      method: 'POST',
+      body: { id_song: idSong },
+      token,
+    }),
+  // Ajoute d'un coup tous les morceaux d'un répertoire.
+  ajouterRepertoire: (token, idGrp, idEvent, idRep) =>
+    apiFetch(url(idGrp, idEvent, `/setlist/repertoires/${idRep}`), { method: 'POST', token }),
+  viderSetlist: (token, idGrp, idEvent) =>
+    apiFetch(url(idGrp, idEvent, '/setlist'), { method: 'DELETE', token }),
+  ordonnerSetlist: (token, idGrp, idEvent, ordre) =>
+    apiFetch(url(idGrp, idEvent, '/setlist'), { method: 'PUT', body: { ordre }, token }),
+  retirerMorceau: (token, idGrp, idEvent, idSong) =>
+    apiFetch(url(idGrp, idEvent, `/setlist/${idSong}`), { method: 'DELETE', token }),
+
+  materiel: (token, idGrp, idEvent) => apiFetch(url(idGrp, idEvent, '/materiel'), { token }),
+  ajouterMateriel: (token, idGrp, idEvent, idEquipement) =>
+    apiFetch(url(idGrp, idEvent, '/materiel'), {
+      method: 'POST',
+      body: { id_equipement: idEquipement },
+      token,
+    }),
+  retirerMateriel: (token, idGrp, idEvent, idEquipement) =>
+    apiFetch(url(idGrp, idEvent, `/materiel/${idEquipement}`), { method: 'DELETE', token }),
+}

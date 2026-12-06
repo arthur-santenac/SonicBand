@@ -1,0 +1,413 @@
+<template>
+  <div class="membres-card">
+    <form v-if="peutGerer" class="invite-form" @submit.prevent="envoyerInvitation">
+      <label for="invite-email" class="field-label">Inviter un musicien</label>
+      <div class="invite-row">
+        <input
+          id="invite-email"
+          v-model="email"
+          type="email"
+          placeholder="musicien@exemple.fr"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn-dark" :disabled="envoi">
+          {{ envoi ? 'Envoi…' : 'Inviter' }}
+        </button>
+      </div>
+      <p v-if="message" class="feedback" :class="{ error: messageErreur }" role="status">
+        {{ message }}
+      </p>
+    </form>
+
+    <p class="list-title">Dans le groupe</p>
+    <p v-if="chargement" class="muted">Chargement…</p>
+    <p v-else-if="erreur" class="feedback error" role="alert">{{ erreur }}</p>
+
+    <p v-if="erreurAction" class="feedback error" role="alert">{{ erreurAction }}</p>
+    <ul v-if="!chargement && !erreur" class="member-list">
+      <li v-for="m in membres" :key="'m' + m.id_user" class="member-row">
+        <div class="member-bubble" :class="couleur(m.id_user)">{{ initiale(m.nom_user) }}</div>
+        <div class="member-info">
+          <strong>{{ m.nom_user }}<span v-if="m.id_user === monId"> (toi)</span></strong>
+          <span>{{ m.email_user }}</span>
+        </div>
+        <span class="tag" :class="'tag-' + m.role">{{ libelleRole(m) }}</span>
+        <button
+          v-if="peutChangerRole(m)"
+          type="button"
+          class="btn-role"
+          :disabled="enCours === m.id_user"
+          @click="changerRole(m)"
+        >
+          {{ m.role === 'admin' ? 'Retirer admin' : 'Nommer admin' }}
+        </button>
+        <button v-if="peutRetirer(m)" type="button" class="btn-remove" @click="retirerMembre(m)">
+          Retirer
+        </button>
+      </li>
+
+      <li v-for="inv in invitations" :key="'i' + inv.id_invit" class="member-row">
+        <div class="member-bubble bg-grey">{{ initiale(inv.nom_user || inv.email_invit) }}</div>
+        <div class="member-info">
+          <strong>{{ inv.nom_user || inv.email_invit.split('@')[0] }}</strong>
+          <span>{{ inv.email_invit }}</span>
+        </div>
+        <span class="tag tag-invite">Invitation envoyée</span>
+        <button v-if="peutGerer" type="button" class="btn-remove" @click="annuler(inv)">
+          Retirer
+        </button>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
+import { groupesApi } from '@/services/groupes'
+import { useTempsReel } from '@/composables/useTempsReel'
+
+const props = defineProps({
+  idGrp: { type: Number, required: true },
+  // Rôle de l'utilisateur connecté dans ce groupe : admin ou membre.
+  monRole: { type: String, default: 'membre' },
+})
+
+// Nombre d'admins, pour savoir si l'utilisateur peut quitter le groupe.
+const emit = defineEmits(['admins'])
+
+const auth = useAuthStore()
+const store = useGroupesStore()
+
+const membres = ref([])
+const invitations = ref([])
+const chargement = ref(true)
+const erreur = ref('')
+
+const email = ref('')
+const envoi = ref(false)
+const message = ref('')
+const messageErreur = ref(false)
+
+const monId = computed(() => auth.user?.id_user)
+const peutGerer = computed(() => props.monRole === 'admin')
+const nbAdmins = computed(() => membres.value.filter((m) => m.role === 'admin').length)
+const enCours = ref(null)
+const erreurAction = ref('')
+
+function libelleRole(m) {
+  if (m.role === 'admin') return 'Admin'
+  // Sur la maquette, les musiciens qui ont accepté l'invitation sont « A rejoint ».
+  return 'A rejoint'
+}
+
+// Même règle que le backend : un admin retire n'importe quel autre musicien.
+function peutRetirer(m) {
+  return peutGerer.value && m.id_user !== monId.value
+}
+
+// Un admin nomme ou retire les admins ; le groupe garde toujours au moins un admin.
+function peutChangerRole(m) {
+  if (!peutGerer.value) return false
+  if (m.role === 'admin' && nbAdmins.value <= 1) return false
+  return true
+}
+
+async function changerRole(m) {
+  const role = m.role === 'admin' ? 'membre' : 'admin'
+  const moi = m.id_user === monId.value
+  if (moi && !window.confirm('Tu ne seras plus admin de ce groupe. Continuer ?')) return
+  erreurAction.value = ''
+  enCours.value = m.id_user
+  try {
+    const maj = await groupesApi.changerRole(auth.token, props.idGrp, m.id_user, role)
+    m.role = maj.role
+    membres.value.sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1))
+    if (moi) store.rafraichirGroupe(props.idGrp).catch(() => {})
+  } catch (err) {
+    erreurAction.value = err.message
+  } finally {
+    enCours.value = null
+  }
+}
+
+// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
+async function charger({ silencieux = false } = {}) {
+  if (!silencieux) chargement.value = true
+  erreur.value = ''
+  try {
+    const data = await groupesApi.membres(auth.token, props.idGrp)
+    membres.value = data.membres
+    invitations.value = data.invitations
+  } catch (err) {
+    erreur.value = err.message
+  } finally {
+    chargement.value = false
+  }
+}
+
+async function envoyerInvitation() {
+  message.value = ''
+  envoi.value = true
+  try {
+    const inv = await groupesApi.inviter(auth.token, props.idGrp, email.value.trim())
+    invitations.value.push(inv)
+    message.value = `Invitation envoyée à ${inv.email_invit}.`
+    messageErreur.value = false
+    email.value = ''
+  } catch (err) {
+    message.value = err.message
+    messageErreur.value = true
+  } finally {
+    envoi.value = false
+  }
+}
+
+async function retirerMembre(m) {
+  if (!window.confirm(`Retirer ${m.nom_user} du groupe ?`)) return
+  try {
+    await groupesApi.retirerMembre(auth.token, props.idGrp, m.id_user)
+    membres.value = membres.value.filter((x) => x.id_user !== m.id_user)
+    store.rafraichirGroupe(props.idGrp).catch(() => {})
+  } catch (err) {
+    window.alert(err.message)
+  }
+}
+
+async function annuler(inv) {
+  if (!window.confirm(`Annuler l'invitation envoyée à ${inv.email_invit} ?`)) return
+  try {
+    await groupesApi.annulerInvitation(auth.token, props.idGrp, inv.id_invit)
+    invitations.value = invitations.value.filter((x) => x.id_invit !== inv.id_invit)
+  } catch (err) {
+    window.alert(err.message)
+  }
+}
+
+onMounted(() => charger())
+watch(
+  () => props.idGrp,
+  () => charger(),
+)
+useTempsReel(() => charger({ silencieux: true }), {
+  idGrp: () => props.idGrp,
+  occupe: () => envoi.value || enCours.value !== null,
+})
+watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
+</script>
+
+<style scoped>
+.membres-card {
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.field-label,
+.list-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1c1e21;
+  margin: 0 0 8px 0;
+}
+
+.list-title {
+  margin-top: 20px;
+  color: #65676b;
+  font-weight: 500;
+}
+
+.invite-row {
+  display: flex;
+  gap: 10px;
+}
+
+.invite-row input {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #ccd0d5;
+  background: #f4f5f7;
+  color: #1c1e21;
+}
+
+.invite-row input:focus {
+  outline: none;
+  border-color: #1c1e21;
+  background: white;
+}
+
+.btn-dark {
+  font-family: inherit;
+  background: #1c1e21;
+  color: white;
+  border: none;
+  border-radius: 30px;
+  padding: 10px 22px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-dark:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.feedback {
+  margin: 8px 0 0 0;
+  font-size: 0.85rem;
+  color: #1e7a3a;
+}
+
+.feedback.error {
+  color: #c0322b;
+}
+
+.muted {
+  color: #65676b;
+  font-size: 0.9rem;
+}
+
+.member-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f0f2f5;
+}
+
+.member-bubble {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #000;
+  flex-shrink: 0;
+}
+
+.member-info {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  min-width: 0;
+}
+
+.member-info strong {
+  font-size: 0.95rem;
+  color: #000;
+}
+
+.member-info span {
+  font-size: 0.85rem;
+  color: #65676b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.tag-admin {
+  background: #1c1e21;
+  color: white;
+}
+
+.tag-membre {
+  background: #d6e4fd;
+  color: #1c3d7a;
+}
+
+.btn-role {
+  font-family: inherit;
+  background: white;
+  border: 1px solid #ccd0d5;
+  color: #1c1e21;
+  border-radius: 30px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-role:hover {
+  background: #f4f5f7;
+  border-color: #1c1e21;
+}
+
+.btn-role:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tag-invite {
+  background: #e4e6eb;
+  color: #1c1e21;
+}
+
+.btn-remove {
+  font-family: inherit;
+  background: white;
+  border: 1px solid #e3a6a2;
+  color: #c0322b;
+  border-radius: 30px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-remove:hover {
+  background: #fdf0ef;
+}
+
+.bg-blue {
+  background-color: #aecbfa;
+}
+.bg-purple {
+  background-color: #d7b4f3;
+}
+.bg-green {
+  background-color: #ceead6;
+}
+.bg-red {
+  background-color: #fad2cf;
+}
+.bg-grey {
+  background-color: #e4e6eb;
+}
+
+@media (max-width: 600px) {
+  .member-row {
+    flex-wrap: wrap;
+  }
+  .member-info {
+    flex-basis: calc(100% - 52px);
+  }
+  .tag {
+    margin-left: 52px;
+  }
+}
+</style>
