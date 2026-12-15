@@ -60,6 +60,29 @@ cd frontend
 npm run dev
 ```
 
+## Données de démonstration avec docker
+
+```bash
+docker compose down -v
+docker compose up -d --build
+docker compose exec backend python -m backend.seed_demo
+```
+
+Ouvrir http://localhost:8080
+
+## Données de démonstration sans docker
+
+```bash
+./install.sh
+rm -f db.sqlite3
+source backend/venv/bin/activate
+DATABASE_URL=sqlite:///./db.sqlite3 python -m backend.seed_demo
+./start.sh
+```
+
+Ouvrir http://localhost:8080
+
+
 ## Base de données
 
 - Les modèles SQLAlchemy sont dans `backend/models.py`. Ils correspondent à `database/init.sql`.

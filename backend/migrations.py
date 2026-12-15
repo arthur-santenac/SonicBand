@@ -2,6 +2,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 TABLES_AJOUTEES = (
+    "invitation",
     "piece_jointe",
     "participation",
     "evenement_morceau",
