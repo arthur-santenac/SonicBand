@@ -43,7 +43,7 @@ La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), 
 
 1. **Sécurité côté serveur** : toute route protégée passe par une dépendance (`CurrentUser`, `Membership`, `GestionnaireMembership`). Cacher un bouton dans Vue n'est pas une sécurité.
 2. **Non-membre → 404 « Groupe introuvable. »**, pas 403 : on ne révèle pas l'existence d'un groupe. Rôle insuffisant → 403.
-3. **Login** : même message 401 pour un e-mail inconnu et un mauvais mot de passe. L'e-mail est recherché sans tenir compte de la casse.
+3. **Login** : même message 401 pour un e-mail inconnu et un mauvais mot de passe. L'e-mail est recherché sans tenir compte de la casse. Cinq échecs bloquent cet e-mail une heure (`tentatives.py`), qu'il ait un compte ou non.
 4. **Mots de passe** : uniquement `bcrypt`, via `security.py`. On dit « haché », jamais « chiffré ». Jamais de mot de passe ni de jeton dans les logs ou dans une URL (le WebSocket envoie le jeton dans son premier message).
 5. **Schéma de la base** : un changement touche plusieurs fichiers, sans perte de données (voir « Architecture backend »).
 6. **Suppressions** : PostgreSQL supprime les données liées (`ON DELETE CASCADE`). Toute nouvelle clé étrangère doit avoir sa règle `ON DELETE`, dans `init.sql` et dans `models.py`.

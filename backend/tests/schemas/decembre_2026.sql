@@ -1,0 +1,207 @@
+CREATE TABLE Utilisateur (
+    id_user SERIAL PRIMARY KEY,
+    nom_user VARCHAR(255) NOT NULL,
+    email_user VARCHAR(255) UNIQUE NOT NULL,
+    mdp_hash VARCHAR(255) NOT NULL,
+    date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE Disponibilite (
+    id_dispo SERIAL PRIMARY KEY,
+    date_dispo DATE NOT NULL,
+    heure_debut_dispo TIME NOT NULL,
+    heure_fin_dispo TIME NOT NULL,
+    statut VARCHAR(50) NOT NULL,
+    id_user INT NOT NULL,
+    -- Planning type (statut 'hebdo') : dernier jour de répétition, NULL = sans fin.
+    date_fin_repet DATE,
+    -- Plage retirée pour une semaine (statut 'retiree') : la plage 'hebdo' concernée.
+    id_dispo_type INT,
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (id_dispo_type) REFERENCES Disponibilite(id_dispo) ON DELETE CASCADE
+);
+
+CREATE INDEX disponibilite_user_date ON Disponibilite (id_user, date_dispo);
+
+CREATE TABLE Equipement (
+    id_equipement SERIAL PRIMARY KEY,
+    nom_equipement VARCHAR(255) NOT NULL,
+    cat_equipement VARCHAR(255)
+);
+
+CREATE TABLE Utilisateur_Equipement (
+    id_user INT NOT NULL,
+    id_equipement INT NOT NULL,
+    PRIMARY KEY (id_user, id_equipement),
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (id_equipement) REFERENCES Equipement(id_equipement) ON DELETE CASCADE
+);
+
+CREATE TABLE Groupe (
+    id_grp SERIAL PRIMARY KEY,
+    nom_grp VARCHAR(255) NOT NULL,
+    description_grp TEXT,
+    url_photo VARCHAR(255),
+    date_crea_grp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Photo d'un groupe (une au plus). Groupe.url_photo pointe vers la route qui la renvoie.
+CREATE TABLE Groupe_Photo (
+    id_grp INT PRIMARY KEY,
+    type_mime VARCHAR(50) NOT NULL,
+    contenu BYTEA NOT NULL,
+    date_maj TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE
+);
+
+CREATE TABLE Groupe_Equipement (
+    id_grp INT NOT NULL,
+    id_equipement INT NOT NULL,
+    PRIMARY KEY (id_grp, id_equipement),
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE,
+    FOREIGN KEY (id_equipement) REFERENCES Equipement(id_equipement) ON DELETE CASCADE
+);
+
+CREATE TABLE Utilisateur_Groupe (
+    id_user INT NOT NULL,
+    id_grp INT NOT NULL,
+    role VARCHAR(100),
+    date_rejoint TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_user, id_grp),
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE
+);
+
+CREATE TABLE Repertoire (
+    id_rep SERIAL PRIMARY KEY,
+    nom_rep VARCHAR(255) NOT NULL,
+    id_grp INT NOT NULL,
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE
+);
+
+CREATE TABLE Evenement (
+    id_event SERIAL PRIMARY KEY,
+    titre_event VARCHAR(255) NOT NULL,
+    type VARCHAR(100),
+    date_event DATE,
+    -- Dernier jour d'un évènement sur plusieurs jours (NULL = même jour que date_event).
+    date_fin_event DATE,
+    heure_debut_event TIME,
+    heure_fin_event TIME,
+    lieu_event VARCHAR(255),
+    -- Heure à laquelle les musiciens doivent arriver (les autres infos sont dans Evenement_Info).
+    heure_arrivee TIME
+);
+
+CREATE TABLE Groupe_Evenement (
+    id_grp INT NOT NULL,
+    id_event INT NOT NULL,
+    PRIMARY KEY (id_grp, id_event),
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE,
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
+);
+
+-- Réponse d'un musicien à un évènement : « Je viens » (present) ou « Je ne peux pas » (absent).
+CREATE TABLE Participation (
+    id_user INT NOT NULL,
+    id_event INT NOT NULL,
+    reponse VARCHAR(20) NOT NULL CHECK (reponse IN ('present', 'absent')),
+    date_reponse TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_user, id_event),
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
+);
+
+CREATE TABLE Evenement_Equipement (
+    id_event INT NOT NULL,
+    id_equipement INT NOT NULL,
+    PRIMARY KEY (id_event, id_equipement),
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE,
+    FOREIGN KEY (id_equipement) REFERENCES Equipement(id_equipement) ON DELETE CASCADE
+);
+
+CREATE TABLE Morceau (
+    id_song SERIAL PRIMARY KEY,
+    titre_song VARCHAR(255) NOT NULL,
+    compositeur VARCHAR(255),
+    lien_youtube VARCHAR(255),
+    url_img VARCHAR(255),
+    date_crea_song TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Fichiers joints à un morceau (partition, tablature, maquette audio, paroles…).
+-- Le contenu est stocké dans la base, 10 Mo maximum par fichier (vérifié par l'API).
+CREATE TABLE Piece_Jointe (
+    id_pj SERIAL PRIMARY KEY,
+    id_song INT NOT NULL,
+    nom_fichier VARCHAR(255) NOT NULL,
+    type_mime VARCHAR(255) NOT NULL,
+    taille INT NOT NULL,
+    contenu BYTEA NOT NULL,
+    date_ajout TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_song) REFERENCES Morceau(id_song) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_piece_jointe_id_song ON Piece_Jointe (id_song);
+
+CREATE TABLE Repertoire_Morceau (
+    id_rep INT NOT NULL,
+    id_song INT NOT NULL,
+    position INT,
+    PRIMARY KEY (id_rep, id_song),
+    FOREIGN KEY (id_rep) REFERENCES Repertoire(id_rep) ON DELETE CASCADE,
+    FOREIGN KEY (id_song) REFERENCES Morceau(id_song) ON DELETE CASCADE
+);
+
+-- Setlist d'un évènement (concert, répétition ou autre) : morceaux dans l'ordre.
+-- Infos pratiques d'un évènement, ajoutées par les admins : un titre et une description.
+CREATE TABLE Evenement_Info (
+    id_info SERIAL PRIMARY KEY,
+    id_event INT NOT NULL,
+    titre_info VARCHAR(100) NOT NULL,
+    description_info TEXT,
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
+);
+CREATE INDEX ix_evenement_info_id_event ON Evenement_Info (id_event);
+
+CREATE TABLE Evenement_Morceau (
+    id_event INT NOT NULL,
+    id_song INT NOT NULL,
+    position INT NOT NULL,
+    PRIMARY KEY (id_event, id_song),
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE,
+    FOREIGN KEY (id_song) REFERENCES Morceau(id_song) ON DELETE CASCADE
+);
+
+CREATE TABLE Vote (
+    id_vote SERIAL PRIMARY KEY,
+    note INT CHECK (note >= 0 AND note <= 5),
+    id_user INT NOT NULL,
+    id_song INT NOT NULL,
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (id_song) REFERENCES Morceau(id_song) ON DELETE CASCADE
+);
+
+-- Invitations à rejoindre un groupe (boîte de réception).
+-- id_user est renseigné si un compte existe avec cet e-mail (ou à l'inscription).
+CREATE TABLE Invitation (
+    id_invit SERIAL PRIMARY KEY,
+    id_grp INT NOT NULL,
+    email_invit VARCHAR(255) NOT NULL,
+    id_user INT,
+    invite_par INT,
+    statut VARCHAR(20) NOT NULL DEFAULT 'en_attente'
+        CHECK (statut IN ('en_attente', 'acceptee', 'refusee')),
+    date_invit TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE,
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (invite_par) REFERENCES Utilisateur(id_user) ON DELETE SET NULL
+);
+
+-- Une seule invitation en attente par e-mail et par groupe (e-mails stockés en minuscules).
+CREATE UNIQUE INDEX invitation_en_attente_unique
+    ON Invitation (id_grp, email_invit) WHERE statut = 'en_attente';
+
+-- Rôles dans un groupe : 'admin' ou 'membre'. Un groupe peut avoir plusieurs admins.
+ALTER TABLE Utilisateur_Groupe
+    ADD CONSTRAINT utilisateur_groupe_role_valide CHECK (role IN ('admin', 'membre'));

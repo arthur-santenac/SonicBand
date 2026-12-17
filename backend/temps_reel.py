@@ -11,7 +11,8 @@ router = APIRouter(prefix="/api", tags=["temps réel"])
 
 METHODES_MODIFIANTES = {"POST", "PUT", "PATCH", "DELETE"}
 
-CHEMINS_IGNORES = {"/api/auth/login", "/api/auth/register"}
+# Les routes de compte ne concernent que leur auteur.
+PREFIXE_IGNORE = "/api/auth/"
 CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d+)(?:/|$)")
 DELAI_AUTHENTIFICATION = 10
 
@@ -93,7 +94,7 @@ class MiddlewareTempsReel:
             scope["type"] != "http"
             or scope["method"] not in METHODES_MODIFIANTES
             or not scope["path"].startswith("/api/")
-            or scope["path"] in CHEMINS_IGNORES
+            or scope["path"].startswith(PREFIXE_IGNORE)
         ):
             await self.app(scope, receive, send)
             return

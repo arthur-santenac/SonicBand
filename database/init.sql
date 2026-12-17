@@ -6,6 +6,14 @@ CREATE TABLE Utilisateur (
     date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Essais de connexion récents, pour bloquer les essais de mots de passe en série.
+-- Pas de clé étrangère : les e-mails sans compte sont comptés aussi.
+CREATE TABLE Tentative_Connexion (
+    email VARCHAR(255) PRIMARY KEY,
+    nb_essais INT NOT NULL,
+    dernier_essai TIMESTAMP NOT NULL
+);
+
 CREATE TABLE Disponibilite (
     id_dispo SERIAL PRIMARY KEY,
     date_dispo DATE NOT NULL,

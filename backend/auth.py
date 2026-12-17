@@ -15,6 +15,7 @@ from backend.security import (
     hash_password,
     verify_password,
 )
+from backend.tentatives import compter_essai, oublier_essais
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 bearer = HTTPBearer(auto_error=False)
@@ -87,11 +88,13 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
 
 @router.post("/login", response_model=AuthOut)
 def login(data: LoginIn, db: DbSession) -> AuthOut:
+    compter_essai(db, data.email)
     user = _find_by_email(db, data.email)
     if user is None or not verify_password(data.mot_de_passe, user.mdp_hash):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect."
         )
+    oublier_essais(db, data.email)
     return AuthOut(
         access_token=create_access_token(user.id_user),
         utilisateur=UtilisateurOut.model_validate(user),

@@ -1,0 +1,84 @@
+"""Une base créée avec un ancien schéma doit devenir identique à une base neuve."""
+
+from pathlib import Path
+
+from backend.migrations import mettre_a_jour_schema
+from backend.tests.conftest import INIT_SQL
+from sqlalchemy import text
+
+ANCIEN_SCHEMA = Path(__file__).parent / "schemas" / "decembre_2026.sql"
+
+DONNEES = """
+INSERT INTO utilisateur (nom_user, email_user, mdp_hash) VALUES
+    ('Paul', 'paul@example.test', 'h'), ('Arthur', 'arthur@example.test', 'h');
+INSERT INTO groupe (nom_grp) VALUES ('Nirvana');
+INSERT INTO utilisateur_groupe (id_user, id_grp, role) VALUES (1, 1, 'admin'), (2, 1, 'membre');
+INSERT INTO evenement (titre_event, type, date_event) VALUES ('Concert', 'concert', '2030-01-05');
+INSERT INTO groupe_evenement VALUES (1, 1);
+INSERT INTO participation (id_user, id_event, reponse) VALUES (1, 1, 'present'), (2, 1, 'absent');
+INSERT INTO equipement (nom_equipement) VALUES ('Ampli');
+INSERT INTO evenement_equipement VALUES (1, 1);
+INSERT INTO morceau (titre_song) VALUES ('Lithium');
+INSERT INTO evenement_morceau VALUES (1, 1, 1);
+"""
+
+
+def recreer(engine, sql: str) -> None:
+    with engine.begin() as conn:
+        conn.exec_driver_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+        conn.exec_driver_sql(sql)
+
+
+def structure(engine) -> dict[str, set]:
+    """Colonnes, contraintes et index, sans leur ordre ni le nom des contraintes."""
+    requetes = {
+        "colonnes": "SELECT table_name, column_name, data_type, character_maximum_length,"
+        " is_nullable, column_default FROM information_schema.columns"
+        " WHERE table_schema = 'public'",
+        "contraintes": "SELECT conrelid::regclass::text, pg_get_constraintdef(oid)"
+        " FROM pg_constraint WHERE connamespace = 'public'::regnamespace",
+        "index": "SELECT tablename, regexp_replace(indexdef, 'INDEX \\S+ ON', 'INDEX ON')"
+        " FROM pg_indexes WHERE schemaname = 'public'",
+    }
+    with engine.connect() as conn:
+        return {
+            nom: {tuple(r) for r in conn.execute(text(sql))}
+            for nom, sql in requetes.items()
+        }
+
+
+def contenu(engine) -> dict[str, list]:
+    tables = ("utilisateur", "utilisateur_groupe", "evenement", "participation")
+    with engine.connect() as conn:
+        return {
+            t: [dict(r._mapping) for r in conn.execute(text(f"SELECT * FROM {t}"))]
+            for t in (*tables, "evenement_equipement", "evenement_morceau", "morceau")
+        }
+
+
+def test_ancien_schema_mis_a_jour_comme_une_base_neuve(engine):
+    recreer(engine, INIT_SQL.read_text(encoding="utf-8"))
+    neuve = structure(engine)
+
+    recreer(engine, ANCIEN_SCHEMA.read_text(encoding="utf-8") + DONNEES)
+    avant = contenu(engine)
+    mettre_a_jour_schema(engine)
+    migree = structure(engine)
+    for nom in neuve:
+        assert migree[nom] == neuve[nom], nom
+
+    apres = contenu(engine)
+    for table, lignes in avant.items():
+        assert len(apres[table]) == len(lignes)
+        for ancienne, nouvelle in zip(lignes, apres[table], strict=True):
+            assert ancienne.items() <= nouvelle.items()
+
+    mettre_a_jour_schema(engine)
+    assert structure(engine) == migree
+    assert contenu(engine) == apres
+
+
+def test_base_neuve_inchangee_par_la_mise_a_jour(engine):
+    neuve = structure(engine)
+    mettre_a_jour_schema(engine)
+    assert structure(engine) == neuve

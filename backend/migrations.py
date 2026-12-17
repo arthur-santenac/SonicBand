@@ -8,6 +8,7 @@ TABLES_AJOUTEES = (
     "evenement_morceau",
     "evenement_info",
     "groupe_photo",
+    "tentative_connexion",
 )
 
 COLONNES_AJOUTEES = {

@@ -57,6 +57,16 @@ class Utilisateur(Base):
     )
 
 
+class TentativeConnexion(Base):
+    """Essais de connexion récents pour un e-mail, qu'il ait un compte ou non."""
+
+    __tablename__ = "tentative_connexion"
+
+    email: Mapped[str] = mapped_column(String(255), primary_key=True)
+    nb_essais: Mapped[int] = mapped_column(Integer, nullable=False)
+    dernier_essai: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
 class Disponibilite(Base):
     """Plage horaire libre d'un utilisateur, commune à tous ses groupes.
 
