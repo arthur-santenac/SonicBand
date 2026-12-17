@@ -8,6 +8,7 @@ import router from '@/router'
 import { authApi } from '@/services/auth'
 import { groupesApi } from '@/services/groupes'
 import { notificationsApi } from '@/services/notifications'
+import { tableauApi } from '@/services/tableau'
 import { useAuthStore } from '@/stores/auth'
 
 export const PAUL = {
@@ -51,6 +52,7 @@ export async function monterPage(
     invitations = [],
     notifications = [],
     options = SANS_OPTION,
+    tableau = { prochaines: [], a_repondre: [], a_apporter: [] },
   } = {},
 ) {
   localStorage.clear()
@@ -60,6 +62,7 @@ export async function monterPage(
   vi.spyOn(groupesApi, 'mesInvitations').mockResolvedValue(structuredClone(invitations))
 
   vi.spyOn(notificationsApi, 'lister').mockResolvedValue(structuredClone(notifications))
+  vi.spyOn(tableauApi, 'lire').mockResolvedValue(structuredClone(tableau))
 
   const pinia = createPinia()
   setActivePinia(pinia)

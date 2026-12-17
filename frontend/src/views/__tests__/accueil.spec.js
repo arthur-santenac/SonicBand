@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { evenementsApi } from '@/services/evenements'
 import { groupesApi } from '@/services/groupes'
 import { notificationsApi } from '@/services/notifications'
 import { QUEEN, monterPage } from '@/tests/monter'
@@ -94,5 +95,38 @@ describe('création de groupe', () => {
       { timeout: 4000 },
     )
     expect(page.racine.querySelector('h1').textContent).toBe('Gère les musiciens')
+  })
+
+  it('montre mes prochaines dates et répond depuis le tableau de bord', async () => {
+    const date = {
+      id_grp: 1,
+      nom_grp: 'Queen',
+      id_event: 5,
+      titre: 'Concert à La Cave',
+      type: 'concert',
+      date_debut: '2030-11-15',
+      date_fin: '2030-11-15',
+      heure_debut: '20:00',
+      heure_fin: '23:00',
+      toute_journee: false,
+      lieu: 'La Cave',
+      ma_reponse: null,
+    }
+    vi.spyOn(evenementsApi, 'repondre').mockResolvedValue({})
+    page = await monterPage('/home', {
+      tableau: {
+        prochaines: [date],
+        a_repondre: [date],
+        a_apporter: [{ id_equipement: 3, nom_equipement: 'Ampli', charge: false, evenement: date }],
+      },
+    })
+    const texte = page.texte()
+    expect(texte).toContain('À répondre')
+    expect(texte).toContain('Queen · Ven 15 nov · 20h – 23h')
+    expect(texte).toContain('Ampli')
+    await page.cliquer('Je viens')
+    expect(evenementsApi.repondre).toHaveBeenCalledWith('jeton', 1, 5, 'present')
+    expect(page.texte()).not.toContain('À répondre')
+    expect(page.racine.querySelector('.ma-reponse').textContent.trim()).toBe('Je viens')
   })
 })

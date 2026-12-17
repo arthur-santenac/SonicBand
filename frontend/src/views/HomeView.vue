@@ -4,11 +4,13 @@
       <header class="content-header">
         <div>
           <h1>Salut {{ userName }}</h1>
-          <p class="subtitle">Retrouve tous tes groupes ici.</p>
+          <p class="subtitle">Tes prochaines dates et tous tes groupes.</p>
         </div>
       </header>
 
       <BaseAlerte v-if="store.erreur">{{ store.erreur }}</BaseAlerte>
+
+      <TableauDeBord v-if="store.groupes.length" />
 
       <!-- Grille des groupes -->
       <section class="groups-section">
@@ -49,6 +51,7 @@ import { RouterLink } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import AppLayout from '@/components/AppLayout.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import TableauDeBord from '@/components/accueil/TableauDeBord.vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 import { resumeProchainEvenement } from '@/utils/evenements'

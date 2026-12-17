@@ -39,7 +39,7 @@ const router = createRouter({
     },
     {
       // Pages d'un évènement : infos pratiques, setlist et matériel.
-      path: '/groups/:id(\\d+)/evenements/:idEvent(\\d+)/:section(infos|setlist|materiel)',
+      path: '/groups/:id(\\d+)/evenements/:idEvent(\\d+)/:section(infos|setlist|materiel|feuille)',
       name: 'event',
       component: () => import('../views/EvenementView.vue'),
       meta: { requiresAuth: true },

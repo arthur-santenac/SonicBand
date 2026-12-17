@@ -110,6 +110,7 @@ import EtatConcert from '@/components/evenement/EtatConcert.vue'
 import CommentairesEvenement from '@/components/groupe/CommentairesEvenement.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
+  REPONSES,
   libelleHeure,
   libelleHoraire,
   libelleJours,
@@ -131,12 +132,6 @@ const LIENS_EVENEMENT = [
   { section: 'infos', libelle: 'Infos' },
   { section: 'setlist', libelle: 'Setlist' },
   { section: 'materiel', libelle: 'Matériel' },
-]
-
-const REPONSES = [
-  { id: 'present', libelle: 'Je viens' },
-  { id: 'peut_etre', libelle: 'Peut-être' },
-  { id: 'absent', libelle: 'Je ne peux pas' },
 ]
 
 const compteurs = computed(() => [

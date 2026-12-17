@@ -25,6 +25,13 @@ export const ETATS_CONCERT = [
   { id: 'assure', libelle: 'Assuré' },
 ]
 
+// Réponses possibles à un évènement.
+export const REPONSES = [
+  { id: 'present', libelle: 'Je viens' },
+  { id: 'peut_etre', libelle: 'Peut-être' },
+  { id: 'absent', libelle: 'Je ne peux pas' },
+]
+
 export const libelleEtat = (id) => ETATS_CONCERT.find((e) => e.id === id)?.libelle ?? ''
 
 // Libellé du type : pour un évènement « autre », c'est le nom choisi par l'admin.

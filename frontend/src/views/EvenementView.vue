@@ -14,6 +14,7 @@
             <h1>
               <template v-if="section === 'materiel'">Matériel · </template>
               <template v-else-if="section === 'infos'">Infos pratiques · </template>
+              <template v-else-if="section === 'feuille'">Feuille de route · </template>
               {{ titreEvenement(evenement) }}
             </h1>
             <p class="subtitle">{{ sousTitre }}</p>
@@ -38,7 +39,13 @@
                 {{ s.libelle }}
               </RouterLink>
             </nav>
-            <button v-if="section === 'setlist'" type="button" class="btn-dark" @click="imprimer">
+            <button
+              v-if="section === 'setlist' || section === 'feuille'"
+              type="button"
+              class="btn-dark"
+              title="Imprimer, ou choisir « Enregistrer au format PDF » dans la fenêtre d'impression"
+              @click="imprimer"
+            >
               Exporter en PDF
             </button>
           </div>
@@ -59,6 +66,7 @@
           :est-admin="estAdmin"
           @maj="recharger"
         />
+        <FeuilleDeRoute v-else-if="section === 'feuille'" :id-grp="idGrp" :evenement="evenement" />
         <InfosEvenement
           v-else
           :id-grp="idGrp"
@@ -80,6 +88,7 @@ import EtatConcert from '@/components/evenement/EtatConcert.vue'
 import SetlistEvenement from '@/components/evenement/SetlistEvenement.vue'
 import MaterielEvenement from '@/components/evenement/MaterielEvenement.vue'
 import InfosEvenement from '@/components/evenement/InfosEvenement.vue'
+import FeuilleDeRoute from '@/components/evenement/FeuilleDeRoute.vue'
 import { useAction } from '@/composables/useAction'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useTempsReel } from '@/composables/useTempsReel'
@@ -97,6 +106,7 @@ const SECTIONS = [
   { id: 'infos', libelle: 'Infos pratiques' },
   { id: 'setlist', libelle: 'Setlist' },
   { id: 'materiel', libelle: 'Matériel' },
+  { id: 'feuille', libelle: 'Feuille de route' },
 ]
 
 const route = useRoute()

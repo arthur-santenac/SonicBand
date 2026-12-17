@@ -59,6 +59,34 @@ describe("pages d'un évènement", () => {
     expect(page.racine.querySelector('.etat select')).toBeNull()
   })
 
+  it('feuille de route : tout sur une page, imprimable par un membre', async () => {
+    evenementsApi.detail.mockResolvedValue(
+      concert({
+        heure_arrivee: '18:30',
+        presents: [{ id_user: 1, nom_user: 'Paul', commentaire: null }],
+        infos: [{ id_info: 1, titre: 'Contact', description: 'Zoé\n06 00 00 00 00' }],
+      }),
+    )
+    vi.spyOn(evenementsApi, 'setlist').mockResolvedValue([
+      { id_song: 1, titre_song: 'Innuendo', compositeur: 'Queen', duree: 390, position: 1 },
+      { id_song: 2, titre_song: 'Lithium', compositeur: null, duree: 257, position: 2 },
+    ])
+    vi.spyOn(evenementsApi, 'materiel').mockResolvedValue([
+      { ...AMPLI, apporte_par: { id_user: 2, nom_user: 'Arthur' }, charge: false },
+    ])
+    const imprimer = vi.spyOn(window, 'print').mockImplementation(() => {})
+    page = await monterPage('/groups/1/evenements/5/feuille', { groupes: MEMBRE })
+    const texte = page.texte()
+    expect(page.racine.querySelector('h1').textContent).toContain('Feuille de route')
+    expect(texte).toContain('18h30')
+    expect(texte).toContain('Paul')
+    expect(texte).toContain('06 00 00 00 00')
+    expect(texte).toContain('2 morceaux · 10:47')
+    expect(page.racine.querySelector('tbody').textContent).toContain('Arthur')
+    await page.cliquer('Exporter en PDF')
+    expect(imprimer).toHaveBeenCalled()
+  })
+
   it('infos : un membre consulte sans formulaire', async () => {
     page = await monterPage('/groups/1/evenements/5/infos', { groupes: MEMBRE })
     expect(page.texte()).toContain('Hôtel')

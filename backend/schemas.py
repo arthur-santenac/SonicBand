@@ -367,6 +367,38 @@ class MorceauOut(BaseModel):
     pieces_jointes: list[PieceJointeOut] = []
 
 
+class DateTableauOut(BaseModel):
+    """Évènement à venir, dans le tableau de bord de l'accueil."""
+
+    id_grp: int
+    nom_grp: str
+    id_event: int
+    titre: str
+    type: str
+    date_debut: date
+    date_fin: date
+    heure_debut: str
+    heure_fin: str
+    toute_journee: bool
+    lieu: str | None = None
+    ma_reponse: str | None = None
+
+
+class MaterielTableauOut(BaseModel):
+    """Matériel que l'utilisateur doit apporter à un évènement à venir."""
+
+    id_equipement: int
+    nom_equipement: str
+    charge: bool
+    evenement: DateTableauOut
+
+
+class TableauDeBordOut(BaseModel):
+    prochaines: list[DateTableauOut]
+    a_repondre: list[DateTableauOut]
+    a_apporter: list[MaterielTableauOut]
+
+
 class ActiviteOut(BaseModel):
     """Ligne du journal d'activité. `auteur` est nul si son compte a été supprimé."""
 

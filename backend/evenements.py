@@ -62,7 +62,7 @@ def fin_evenement(evenement: Evenement) -> date:
     return evenement.date_fin_event or evenement.date_event
 
 
-def _filtre_a_venir():
+def filtre_a_venir():
     """Évènements qui ne sont pas encore terminés (ceux du jour restent affichés)."""
     return or_(
         Evenement.date_fin_event >= aujourd_hui(),
@@ -80,7 +80,7 @@ def _requete_evenements(id_grp: int):
 
 
 def prochain_evenement(db: Session, id_grp: int) -> ProchainEvenementOut | None:
-    evenement = db.scalar(_requete_evenements(id_grp).where(_filtre_a_venir()).limit(1))
+    evenement = db.scalar(_requete_evenements(id_grp).where(filtre_a_venir()).limit(1))
     if evenement is None:
         return None
     return ProchainEvenementOut(
@@ -278,7 +278,7 @@ def lister_evenements(
 ) -> list[EvenementOut]:
     requete = _requete_evenements(id_grp)
     if not tous:
-        requete = requete.where(_filtre_a_venir())
+        requete = requete.where(filtre_a_venir())
     evenements = list(db.scalars(requete))
     return _sortie(db, id_grp, evenements, membership.id_user)
 

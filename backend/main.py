@@ -21,6 +21,7 @@ from backend.notifications import router as notifications_router
 from backend.rappels import tache_de_fond
 from backend.repertoires import router as repertoires_router
 from backend.suggestions import router as suggestions_router
+from backend.tableau_de_bord import router as tableau_router
 from backend.temps_reel import MiddlewareTempsReel
 from backend.temps_reel import router as temps_reel_router
 
@@ -67,6 +68,7 @@ app.include_router(evenements_router)
 app.include_router(materiel_router)
 app.include_router(notifications_router)
 app.include_router(activite_router)
+app.include_router(tableau_router)
 app.include_router(calendrier_router)
 app.include_router(temps_reel_router)
 
