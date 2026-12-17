@@ -21,6 +21,7 @@ case "$FILE" in
     if ! OUT=$(ruff_cmd check --fix "$FILE" 2>&1); then
       echo "Erreurs Ruff dans $FILE, corrige-les :" >&2
       echo "$OUT" >&2
+      python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/journal.py" hook "blocage, erreurs Ruff dans ${FILE#"$ROOT"/}"
       exit 2
     fi
     ;;
@@ -33,6 +34,7 @@ case "$FILE" in
         if ! OUT=$(npx --no-install eslint --fix "$FILE" 2>&1); then
           echo "Erreurs ESLint dans $FILE, corrige-les :" >&2
           echo "$OUT" >&2
+          python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/journal.py" hook "blocage, erreurs ESLint dans ${FILE#"$ROOT"/}"
           exit 2
         fi
         ;;

@@ -29,6 +29,8 @@ fi
 
 if [ -n "$ERREURS" ]; then
   echo "Le projet n'est pas propre, corrige avant de terminer :$ERREURS" >&2
+  python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/journal.py" hook "vérification finale en échec, Claude doit corriger le formatage ou le lint"
   exit 2
 fi
+python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/journal.py" hook "vérification finale réussie (formatage et lint)"
 exit 0
