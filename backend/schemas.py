@@ -66,6 +66,7 @@ class CompteOut(UtilisateurOut):
     double_auth: bool
     google_lie: bool
     a_mot_de_passe: bool
+    rappels_email: bool
 
 
 class AuthOut(BaseModel):
@@ -96,6 +97,10 @@ class GoogleIn(BaseModel):
 
 class GoogleLierIn(GoogleIn):
     mot_de_passe: str = Field(min_length=1)
+
+
+class RappelsIn(BaseModel):
+    rappels_email: bool
 
 
 class OptionsOut(BaseModel):
@@ -615,3 +620,20 @@ class MaterielUpdate(BaseModel):
 
     apporte_par: int | None = None
     charge: bool | None = None
+
+
+class NotificationOut(BaseModel):
+    """Rappel d'un évènement, dans la boîte de réception."""
+
+    id_notif: int
+    type: str
+    lue: bool
+    id_event: int
+    titre: str
+    date_debut: date
+    id_grp: int
+    nom_grp: str
+
+
+class RelanceOut(BaseModel):
+    nb_relances: int

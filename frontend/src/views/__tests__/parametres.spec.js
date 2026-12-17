@@ -37,4 +37,18 @@ describe('paramètres', () => {
     expect(page.texte()).toContain('Activée :')
     expect(page.racine.querySelector('#code-double-auth')).toBe(null)
   })
+
+  it('active les rappels par e-mail, si le serveur peut en envoyer', async () => {
+    vi.spyOn(authApi, 'reglerRappels').mockResolvedValue({ ...PAUL, rappels_email: true })
+    page = await monterPage('/parametres')
+    expect(page.racine.querySelector('#rappels-email').disabled).toBe(true)
+    page.demonter()
+
+    page = await monterPage('/parametres', {
+      options: { courriel: true, google_client_id: null },
+    })
+    await page.cliquer(page.racine.querySelector('#rappels-email'))
+    expect(authApi.reglerRappels).toHaveBeenCalledWith('jeton', true)
+    expect(page.racine.querySelector('#rappels-email').checked).toBe(true)
+  })
 })

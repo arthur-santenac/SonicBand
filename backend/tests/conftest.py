@@ -56,7 +56,7 @@ def engine(moteur_test, monkeypatch):
 
 
 @pytest.fixture
-def api(engine):
+def api(engine, reglages_par_defaut):
     """Client de l'API sur la base de test ; `courant["id"]` est l'utilisateur connecté."""
     courant = {"id": None}
 
@@ -80,6 +80,7 @@ def reglages_par_defaut(monkeypatch):
     for nom, champ in Settings.model_fields.items():
         if nom.startswith(("smtp_", "google_")):
             monkeypatch.setattr(get_settings(), nom, champ.default)
+    monkeypatch.setattr(get_settings(), "rappels_automatiques", False)
 
 
 @pytest.fixture

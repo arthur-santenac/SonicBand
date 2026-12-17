@@ -14,5 +14,6 @@ def test_utilisateur_columns():
         "version_session",
         "double_auth",
         "google_sub",
+        "rappels_email",
         "date_crea_user",
     }

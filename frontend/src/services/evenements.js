@@ -23,6 +23,10 @@ export const evenementsApi = {
       token,
     }),
 
+  // Relance ceux qui n'ont pas répondu. Renvoie { nb_relances }.
+  relancer: (token, idGrp, idEvent) =>
+    apiFetch(url(idGrp, idEvent, '/relance'), { method: 'POST', token }),
+
   // Infos pratiques libres : un titre et une description.
   ajouterInfo: (token, idGrp, idEvent, info) =>
     apiFetch(url(idGrp, idEvent, '/infos'), { method: 'POST', body: info, token }),

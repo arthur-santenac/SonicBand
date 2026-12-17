@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     Time,
+    UniqueConstraint,
     func,
     text,
 )
@@ -45,6 +46,10 @@ class Utilisateur(Base):
     )
     # Demander un code envoyé par e-mail en plus du mot de passe.
     double_auth: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    # Recevoir aussi les rappels d'évènements par e-mail.
+    rappels_email: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     date_crea_user: Mapped[datetime | None] = mapped_column(
@@ -413,6 +418,32 @@ class Participation(Base):
     )
 
     evenement: Mapped["Evenement"] = relationship(back_populates="participations")
+
+
+class Notification(Base):
+    """Rappel d'un évènement : « sans_reponse » ou « veille » (automatiques, voir
+    rappels.py), « relance » (envoyée par un admin)."""
+
+    __tablename__ = "notification"
+    __table_args__ = (
+        CheckConstraint("type_notif IN ('sans_reponse', 'veille', 'relance')"),
+        UniqueConstraint("id_user", "id_event", "type_notif"),
+    )
+
+    id_notif: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_user: Mapped[int] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="CASCADE"), nullable=False
+    )
+    id_event: Mapped[int] = mapped_column(
+        ForeignKey("evenement.id_event", ondelete="CASCADE"), nullable=False
+    )
+    type_notif: Mapped[str] = mapped_column(String(20), nullable=False)
+    lue: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    date_notif: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now()
+    )
 
 
 class EvenementMorceau(Base):

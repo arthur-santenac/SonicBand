@@ -56,7 +56,7 @@ def titre_auto(type_event: str, lieu: str | None) -> str:
     return (f"{libelle} à {lieu}" if lieu else libelle)[:255]
 
 
-def _fin(evenement: Evenement) -> date:
+def fin_evenement(evenement: Evenement) -> date:
     return evenement.date_fin_event or evenement.date_event
 
 
@@ -123,7 +123,7 @@ def _evenement_out(
         titre=evenement.titre_event,
         type=evenement.type or REPETITION,
         date_debut=evenement.date_event,
-        date_fin=_fin(evenement),
+        date_fin=fin_evenement(evenement),
         heure_debut=_hhmm(debut, DEBUT_JOURNEE),
         heure_fin=_hhmm(fin, FIN_JOURNEE),
         toute_journee=debut == DEBUT_JOURNEE and fin == FIN_JOURNEE,
@@ -379,7 +379,7 @@ def modifier_evenement(
             and fin == FIN_JOURNEE
         ):
             raise HTTPException(422, "Choisis l'heure de début et de fin.")
-        un_seul_jour = _fin(evenement) == evenement.date_event
+        un_seul_jour = fin_evenement(evenement) == evenement.date_event
         if un_seul_jour and fin <= debut:
             raise HTTPException(422, "L'heure de fin doit être après l'heure de début.")
 

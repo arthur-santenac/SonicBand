@@ -11,12 +11,14 @@ TABLES_AJOUTEES = (
     "tentative_connexion",
     "code_verification",
     "membre_fonction",
+    "notification",
 )
 
 COLONNES_AJOUTEES = {
     "utilisateur": [
         ("version_session", "INTEGER NOT NULL DEFAULT 0"),
         ("double_auth", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("rappels_email", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("google_sub", "VARCHAR(255) UNIQUE"),
     ],
     "disponibilite": [

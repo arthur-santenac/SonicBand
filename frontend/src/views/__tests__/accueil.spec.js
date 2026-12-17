@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { groupesApi } from '@/services/groupes'
+import { notificationsApi } from '@/services/notifications'
 import { QUEEN, monterPage } from '@/tests/monter'
 
 let page
@@ -38,6 +39,33 @@ describe('accueil', () => {
     expect(groupesApi.accepter).toHaveBeenCalledWith('jeton', 9)
     // La page du groupe est chargée à la demande.
     await vi.waitFor(() => expect(page.router.currentRoute.value.fullPath).toBe('/groups/2'))
+    expect(page.racine.querySelector('.badge')).toBeNull()
+  })
+
+  it('affiche les rappels, les marque lus et ouvre le groupe', async () => {
+    vi.spyOn(notificationsApi, 'marquerLues').mockResolvedValue(null)
+    page = await monterPage('/home', {
+      notifications: [
+        {
+          id_notif: 1,
+          type: 'sans_reponse',
+          lue: false,
+          id_event: 5,
+          titre: 'Concert à La Cave',
+          date_debut: '2030-11-15',
+          id_grp: 1,
+          nom_grp: 'Queen',
+        },
+      ],
+    })
+    expect(page.racine.querySelector('.badge').textContent).toBe('1')
+    await page.cliquer(page.racine.querySelector('[aria-label="Boîte de réception"]'))
+    expect(notificationsApi.marquerLues).toHaveBeenCalledOnce()
+    const rappel = page.racine.querySelector('.notifications a')
+    expect(rappel.textContent).toContain('Concert à La Cave · Vendredi 15 novembre · Queen')
+    expect(rappel.className).toContain('nouvelle')
+    expect(rappel.getAttribute('href')).toBe('/groups/1')
+    await page.cliquer(page.racine.querySelector('.close-btn'))
     expect(page.racine.querySelector('.badge')).toBeNull()
   })
 

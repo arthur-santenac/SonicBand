@@ -7,6 +7,7 @@ import { vi } from 'vitest'
 import router from '@/router'
 import { authApi } from '@/services/auth'
 import { groupesApi } from '@/services/groupes'
+import { notificationsApi } from '@/services/notifications'
 import { useAuthStore } from '@/stores/auth'
 
 export const PAUL = {
@@ -16,6 +17,7 @@ export const PAUL = {
   double_auth: false,
   google_lie: false,
   a_mot_de_passe: true,
+  rappels_email: false,
 }
 
 export const QUEEN = {
@@ -42,13 +44,21 @@ export async function attendre() {
  */
 export async function monterPage(
   adresse,
-  { connecte = true, groupes = [QUEEN], invitations = [], options = SANS_OPTION } = {},
+  {
+    connecte = true,
+    groupes = [QUEEN],
+    invitations = [],
+    notifications = [],
+    options = SANS_OPTION,
+  } = {},
 ) {
   localStorage.clear()
   vi.spyOn(authApi, 'moi').mockResolvedValue(PAUL)
   vi.spyOn(authApi, 'options').mockResolvedValue(options)
   vi.spyOn(groupesApi, 'mesGroupes').mockResolvedValue(structuredClone(groupes))
   vi.spyOn(groupesApi, 'mesInvitations').mockResolvedValue(structuredClone(invitations))
+
+  vi.spyOn(notificationsApi, 'lister').mockResolvedValue(structuredClone(notifications))
 
   const pinia = createPinia()
   setActivePinia(pinia)

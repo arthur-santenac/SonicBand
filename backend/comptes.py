@@ -1,4 +1,4 @@
-"""Mot de passe oublié et double authentification (connexion et inscription : auth.py)."""
+"""Mot de passe oublié, double authentification et réglages (connexion et inscription : auth.py)."""
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
 from sqlalchemy.orm import Session
@@ -16,7 +16,13 @@ from backend.codes import (
     verifier_code,
 )
 from backend.models import Utilisateur
-from backend.schemas import CompteOut, DoubleAuthIn, OubliIn, ReinitialisationIn
+from backend.schemas import (
+    CompteOut,
+    DoubleAuthIn,
+    OubliIn,
+    RappelsIn,
+    ReinitialisationIn,
+)
 from backend.security import hash_password
 from backend.tentatives import oublier_essais
 
@@ -92,5 +98,13 @@ def regler_double_auth(
     if not verifier_code(db, user.id_user, ACTIVATION, data.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
     user.double_auth = data.active
+    db.commit()
+    return user
+
+
+@router.put("/rappels", response_model=CompteOut)
+def regler_rappels(data: RappelsIn, user: CurrentUser, db: DbSession) -> Utilisateur:
+    """Recevoir aussi les rappels d'évènements par e-mail, ou non."""
+    user.rappels_email = data.rappels_email
     db.commit()
     return user

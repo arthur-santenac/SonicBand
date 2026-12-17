@@ -1,11 +1,11 @@
-<!-- Cloche de l'en-tête et fenêtre des invitations reçues. -->
+<!-- Cloche de l'en-tête et boîte de réception : rappels et invitations reçues. -->
 <template>
   <button
     type="button"
     class="icon-btn"
     aria-label="Boîte de réception"
     title="Boîte de réception"
-    @click="isInboxOpen = true"
+    @click="ouvrir"
   >
     <svg
       viewBox="0 0 24 24"
@@ -21,7 +21,7 @@
       <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
       <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
     </svg>
-    <span class="badge" v-if="invitations.length > 0">{{ invitations.length }}</span>
+    <span class="badge" v-if="nbNouveautes > 0">{{ nbNouveautes }}</span>
   </button>
 
   <BaseModal
@@ -31,12 +31,20 @@
     @fermer="isInboxOpen = false"
   >
     <div class="modal-header">
-      <h2 id="titre-invitations">Invitations à rejoindre un groupe</h2>
+      <h2 id="titre-invitations">Boîte de réception</h2>
       <button class="close-btn" @click="isInboxOpen = false">×</button>
     </div>
     <div class="modal-body">
       <BaseAlerte v-if="inboxError">{{ inboxError }}</BaseAlerte>
-      <p v-if="invitations.length === 0" class="empty-inbox">Aucune nouvelle invitation.</p>
+      <p v-if="!invitations.length && !notifications.length" class="empty-inbox">
+        Aucun rappel ni invitation.
+      </p>
+      <ListeNotifications
+        v-if="notifications.length"
+        :notifications="notifications"
+        @ouvrir="isInboxOpen = false"
+      />
+      <h3 v-if="invitations.length" class="titre-section">Invitations à rejoindre un groupe</h3>
       <div class="invitation-card" v-for="invit in invitations" :key="invit.id_invit">
         <div class="invit-info">
           <div class="card-bubble" :class="couleur(invit.id_grp)">
@@ -61,21 +69,59 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import ListeNotifications from '@/components/ListeNotifications.vue'
 import { useAction } from '@/composables/useAction'
+import { useChargement } from '@/composables/useChargement'
+import { useTempsReel } from '@/composables/useTempsReel'
+import { notificationsApi } from '@/services/notifications'
+import { useAuthStore } from '@/stores/auth'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 
 const router = useRouter()
+const auth = useAuthStore()
 const store = useGroupesStore()
 
 const isInboxOpen = ref(false)
 // busyId : invitation en cours de réponse.
 const { enCours: busyId, erreur: inboxError, lancer } = useAction()
 const invitations = computed(() => store.invitations)
+
+const notifications = ref([])
+const { charger, ignorerEnCours } = useChargement(
+  () => notificationsApi.lister(auth.token),
+  (data) => (notifications.value = data),
+)
+charger()
+useTempsReel(() => charger({ silencieux: true }), { occupe: isInboxOpen })
+
+const nbNouveautes = computed(
+  () => invitations.value.length + notifications.value.filter((n) => !n.lue).length,
+)
+
+// Les nouveaux rappels restent mis en avant jusqu'à la prochaine ouverture.
+async function ouvrir() {
+  isInboxOpen.value = true
+  if (notifications.value.every((n) => n.lue)) return
+  try {
+    await notificationsApi.marquerLues(auth.token)
+    ignorerEnCours()
+    aMarquer = true
+  } catch {
+    // ils resteront signalés comme nouveaux
+  }
+}
+
+let aMarquer = false
+watch(isInboxOpen, (ouverte) => {
+  if (ouverte || !aMarquer) return
+  aMarquer = false
+  notifications.value = notifications.value.map((n) => ({ ...n, lue: true }))
+})
 
 function accepter(invit) {
   lancer(async () => {
@@ -179,6 +225,12 @@ button {
   cursor: pointer;
   color: var(--texte-doux);
   line-height: 1;
+}
+
+.titre-section {
+  margin: 20px 0 0;
+  font-size: 1rem;
+  color: var(--texte-fort);
 }
 
 .empty-inbox {

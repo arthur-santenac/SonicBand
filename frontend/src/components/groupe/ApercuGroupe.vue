@@ -16,6 +16,7 @@
     </p>
 
     <BaseAlerte v-if="erreurAction">{{ erreurAction }}</BaseAlerte>
+    <BaseAlerte v-else-if="message" type="succes">{{ message }}</BaseAlerte>
 
     <ul v-if="!chargement && evenements.length" class="events-list">
       <CarteEvenement
@@ -26,6 +27,7 @@
         :est-admin="estAdmin"
         :occupe="enCours === event.id_event"
         @repondre="(reponse, commentaire) => repondre(event, reponse, commentaire)"
+        @relancer="relancer(event)"
         @supprimer="demanderSuppression(event)"
       />
     </ul>
@@ -110,6 +112,21 @@ function repondre(event, reponse, commentaire) {
         commentaire,
       ),
     )
+  }, event.id_event)
+}
+
+const message = ref('')
+function relancer(event) {
+  message.value = ''
+  lancer(async () => {
+    const { nb_relances: nb } = await evenementsApi.relancer(
+      auth.token,
+      props.groupe.id_grp,
+      event.id_event,
+    )
+    message.value = nb
+      ? `Rappel envoyé à ${nb} musicien${nb > 1 ? 's' : ''} pour « ${event.titre} ».`
+      : "Ces musiciens ont déjà été relancés aujourd'hui."
   }, event.id_event)
 }
 

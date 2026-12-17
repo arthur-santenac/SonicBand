@@ -10,6 +10,8 @@ CREATE TABLE Utilisateur (
     version_session INT NOT NULL DEFAULT 0,
     -- Demander un code envoyé par e-mail en plus du mot de passe.
     double_auth BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Recevoir aussi les rappels d'évènements par e-mail.
+    rappels_email BOOLEAN NOT NULL DEFAULT FALSE,
     date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -157,6 +159,20 @@ CREATE TABLE Participation (
     commentaire VARCHAR(300),
     date_reponse TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id_user, id_event),
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
+);
+
+-- Rappels affichés dans la boîte de réception (une seule fois par type et par évènement).
+CREATE TABLE Notification (
+    id_notif SERIAL PRIMARY KEY,
+    id_user INT NOT NULL,
+    id_event INT NOT NULL,
+    type_notif VARCHAR(20) NOT NULL
+        CHECK (type_notif IN ('sans_reponse', 'veille', 'relance')),
+    lue BOOLEAN NOT NULL DEFAULT FALSE,
+    date_notif TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (id_user, id_event, type_notif),
     FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE,
     FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE
 );

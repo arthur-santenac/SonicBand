@@ -31,7 +31,7 @@
                   @click.prevent="modifier(m, { charge: !m.charge })"
                 />
                 <span>
-                  {{ m.nom_equipement }}
+                  <span class="nom">{{ m.nom_equipement }}</span>
                   <small>{{ m.proprietaire || '—' }}</small>
                 </span>
               </label>
@@ -274,11 +274,10 @@ watch(
 
 .charge {
   color: var(--texte-doux);
-  text-decoration: line-through;
 }
 
-.charge small {
-  text-decoration: none;
+.charge .nom {
+  text-decoration: line-through;
 }
 
 .porteur {

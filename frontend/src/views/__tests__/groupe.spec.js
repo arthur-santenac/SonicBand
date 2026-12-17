@@ -76,6 +76,17 @@ describe('aperçu du groupe', () => {
     expect(page.texte()).toContain('Aucun événement prévu')
   })
 
+  it('un admin relance ceux qui n’ont pas répondu', async () => {
+    vi.spyOn(evenementsApi, 'relancer').mockResolvedValue({ nb_relances: 1 })
+    page = await monterPage('/groups/1')
+    await page.cliquer('Relancer')
+    expect(evenementsApi.relancer).toHaveBeenCalledWith('jeton', 1, 5)
+    expect(page.texte()).toContain('Rappel envoyé à 1 musicien pour')
+    page.demonter()
+    page = await monterPage('/groups/1', { groupes: MEMBRE })
+    expect(page.bouton('Relancer')).toBeUndefined()
+  })
+
   it('supprime une date récurrente et les suivantes', async () => {
     const dates = [5, 6, 7].map((id, i) =>
       concert({ id_event: id, id_serie: 5, date_debut: `2030-11-${15 + 7 * i}` }),

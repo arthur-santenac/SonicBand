@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,6 +14,8 @@ from backend.fonctions import router as fonctions_router
 from backend.google import router as google_router
 from backend.groupes import router as groupes_router
 from backend.materiel import router as materiel_router
+from backend.notifications import router as notifications_router
+from backend.rappels import tache_de_fond
 from backend.repertoires import router as repertoires_router
 from backend.suggestions import router as suggestions_router
 from backend.temps_reel import MiddlewareTempsReel
@@ -25,7 +28,14 @@ async def lifespan(_app: FastAPI):
     from backend.migrations import mettre_a_jour_schema
 
     mettre_a_jour_schema(engine)
+    if not get_settings().rappels_automatiques:
+        yield
+        return
+    rappels = asyncio.create_task(tache_de_fond(engine))
     yield
+    rappels.cancel()
+    with suppress(asyncio.CancelledError):
+        await rappels
 
 
 app = FastAPI(title="SonicBand API", lifespan=lifespan)
@@ -51,6 +61,7 @@ app.include_router(disponibilites_router)
 app.include_router(suggestions_router)
 app.include_router(evenements_router)
 app.include_router(materiel_router)
+app.include_router(notifications_router)
 app.include_router(temps_reel_router)
 
 

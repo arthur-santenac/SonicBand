@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # Identifiant client Web de Google. Vide : le bouton Google est masqué.
     google_client_id: str = ""
 
+    # Tâche de fond des rappels d'évènements (coupée pendant les tests).
+    rappels_automatiques: bool = True
+
     @property
     def expediteur(self) -> str:
         return self.smtp_from or self.smtp_user

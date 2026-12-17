@@ -33,7 +33,8 @@ def structure(engine) -> dict[str, set]:
     """Colonnes, contraintes et index, sans leur ordre ni le nom des contraintes."""
     requetes = {
         "colonnes": "SELECT table_name, column_name, data_type, character_maximum_length,"
-        " is_nullable, column_default FROM information_schema.columns"
+        " is_nullable, replace(column_default, 'CURRENT_TIMESTAMP', 'now()')"
+        " FROM information_schema.columns"
         " WHERE table_schema = 'public'",
         "contraintes": "SELECT conrelid::regclass::text, pg_get_constraintdef(oid)"
         " FROM pg_constraint WHERE connamespace = 'public'::regnamespace",

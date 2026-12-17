@@ -44,6 +44,16 @@
         <strong>{{ c.musiciens.length }}/{{ nbMusiciens(event) }}</strong> {{ c.libelle }}
         <span class="tip" role="tooltip">{{ listeNoms(c.musiciens) }}</span>
       </span>
+      <button
+        v-if="estAdmin && aRelancer"
+        type="button"
+        class="btn-relancer"
+        title="Envoyer un rappel à ceux qui n'ont pas répondu"
+        :disabled="occupe"
+        @click="emit('relancer')"
+      >
+        Relancer
+      </button>
     </div>
 
     <div class="event-actions">
@@ -98,6 +108,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import EtatConcert from '@/components/evenement/EtatConcert.vue'
 import CommentairesEvenement from '@/components/groupe/CommentairesEvenement.vue'
+import { useAuthStore } from '@/stores/auth'
 import {
   libelleHeure,
   libelleHoraire,
@@ -114,7 +125,7 @@ const props = defineProps({
   // Réponse en cours d'envoi.
   occupe: { type: Boolean, default: false },
 })
-const emit = defineEmits(['repondre', 'supprimer'])
+const emit = defineEmits(['repondre', 'relancer', 'supprimer'])
 
 const LIENS_EVENEMENT = [
   { section: 'infos', libelle: 'Infos' },
@@ -134,6 +145,12 @@ const compteurs = computed(() => [
   { cle: 'absent', libelle: 'Absents', musiciens: props.event.absents },
   { cle: 'none', libelle: 'Sans rép.', musiciens: props.event.sans_reponse },
 ])
+
+// Quelqu'un d'autre que moi n'a pas répondu.
+const auth = useAuthStore()
+const aRelancer = computed(() =>
+  props.event.sans_reponse.some((m) => m.id_user !== auth.user?.id_user),
+)
 
 // Recliquer sur le même bouton ne retire pas la réponse (manuel §3).
 function repondre(reponse) {
@@ -303,6 +320,17 @@ button {
   color: var(--texte-fort);
   font-weight: 700;
   font-size: 0.95rem;
+}
+
+.btn-relancer {
+  padding: 4px 10px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .event-actions {

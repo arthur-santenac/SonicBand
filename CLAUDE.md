@@ -81,7 +81,7 @@ Un module par domaine (`groupes`, `evenements`, `disponibilites`, `repertoires`,
 
 ## Temps réel (backend et frontend)
 
-`MiddlewareTempsReel` (`temps_reel.py`) diffuse `{type: 'maj', id_grp}` sur le WebSocket `/api/temps-reel` après chaque POST/PUT/PATCH/DELETE réussi sous `/api/` (sauf login et register). Les routes n'ont rien à faire. `id_grp` est extrait du chemin `/api/groupes/{id}` ; sinon il est nul, ce qui veut dire « concerne tout le monde ». Les clients rechargent ensuite via l'API. Les connexions sont gardées en mémoire du processus : cela ne marche qu'avec un seul worker.
+`MiddlewareTempsReel` (`temps_reel.py`) diffuse `{type: 'maj', id_grp}` sur le WebSocket `/api/temps-reel` après chaque POST/PUT/PATCH/DELETE réussi sous `/api/` (sauf `/api/auth/` et `/api/notifications`). Les routes n'ont rien à faire. `id_grp` est extrait du chemin `/api/groupes/{id}` ; sinon il est nul, ce qui veut dire « concerne tout le monde ». Les clients rechargent ensuite via l'API. Les connexions sont gardées en mémoire du processus : cela ne marche qu'avec un seul worker. La tâche de fond des rappels (`rappels.py`, lancée dans le `lifespan`) le suppose aussi.
 
 L'onglet à l'origine de la modification n'est pas prévenu, grâce à l'en-tête `X-Client-Id` posé par `services/api.js`. Il doit donc mettre à jour son propre état après une modification.
 
