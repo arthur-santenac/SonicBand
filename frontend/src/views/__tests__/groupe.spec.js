@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/api'
 import { evenementsApi } from '@/services/evenements'
 import { groupesApi } from '@/services/groupes'
+import { musiqueApi } from '@/services/musique'
 import { repertoiresApi } from '@/services/repertoires'
 import { concert, repertoire } from '@/tests/donnees'
 import { PAUL, QUEEN, monterPage } from '@/tests/monter'
@@ -234,6 +235,61 @@ describe('onglet Répertoires', () => {
     await page.cliquer(page.racine.querySelector('.confirmation-modale .danger'))
     expect(repertoiresApi.supprimer).toHaveBeenCalledWith('jeton', 1, 1)
     expect(page.racine.querySelector('select').value).toBe('2')
+  })
+
+  it("propose un morceau d'un autre répertoire et le réutilise", async () => {
+    repertoiresApi.lister.mockResolvedValue([
+      repertoire(),
+      repertoire({ id_rep: 2, nom_rep: 'Jazz', morceaux: [] }),
+    ])
+    vi.spyOn(repertoiresApi, 'reutiliserMorceau').mockResolvedValue({
+      ...repertoire().morceaux[0],
+      position: 1,
+    })
+    vi.spyOn(repertoiresApi, 'ajouterMorceau')
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.saisir('select', '2')
+    await page.saisir('#titre-morceau', 'inuendo')
+    expect(page.racine.querySelector('.propositions').textContent).toContain('dans Rock')
+    await page.cliquer('Réutiliser')
+    expect(repertoiresApi.reutiliserMorceau).toHaveBeenCalledWith('jeton', 1, 2, 1)
+    expect(repertoiresApi.ajouterMorceau).not.toHaveBeenCalled()
+    expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo')
+    expect(page.racine.querySelector('#titre-morceau').value).toBe('')
+  })
+
+  it('remplit le formulaire depuis la recherche Apple Music', async () => {
+    vi.spyOn(musiqueApi, 'rechercher').mockResolvedValue([
+      {
+        titre: 'Lithium',
+        artiste: 'Nirvana',
+        album: 'Nevermind',
+        duree: 257,
+        pochette: 'https://is1-ssl.mzstatic.com/x.jpg',
+        lien_apple: 'https://music.apple.com/fr/album/lithium/1?i=2',
+      },
+    ])
+    vi.spyOn(repertoiresApi, 'ajouterMorceau').mockResolvedValue({
+      id_song: 9,
+      titre_song: 'Lithium',
+      pieces_jointes: [],
+    })
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.saisir('#titre-morceau', 'lithium')
+    await page.cliquer('Rechercher')
+    expect(musiqueApi.rechercher).toHaveBeenCalledWith('jeton', 'lithium')
+    await page.cliquer(page.racine.querySelector('.resultats button'))
+    expect(page.racine.querySelector('#duree-morceau').value).toBe('4:17')
+    await page.envoyer('.manual-form')
+    expect(repertoiresApi.ajouterMorceau.mock.calls[0][3]).toEqual(
+      expect.objectContaining({
+        titre_song: 'Lithium',
+        compositeur: 'Nirvana',
+        duree: 257,
+        lien_apple: 'https://music.apple.com/fr/album/lithium/1?i=2',
+        url_img: 'https://is1-ssl.mzstatic.com/x.jpg',
+      }),
+    )
   })
 
   it('retire un morceau et crée un répertoire', async () => {

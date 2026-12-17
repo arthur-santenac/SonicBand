@@ -23,6 +23,10 @@ function extractMessage(data, status) {
     if (field === 'code') return 'Le code contient 6 chiffres.'
     if (field === 'nom') return 'Le nom affiché est obligatoire.'
     if (field === 'lien_youtube') return 'Le lien doit commencer par https://.'
+    if (field === 'lien_spotify')
+      return 'Le lien Spotify doit commencer par https://open.spotify.com/.'
+    if (field === 'lien_apple')
+      return 'Le lien Apple Music doit commencer par https://music.apple.com/.'
     if (field === 'fichiers') return 'Choisis au moins un fichier.'
     return 'Données invalides.'
   }

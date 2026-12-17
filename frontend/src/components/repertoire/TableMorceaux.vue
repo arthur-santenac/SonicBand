@@ -20,16 +20,28 @@
           </td>
           <td class="song-artist">{{ morceau.compositeur || 'Artiste inconnu' }}</td>
           <td><DureeMorceau :morceau="morceau" @changer="emit('duree', morceau, $event)" /></td>
-          <td>
+          <td class="song-links">
+            <template v-if="liensEcoute(morceau, preferee).length">
+              <a
+                v-for="lien in liensEcoute(morceau, preferee)"
+                :key="lien.url"
+                :href="lien.url"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ lien.libelle }}
+              </a>
+            </template>
             <a
-              v-if="/^https?:/i.test(morceau.lien_youtube)"
-              :href="morceau.lien_youtube"
+              v-else
+              class="recherche"
+              :href="rechercheEcoute(morceau, preferee).url"
               target="_blank"
               rel="noopener noreferrer"
+              :title="`Chercher ${morceau.titre_song} sur ${rechercheEcoute(morceau, preferee).libelle}`"
             >
-              {{ libelleLien(morceau.lien_youtube) }}
+              Chercher
             </a>
-            <span v-else class="no-link">—</span>
           </td>
           <td class="song-files">
             <ul v-if="fichiers(morceau).length" class="file-list">
@@ -81,7 +93,10 @@
 
 <script setup>
 import DureeMorceau from '@/components/repertoire/DureeMorceau.vue'
+import { computed } from 'vue'
 import { masque } from '@/composables/useSuppressionDifferee'
+import { useAuthStore } from '@/stores/auth'
+import { liensEcoute, rechercheEcoute } from '@/utils/musique'
 import { iconeFichier, tailleLisible } from '@/utils/fichiers'
 
 defineProps({
@@ -89,6 +104,8 @@ defineProps({
   // id du morceau dont on envoie les fichiers, ou false
   envoi: { type: [Number, Boolean], default: false },
 })
+const auth = useAuthStore()
+const preferee = computed(() => auth.user?.plateforme_musique ?? null)
 const emit = defineEmits([
   'duree',
   'joindre',
@@ -106,19 +123,6 @@ function joindre(morceau, event) {
   const fichiers = [...event.target.files]
   event.target.value = ''
   if (fichiers.length) emit('joindre', morceau, fichiers)
-}
-
-function libelleLien(url) {
-  try {
-    const hote = new URL(url).hostname.replace(/^www\./, '')
-    if (hote.includes('youtu')) return 'YouTube'
-    if (hote.includes('spotify')) return 'Spotify'
-    if (hote.includes('deezer')) return 'Deezer'
-    if (hote.includes('soundcloud')) return 'SoundCloud'
-    return hote
-  } catch {
-    return 'Lien'
-  }
 }
 </script>
 
@@ -174,6 +178,20 @@ th {
 td a {
   color: var(--texte);
   text-decoration: underline;
+}
+
+.song-links a {
+  display: block;
+  white-space: nowrap;
+}
+
+.song-links a + a {
+  font-size: 0.8rem;
+  color: var(--texte-doux);
+}
+
+.song-links .recherche {
+  color: var(--texte-doux);
 }
 
 .song-actions {

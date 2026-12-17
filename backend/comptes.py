@@ -39,6 +39,7 @@ from backend.schemas import (
     DoubleAuthIn,
     NomIn,
     OubliIn,
+    PlateformeIn,
     RappelsIn,
     ReinitialisationIn,
     SuppressionCompteIn,
@@ -227,6 +228,15 @@ def supprimer_compte(
     supprimer_equipements_orphelins(db, ids_equipement)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/plateforme", response_model=CompteOut)
+def choisir_plateforme(
+    data: PlateformeIn, user: CurrentUser, db: DbSession
+) -> Utilisateur:
+    user.plateforme_musique = data.plateforme
+    db.commit()
+    return user
 
 
 @router.put("/nom", response_model=CompteOut)

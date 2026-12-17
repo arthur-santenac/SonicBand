@@ -34,6 +34,9 @@ export const repertoiresApi = {
       method: 'DELETE',
       token,
     }),
+  // Ajoute un morceau déjà présent dans un autre répertoire du groupe.
+  reutiliserMorceau: (token, idGrp, idRep, idSong) =>
+    apiFetch(morceauUrl(idGrp, idRep, idSong), { method: 'POST', token }),
   ajouterPiecesJointes: (token, idGrp, idRep, idSong, fichiers) => {
     const body = new FormData()
     for (const fichier of fichiers) body.append('fichiers', fichier)

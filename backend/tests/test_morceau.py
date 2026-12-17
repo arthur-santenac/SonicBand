@@ -11,6 +11,8 @@ def test_morceau_columns():
         "titre_song",
         "compositeur",
         "lien_youtube",
+        "lien_spotify",
+        "lien_apple",
         "url_img",
         "duree_song",
         "date_crea_song",

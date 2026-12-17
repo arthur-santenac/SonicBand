@@ -6,6 +6,7 @@
       <NomParametres />
       <MotDePasseParametres />
       <ApparenceParametres />
+      <PlateformeParametres />
       <RappelsParametres />
       <CalendrierParametres />
       <DoubleAuthParametres v-if="auth.user?.a_mot_de_passe" />
@@ -23,6 +24,7 @@ import DoubleAuthParametres from '@/components/parametres/DoubleAuthParametres.v
 import GoogleParametres from '@/components/parametres/GoogleParametres.vue'
 import MotDePasseParametres from '@/components/parametres/MotDePasseParametres.vue'
 import NomParametres from '@/components/parametres/NomParametres.vue'
+import PlateformeParametres from '@/components/parametres/PlateformeParametres.vue'
 import RappelsParametres from '@/components/parametres/RappelsParametres.vue'
 import SupprimerCompteParametres from '@/components/parametres/SupprimerCompteParametres.vue'
 import { useAuthStore } from '@/stores/auth'

@@ -54,6 +54,11 @@ class Utilisateur(Base):
     )
     # Jeton haché du lien d'abonnement au calendrier (voir calendrier.py).
     calendrier_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Plateforme d'écoute préférée : youtube, spotify ou apple ; None = YouTube.
+    plateforme_musique: Mapped[str | None] = mapped_column(
+        String(10),
+        CheckConstraint("plateforme_musique IN ('youtube', 'spotify', 'apple')"),
+    )
     date_crea_user: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now()
     )
@@ -513,7 +518,9 @@ class Morceau(Base):
     id_song: Mapped[int] = mapped_column(Integer, primary_key=True)
     titre_song: Mapped[str] = mapped_column(String(255), nullable=False)
     compositeur: Mapped[str | None] = mapped_column(String(255))
-    lien_youtube: Mapped[str | None] = mapped_column(String(255))
+    lien_youtube: Mapped[str | None] = mapped_column(String(255))  # ou un autre site
+    lien_spotify: Mapped[str | None] = mapped_column(String(255))
+    lien_apple: Mapped[str | None] = mapped_column(String(255))
     url_img: Mapped[str | None] = mapped_column(String(255))
     duree_song: Mapped[int | None] = mapped_column(Integer)  # en secondes
     date_crea_song: Mapped[datetime | None] = mapped_column(

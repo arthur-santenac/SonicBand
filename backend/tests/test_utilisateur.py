@@ -16,5 +16,6 @@ def test_utilisateur_columns():
         "google_sub",
         "rappels_email",
         "calendrier_hash",
+        "plateforme_musique",
         "date_crea_user",
     }

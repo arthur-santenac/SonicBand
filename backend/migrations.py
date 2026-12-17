@@ -21,6 +21,10 @@ COLONNES_AJOUTEES = {
         ("rappels_email", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("calendrier_hash", "VARCHAR(64) UNIQUE"),
         ("google_sub", "VARCHAR(255) UNIQUE"),
+        (
+            "plateforme_musique",
+            "VARCHAR(10) CHECK (plateforme_musique IN ('youtube', 'spotify', 'apple'))",
+        ),
     ],
     "disponibilite": [
         ("date_fin_repet", "DATE"),
@@ -33,7 +37,11 @@ COLONNES_AJOUTEES = {
         ("apporte_par", "INTEGER REFERENCES utilisateur(id_user) ON DELETE SET NULL"),
         ("charge", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ],
-    "morceau": [("duree_song", "INTEGER")],
+    "morceau": [
+        ("duree_song", "INTEGER"),
+        ("lien_spotify", "VARCHAR(255)"),
+        ("lien_apple", "VARCHAR(255)"),
+    ],
     "participation": [("commentaire", "VARCHAR(300)")],
     "evenement": [
         ("date_fin_event", "DATE"),
@@ -61,6 +69,12 @@ VALEURS_PERMISES = {
         "rappels",
     ),
 }
+
+# Liens d'écoute saisis autrefois dans lien_youtube, rangés dans leur colonne.
+LIENS_RANGES = (
+    ("lien_spotify", r"^https?://([a-z0-9-]+\.)*spotify\.com/"),
+    ("lien_apple", r"^https?://music\.apple\.com/"),
+)
 
 ANCIENNES_INFOS = (
     ("logement_event", "Logement"),
@@ -115,6 +129,15 @@ def mettre_a_jour_schema(engine: Engine) -> None:
                     conn.execute(
                         text(f"ALTER TABLE {table} ADD COLUMN {nom} {definition}")
                     )
+        if "lien_spotify" not in colonnes_existantes.get("morceau", {"lien_spotify"}):
+            for colonne, motif in LIENS_RANGES:
+                conn.execute(
+                    text(
+                        f"UPDATE morceau SET {colonne} = lien_youtube, lien_youtube = NULL "
+                        "WHERE lien_youtube ~* :motif"
+                    ),
+                    {"motif": motif},
+                )
         for table, nom in COLONNES_FACULTATIVES:
             if (table, nom) in obligatoires:
                 conn.execute(

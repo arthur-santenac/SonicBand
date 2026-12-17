@@ -81,7 +81,9 @@
       <FormulaireMorceau
         ref="formulaire"
         :envoi="envoiManuel"
+        :catalogue="autresMorceaux"
         @ajouter="ajouterMorceau"
+        @reutiliser="reutiliserMorceau"
         @probleme="erreur = $event"
       />
     </div>
@@ -117,7 +119,7 @@ import { useSuppressionDifferee, validerSuppression } from '@/composables/useSup
 import { useTempsReel } from '@/composables/useTempsReel'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
-import { nbMorceauxTexte } from '@/utils/evenements'
+import { catalogueMorceaux, nbMorceauxTexte } from '@/utils/evenements'
 import { enregistrerFichier, verifierFichiers } from '@/utils/fichiers'
 
 const props = defineProps({
@@ -149,6 +151,16 @@ const visibles = (rep) => rep.morceaux.filter((m) => !masque(`morceau-${rep.id_r
 const repertoireActif = computed(
   () => repertoires.value.find((repertoire) => repertoire.id_rep === idRepertoire.value) ?? null,
 )
+
+// Morceaux des autres répertoires, que l'on peut réutiliser dans celui-ci.
+const autresMorceaux = computed(() => {
+  const actif = repertoireActif.value
+  if (!actif) return []
+  const deja = new Set(visibles(actif).map((m) => m.id_song))
+  return catalogueMorceaux(repertoires.value.filter((r) => r.id_rep !== actif.id_rep)).filter(
+    (m) => !deja.has(m.id_song),
+  )
+})
 
 const {
   chargement,
@@ -255,6 +267,24 @@ function supprimerPieceJointe(morceau, pj) {
           m.pieces_jointes = m.pieces_jointes.filter((x) => x.id_pj !== pj.id_pj)
       }
     },
+  })
+}
+
+function reutiliserMorceau(existant) {
+  message.value = ''
+  const rep = repertoireActif.value
+  lancerAjout(async () => {
+    await validerSuppression() // il était peut-être en train d'être retiré d'ici
+    const morceau = await repertoiresApi.reutiliserMorceau(
+      auth.token,
+      props.idGrp,
+      rep.id_rep,
+      existant.id_song,
+    )
+    ignorerEnCours()
+    rep.morceaux.push(morceau)
+    formulaire.value?.vider()
+    message.value = `${morceau.titre_song} ajouté au répertoire, comme dans ${existant.repertoires.join(', ')}.`
   })
 }
 

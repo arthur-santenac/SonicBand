@@ -39,6 +39,9 @@ export const authApi = {
   // `preuve` : { mot_de_passe } ou, pour un compte sans mot de passe, { credential } (Google).
   supprimerCompte: (token, preuve) =>
     apiFetch('/api/auth/compte/supprimer', { method: 'POST', token, body: preuve }),
+  // `plateforme` : youtube, spotify, apple, ou null (YouTube).
+  choisirPlateforme: (token, plateforme) =>
+    apiFetch('/api/auth/plateforme', { method: 'PUT', token, body: { plateforme } }),
   changerNom: (token, nom) => apiFetch('/api/auth/nom', { method: 'PUT', token, body: { nom } }),
   demanderCodeRappels: (token) => apiFetch('/api/auth/rappels/code', { method: 'POST', token }),
   // `code` : demandé seulement pour activer.

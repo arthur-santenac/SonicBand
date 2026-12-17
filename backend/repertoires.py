@@ -77,6 +77,8 @@ def _morceau_out(morceau: Morceau, position: int | None) -> MorceauOut:
         titre_song=morceau.titre_song,
         compositeur=morceau.compositeur,
         lien_youtube=morceau.lien_youtube,
+        lien_spotify=morceau.lien_spotify,
+        lien_apple=morceau.lien_apple,
         url_img=morceau.url_img,
         duree=morceau.duree_song,
         position=position,
@@ -194,29 +196,57 @@ def ajouter_morceau(
         titre_song=data.titre_song,
         compositeur=data.compositeur,
         lien_youtube=data.lien_youtube,
+        lien_spotify=data.lien_spotify,
+        lien_apple=data.lien_apple,
         url_img=data.url_img,
         duree_song=data.duree,
     )
     db.add(morceau)
     db.flush()
+    position = _ajouter_a_la_fin(db, repertoire.id_rep, morceau.id_song)
+    db.commit()
+    db.refresh(morceau)
+    return _morceau_out(morceau, position)
+
+
+def _ajouter_a_la_fin(db: Session, id_rep: int, id_song: int) -> int:
     position = (
         db.scalar(
             select(func.coalesce(func.max(RepertoireMorceau.position), 0)).where(
-                RepertoireMorceau.id_rep == repertoire.id_rep
+                RepertoireMorceau.id_rep == id_rep
             )
         )
         + 1
     )
-    db.add(
-        RepertoireMorceau(
-            id_rep=repertoire.id_rep,
-            id_song=morceau.id_song,
-            position=position,
-        )
+    db.add(RepertoireMorceau(id_rep=id_rep, id_song=id_song, position=position))
+    return position
+
+
+@router.post(
+    "/repertoires/{id_rep}/morceaux/{id_song}",
+    response_model=MorceauOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def reutiliser_morceau(
+    id_grp: int, id_rep: int, id_song: int, _membership: Membership, db: DbSession
+) -> MorceauOut:
+    """Ajoute un morceau déjà présent dans un autre répertoire du groupe (sans copie)."""
+    repertoire = _get_repertoire(db, id_grp, id_rep)
+    du_groupe = db.scalar(
+        select(RepertoireMorceau.id_song)
+        .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
+        .where(Repertoire.id_grp == id_grp, RepertoireMorceau.id_song == id_song)
+        .limit(1)
     )
+    if du_groupe is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Morceau introuvable.")
+    if db.get(RepertoireMorceau, (repertoire.id_rep, id_song)) is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Ce morceau est déjà dans ce répertoire."
+        )
+    position = _ajouter_a_la_fin(db, repertoire.id_rep, id_song)
     db.commit()
-    db.refresh(morceau)
-    return _morceau_out(morceau, position)
+    return _morceau_out(db.get(Morceau, id_song), position)
 
 
 @router.patch("/repertoires/{id_rep}/morceaux/{id_song}", response_model=MorceauOut)

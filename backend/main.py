@@ -15,6 +15,7 @@ from backend.fonctions import router as fonctions_router
 from backend.google import router as google_router
 from backend.groupes import router as groupes_router
 from backend.materiel import router as materiel_router
+from backend.musique import router as musique_router
 from backend.notifications import router as notifications_router
 from backend.rappels import tache_de_fond
 from backend.repertoires import router as repertoires_router
@@ -58,6 +59,7 @@ app.include_router(groupes_router)
 app.include_router(fonctions_router)
 app.include_router(equipements_router)
 app.include_router(repertoires_router)
+app.include_router(musique_router)
 app.include_router(disponibilites_router)
 app.include_router(suggestions_router)
 app.include_router(evenements_router)

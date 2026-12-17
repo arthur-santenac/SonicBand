@@ -6,19 +6,87 @@
     </h3>
     <form class="manual-form" @submit.prevent="envoyer">
       <label :for="`titre-morceau${suffixe}`">Titre</label>
-      <input :id="`titre-morceau${suffixe}`" v-model="titre" maxlength="255" required />
+      <div class="titre-ligne">
+        <input :id="`titre-morceau${suffixe}`" v-model="titre" maxlength="255" required />
+        <button
+          type="button"
+          class="btn-chercher"
+          :disabled="enRecherche || titre.trim().length < 2"
+          title="Chercher le morceau sur Apple Music pour remplir le formulaire"
+          @click="chercher"
+        >
+          {{ enRecherche ? 'Recherche…' : 'Rechercher' }}
+        </button>
+      </div>
+
+      <div v-if="semblables.length" class="propositions" role="status">
+        <p class="hint">
+          {{
+            semblables[0].score >= SEUIL_DOUBLON
+              ? 'Ce morceau existe déjà dans le groupe : le réutiliser ?'
+              : 'Déjà dans le groupe :'
+          }}
+        </p>
+        <ul>
+          <li v-for="{ morceau: m } in semblables" :key="m.id_song">
+            <span>
+              <strong>{{ m.titre_song }}</strong>
+              {{ [m.compositeur, `dans ${m.repertoires.join(', ')}`].filter(Boolean).join(' · ') }}
+            </span>
+            <button type="button" :disabled="envoi" @click="emit('reutiliser', m)">
+              Réutiliser
+            </button>
+          </li>
+        </ul>
+        <p class="hint">Il garde ses liens, sa durée et ses pièces jointes.</p>
+      </div>
+
+      <BaseAlerte v-if="erreurRecherche">{{ erreurRecherche }}</BaseAlerte>
+      <ul v-if="resultats" class="resultats" aria-label="Résultats de la recherche">
+        <li v-if="resultats.length === 0" class="hint">Aucun morceau trouvé.</li>
+        <li v-for="(r, i) in resultats" :key="i">
+          <button type="button" @click="choisir(r)">
+            <img v-if="r.pochette" :src="r.pochette" alt="" />
+            <span>
+              <strong>{{ r.titre }}</strong>
+              {{
+                [r.artiste, r.album, r.duree && formatDuree(r.duree)].filter(Boolean).join(' · ')
+              }}
+            </span>
+          </button>
+        </li>
+      </ul>
       <label :for="`artiste-morceau${suffixe}`">Artiste</label>
       <input :id="`artiste-morceau${suffixe}`" v-model="artiste" maxlength="255" />
       <label :for="`duree-morceau${suffixe}`">Durée</label>
       <input :id="`duree-morceau${suffixe}`" v-model="duree" maxlength="5" placeholder="3:45" />
-      <label :for="`youtube-morceau${suffixe}`">Lien d'écoute (YouTube, Spotify…)</label>
-      <input
-        :id="`youtube-morceau${suffixe}`"
-        v-model="lien"
-        type="url"
-        maxlength="255"
-        placeholder="https://youtube.com/…"
-      />
+      <fieldset class="liens">
+        <legend>Liens d'écoute</legend>
+        <label :for="`youtube-morceau${suffixe}`">YouTube ou autre site</label>
+        <input
+          :id="`youtube-morceau${suffixe}`"
+          v-model="liens.lien_youtube"
+          type="url"
+          maxlength="255"
+          placeholder="https://youtube.com/…"
+        />
+        <label :for="`spotify-morceau${suffixe}`">Spotify</label>
+        <input
+          :id="`spotify-morceau${suffixe}`"
+          v-model="liens.lien_spotify"
+          type="url"
+          maxlength="255"
+          placeholder="https://open.spotify.com/track/…"
+        />
+        <label :for="`apple-morceau${suffixe}`">Apple Music</label>
+        <input
+          :id="`apple-morceau${suffixe}`"
+          v-model="liens.lien_apple"
+          type="url"
+          maxlength="255"
+          placeholder="https://music.apple.com/…"
+        />
+      </fieldset>
       <label v-if="!morceau" for="pj-morceau">Pièces jointes</label>
       <div v-if="!morceau" class="file-drop">
         <input id="pj-morceau" type="file" multiple @change="choisirFichiers" />
@@ -55,26 +123,60 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import { useAction } from '@/composables/useAction'
+import { musiqueApi } from '@/services/musique'
+import { useAuthStore } from '@/stores/auth'
 import { ERREUR_DUREE, formatDuree, lireDuree } from '@/utils/duree'
+import { SEUIL_DOUBLON, morceauxSemblables } from '@/utils/ressemblance'
 import { NB_MAX_PJ, TAILLE_MAX_MO, iconeFichier, verifierFichiers } from '@/utils/fichiers'
 
 const props = defineProps({
   // Morceau à modifier ; null pour en ajouter un.
   morceau: { type: Object, default: null },
   erreur: { type: String, default: '' },
+  // Morceaux des autres répertoires du groupe, proposés pendant la saisie du titre.
+  catalogue: { type: Array, default: () => [] },
   envoi: { type: Boolean, default: false },
 })
 // `probleme` : message d'erreur à afficher, ou '' pour l'effacer.
-const emit = defineEmits(['ajouter', 'probleme'])
+const emit = defineEmits(['ajouter', 'reutiliser', 'probleme'])
 
 const suffixe = props.morceau ? '-modif' : ''
 const titre = ref(props.morceau?.titre_song ?? '')
 const artiste = ref(props.morceau?.compositeur ?? '')
 const duree = ref(props.morceau?.duree ? formatDuree(props.morceau.duree) : '')
-const lien = ref(props.morceau?.lien_youtube ?? '')
+const CHAMPS_LIENS = ['lien_youtube', 'lien_spotify', 'lien_apple']
+const liensDe = (m) => Object.fromEntries(CHAMPS_LIENS.map((c) => [c, m?.[c] ?? '']))
+const liens = reactive(liensDe(props.morceau))
+const pochette = ref(props.morceau?.url_img ?? null)
 const fichiers = ref([])
+
+const semblables = computed(() =>
+  props.morceau ? [] : morceauxSemblables(titre.value, props.catalogue),
+)
+
+// --- Recherche dans le catalogue d'Apple ------------------------------------------
+const auth = useAuthStore()
+const resultats = ref(null) // null tant qu'on n'a rien cherché
+const { enCours: enRecherche, erreur: erreurRecherche, lancer } = useAction()
+
+const chercher = () =>
+  lancer(async () => {
+    resultats.value = null
+    const texte = [titre.value, artiste.value].map((t) => t.trim()).join(' ')
+    resultats.value = await musiqueApi.rechercher(auth.token, texte.trim())
+  })
+
+function choisir(r) {
+  titre.value = r.titre
+  artiste.value = r.artiste ?? artiste.value
+  if (r.duree) duree.value = formatDuree(r.duree)
+  if (r.lien_apple) liens.lien_apple = r.lien_apple
+  pochette.value = r.pochette
+  resultats.value = null
+}
 
 function choisirFichiers(event) {
   const nouveaux = [...fichiers.value, ...event.target.files]
@@ -91,8 +193,8 @@ function envoyer() {
   const morceau = {
     titre_song: titre.value.trim(),
     compositeur: artiste.value.trim() || null,
-    lien_youtube: lien.value.trim() || null,
-    url_img: props.morceau?.url_img ?? null,
+    ...Object.fromEntries(CHAMPS_LIENS.map((c) => [c, liens[c].trim() || null])),
+    url_img: pochette.value,
     duree: secondes,
   }
   emit('ajouter', morceau, [...fichiers.value])
@@ -103,7 +205,10 @@ function vider() {
   titre.value = ''
   artiste.value = ''
   duree.value = ''
-  lien.value = ''
+  Object.assign(liens, liensDe(null))
+  pochette.value = null
+  resultats.value = null
+  erreurRecherche.value = ''
   fichiers.value = []
 }
 
@@ -233,6 +338,123 @@ button:disabled {
 
 .file-drop .file-list {
   margin: 0;
+}
+
+.titre-ligne {
+  display: flex;
+  gap: 8px;
+}
+
+.titre-ligne input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-chercher,
+.propositions button {
+  padding: 0 14px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.propositions {
+  padding: 10px 12px;
+  border: 1px solid var(--bleu-bord);
+  border-radius: 12px;
+  background: var(--bleu-pale);
+}
+
+.propositions .hint {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 0.8rem;
+}
+
+.propositions ul,
+.resultats {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.propositions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.propositions button {
+  min-height: 32px;
+  background: var(--surface);
+}
+
+.resultats {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.resultats button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 10px;
+  background: var(--champ);
+  color: var(--texte-doux);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resultats button:hover {
+  border-color: var(--bord-fort);
+}
+
+.resultats img {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.resultats strong {
+  display: block;
+  color: var(--texte);
+}
+
+.liens {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.liens legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--texte);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.liens label {
+  margin-top: 0;
+  color: var(--texte-doux);
+  font-weight: 400;
 }
 
 .add-card h3 {

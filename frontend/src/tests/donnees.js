@@ -37,6 +37,8 @@ export const repertoire = (champs = {}) => ({
       titre_song: 'Innuendo',
       compositeur: 'Queen',
       lien_youtube: 'https://youtu.be/x',
+      lien_spotify: null,
+      lien_apple: null,
       url_img: null,
       duree: 390,
       position: 1,

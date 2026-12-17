@@ -111,4 +111,16 @@ describe('paramètres', () => {
     expect(page.auth.token).toBeNull()
     expect(page.router.currentRoute.value.name).toBe('login')
   })
+
+  it("choisit la plateforme d'écoute préférée", async () => {
+    vi.spyOn(authApi, 'choisirPlateforme').mockResolvedValue({
+      ...PAUL,
+      plateforme_musique: 'spotify',
+    })
+    page = await monterPage('/parametres')
+    expect(page.bouton('YouTube').getAttribute('aria-pressed')).toBe('true')
+    await page.cliquer('Spotify')
+    expect(authApi.choisirPlateforme).toHaveBeenCalledWith('jeton', 'spotify')
+    expect(page.bouton('Spotify').getAttribute('aria-pressed')).toBe('true')
+  })
 })

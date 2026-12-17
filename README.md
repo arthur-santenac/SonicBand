@@ -17,7 +17,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
   - **Infos pratiques** : heure d'arrivée et lieu, plus autant d'infos que voulu, chacune avec un titre et une description (logement, repas, contact sur place…) ;
   - **Setlist** : on ajoute un répertoire entier d'un coup (ou des morceaux un par un), puis on règle l'ordre. La durée totale s'affiche, comparée si besoin à une durée visée. Elle s'exporte en PDF ;
   - **Matériel** : matériel du groupe et des membres à emporter. Chaque membre coche ce qui est chargé et peut dire « Je l'apporte » ; un admin désigne qui apporte quoi.
-- **Répertoires** : un répertoire par style, avec des morceaux, leur durée, des liens d'écoute et des pièces jointes (partitions, tablatures…). Tous les membres peuvent modifier un morceau, renommer ou supprimer un répertoire.
+- **Répertoires** : un répertoire par style, avec des morceaux, leur durée, des liens d'écoute (YouTube ou autre, Spotify, Apple Music ; la plateforme préférée se choisit dans les paramètres) et des pièces jointes (partitions, tablatures…). Tous les membres peuvent modifier un morceau, renommer ou supprimer un répertoire. En tapant un titre, l'application propose les morceaux semblables des autres répertoires du groupe, pour les réutiliser au lieu de les recopier. « Rechercher » remplit le titre, l'artiste, la durée, la pochette et le lien Apple Music depuis le catalogue d'Apple (gratuit, sans compte ; seul le texte cherché lui est envoyé).
 - **Équipement** : le matériel de chaque membre et celui du groupe.
 - **Paramètres** : nom affiché, mot de passe (les autres appareils sont déconnectés), suppression du compte (bloquée tant qu'on est le seul admin d'un groupe qui a d'autres membres), thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur), rappels, calendrier, double authentification et compte Google.
 - **Rappels** : trois jours avant un évènement pour ceux qui n'ont pas répondu, la veille pour ceux qui viennent. Ils arrivent dans la boîte de réception, et par e-mail si on le demande dans les paramètres (un code vérifie l'adresse, dix e-mails par jour au plus). Un admin peut aussi relancer ceux qui n'ont pas répondu.
@@ -133,6 +133,7 @@ backend/            API FastAPI
   disponibilites.py disponibilités et heat map du groupe
   suggestions.py    meilleures dates pour le groupe
   repertoires.py    répertoires, morceaux, pièces jointes
+  musique.py        recherche de morceaux dans le catalogue d'Apple
   fonctions.py      rôles de musicien (chant, batterie…)
   materiel.py       matériel d'un évènement : qui l'apporte, ce qui est chargé
   equipements.py    matériel des membres et du groupe

@@ -83,3 +83,33 @@ def test_base_neuve_inchangee_par_la_mise_a_jour(engine):
     neuve = structure(engine)
     mettre_a_jour_schema(engine)
     assert structure(engine) == neuve
+
+
+def test_les_anciens_liens_spotify_et_apple_sont_ranges(engine):
+    recreer(engine, ANCIEN_SCHEMA.read_text(encoding="utf-8"))
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO morceau (titre_song, lien_youtube) VALUES "
+                "('A', 'https://youtu.be/a'), ('B', 'https://open.spotify.com/track/b'), "
+                "('C', 'https://music.apple.com/fr/album/c'), "
+                "('D', 'https://www.deezer.com/track/d'), "
+                "('E', 'https://exemple.fr/?spotify.com/')"
+            )
+        )
+    mettre_a_jour_schema(engine)
+    mettre_a_jour_schema(engine)
+    with engine.connect() as conn:
+        liens = conn.execute(
+            text(
+                "SELECT titre_song, lien_youtube, lien_spotify, lien_apple FROM morceau "
+                "ORDER BY titre_song"
+            )
+        ).all()
+    assert [tuple(ligne) for ligne in liens] == [
+        ("A", "https://youtu.be/a", None, None),
+        ("B", None, "https://open.spotify.com/track/b", None),
+        ("C", None, None, "https://music.apple.com/fr/album/c"),
+        ("D", "https://www.deezer.com/track/d", None, None),
+        ("E", "https://exemple.fr/?spotify.com/", None, None),
+    ]

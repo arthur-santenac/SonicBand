@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import (
     AfterValidator,
@@ -87,6 +88,16 @@ class CompteOut(UtilisateurOut):
     a_mot_de_passe: bool
     rappels_email: bool
     calendrier_lie: bool
+    plateforme_musique: str | None = None
+
+
+Plateforme = Literal["youtube", "spotify", "apple"]
+
+
+class PlateformeIn(BaseModel):
+    """Plateforme d'écoute préférée ; null pour revenir à YouTube."""
+
+    plateforme: Plateforme | None
 
 
 class LienCalendrierOut(BaseModel):
@@ -247,6 +258,15 @@ class RepertoireIn(BaseModel):
         return value
 
 
+def _hote_valide(url: str, hotes: tuple[str, ...]) -> bool:
+    """Lien https vers l'un de ces sites (« evil.com/open.spotify.com » est refusé)."""
+    try:
+        decoupe = urlsplit(url)
+    except ValueError:
+        return False
+    return decoupe.scheme == "https" and (decoupe.hostname or "") in hotes
+
+
 DureeMorceau = Annotated[int, Field(ge=1, le=99 * 60 + 59, description="En secondes")]
 
 
@@ -254,6 +274,8 @@ class MorceauIn(BaseModel):
     titre_song: str = Field(min_length=1, max_length=255)
     compositeur: str | None = Field(default=None, max_length=255)
     lien_youtube: str | None = Field(default=None, max_length=255)
+    lien_spotify: str | None = Field(default=None, max_length=255)
+    lien_apple: str | None = Field(default=None, max_length=255)
     url_img: str | None = Field(default=None, max_length=255)
     duree: DureeMorceau | None = None
 
@@ -265,7 +287,9 @@ class MorceauIn(BaseModel):
             raise ValueError("Le titre du morceau est obligatoire.")
         return value
 
-    @field_validator("compositeur", "lien_youtube", "url_img")
+    @field_validator(
+        "compositeur", "lien_youtube", "lien_spotify", "lien_apple", "url_img"
+    )
     @classmethod
     def optional_values_trimmed(cls, value: str | None) -> str | None:
         if value is None:
@@ -278,6 +302,20 @@ class MorceauIn(BaseModel):
         """Refuse « javascript: », qui s'exécuterait au clic d'un autre membre."""
         if value and not value.lower().startswith(("https://", "http://")):
             raise ValueError("Le lien doit commencer par https://.")
+        return value
+
+    @field_validator("lien_spotify")
+    @classmethod
+    def lien_spotify_valide(cls, value: str | None) -> str | None:
+        if value and not _hote_valide(value, ("open.spotify.com", "spotify.link")):
+            raise ValueError("Ce n'est pas un lien Spotify.")
+        return value
+
+    @field_validator("lien_apple")
+    @classmethod
+    def lien_apple_valide(cls, value: str | None) -> str | None:
+        if value and not _hote_valide(value, ("music.apple.com",)):
+            raise ValueError("Ce n'est pas un lien Apple Music.")
         return value
 
 
@@ -321,10 +359,23 @@ class MorceauOut(BaseModel):
     titre_song: str
     compositeur: str | None = None
     lien_youtube: str | None = None
+    lien_spotify: str | None = None
+    lien_apple: str | None = None
     url_img: str | None = None
     duree: int | None = None
     position: int | None = None
     pieces_jointes: list[PieceJointeOut] = []
+
+
+class ResultatMusiqueOut(BaseModel):
+    """Morceau trouvé dans le catalogue d'Apple (voir musique.py)."""
+
+    titre: str
+    artiste: str | None = None
+    album: str | None = None
+    duree: int | None = None  # en secondes
+    pochette: str | None = None
+    lien_apple: str | None = None
 
 
 class RepertoireOut(BaseModel):

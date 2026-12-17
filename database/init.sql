@@ -14,6 +14,9 @@ CREATE TABLE Utilisateur (
     rappels_email BOOLEAN NOT NULL DEFAULT FALSE,
     -- Jeton haché du lien d'abonnement au calendrier.
     calendrier_hash VARCHAR(64) UNIQUE,
+    -- Plateforme d'écoute préférée ; NULL = YouTube.
+    plateforme_musique VARCHAR(10)
+        CHECK (plateforme_musique IN ('youtube', 'spotify', 'apple')),
     date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -195,7 +198,10 @@ CREATE TABLE Morceau (
     id_song SERIAL PRIMARY KEY,
     titre_song VARCHAR(255) NOT NULL,
     compositeur VARCHAR(255),
+    -- YouTube ou tout autre lien d'écoute.
     lien_youtube VARCHAR(255),
+    lien_spotify VARCHAR(255),
+    lien_apple VARCHAR(255),
     url_img VARCHAR(255),
     -- Durée en secondes.
     duree_song INT,
