@@ -228,3 +228,7 @@ notes-perso.md
 
 # Sauvegardes de la base du mode démo (données personnelles)
 sauvegardes/
+
+# Rapports des tests de bout en bout (Playwright)
+frontend/playwright-report/
+frontend/test-results/

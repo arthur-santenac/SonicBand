@@ -148,6 +148,8 @@ docker compose exec frontend npm run build
 
 La CI GitHub (`.github/workflows/ci.yml`) lance tout cela à chaque push.
 
+Les tests de bout en bout (`frontend/e2e/`, Playwright) suivent un vrai parcours dans Chromium : inscription de deux musiciens, création d'un groupe, invitation acceptée, date fixée, réponse vue en direct par l'autre. Ils tournent dans la CI, contre le mode démo ; en cas d'échec, le rapport est joint au résultat sur GitHub.
+
 ## Arborescence
 
 ```

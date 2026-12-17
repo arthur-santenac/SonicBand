@@ -33,7 +33,7 @@ docker compose exec frontend npm run build
 
 Les hooks de Claude Code formatent le code depuis l'hôte : ils utilisent Ruff (`pipx install ruff`) et `frontend/node_modules` (`npm ci` dans `frontend/`). Sans eux, ils ne vérifient rien. Pour Ruff à la main : `ruff format backend && ruff check backend --fix`.
 
-La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), la vérification Prettier, oxlint, eslint, vitest et le build à chaque push. Elle ne lance pas Ruff.
+La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), la vérification Prettier, oxlint, eslint, vitest et le build à chaque push. Elle ne lance pas Ruff. Son job `e2e` lance aussi les tests de bout en bout (`frontend/e2e/`, Playwright) contre le mode démo : ils ne tournent **que dans la CI**, jamais sur la machine (ne pas lancer `npx playwright`). Leur résultat se lit sur GitHub. Cela ne change rien à l'interdiction de Playwright MCP ci-dessous.
 
 ## Vérification du travail
 

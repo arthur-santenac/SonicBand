@@ -72,3 +72,47 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Tests de bout en bout : le mode démo tourne avec Docker, Playwright pilote Chromium.
+  # Ils ne tournent qu'ici, jamais sur la machine de développement.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lancer le mode démo
+        run: |
+          # Secrets jetables, créés pour ce test seulement.
+          {
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
+          } > .env
+          docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 300
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer Playwright
+        working-directory: ./frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Tests de bout en bout (Playwright)
+        working-directory: ./frontend
+        run: npx playwright test
+
+      - name: Journaux des conteneurs
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --no-color
+
+      - name: Garder le rapport
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: frontend/playwright-report/
+          retention-days: 7
