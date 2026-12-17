@@ -1,6 +1,9 @@
 # Mode développement : docker compose up
 # Tests du backend :   docker compose run --rm tests
 # Le mode démo est dans docker-compose.prod.yml.
+#
+# Les ports ne sont ouverts que sur cette machine (127.0.0.1) : le serveur de développement et la
+# base, au mot de passe connu, ne doivent pas être accessibles depuis le réseau.
 
 services:
   db:
@@ -14,7 +17,7 @@ services:
       POSTGRES_USER: sonicband
       POSTGRES_PASSWORD: sonicband
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # Crée le schéma au premier lancement, quand le volume est vide.
@@ -43,7 +46,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-absolument-en-production}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-8080},http://127.0.0.1:${FRONTEND_PORT:-8080}}
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     volumes:
       # Lecture seule : uvicorn recharge le code modifié, sans rien écrire sur l'hôte.
       - ./backend:/app/backend:ro
@@ -62,7 +65,7 @@ services:
       # Le proxy de Vite envoie /api (et le WebSocket du temps réel) vers le conteneur backend.
       API_PROXY_TARGET: http://backend:8000
     ports:
-      - "${FRONTEND_PORT:-8080}:8080"
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
     volumes:
       - ./frontend:/app
       # Masque le node_modules de l'hôte par celui du conteneur.

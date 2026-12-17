@@ -30,6 +30,8 @@ docker compose up -d --build
 - Application : http://localhost:8080
 - API et sa documentation : http://localhost:8000/docs
 
+Ces adresses ne marchent que sur ta machine. Pour ouvrir l'application depuis un téléphone ou un autre ordinateur, utilise le mode démo.
+
 Le code est monté dans les conteneurs : une modification de `backend/` ou de `frontend/` est prise en compte sans rien relancer. Relance la commande ci-dessus seulement si les dépendances Python changent (`backend/requirements*.txt`) ; pour les dépendances npm, `docker compose restart frontend` suffit.
 
 | But | Commande |

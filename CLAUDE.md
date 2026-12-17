@@ -19,7 +19,7 @@ docker compose exec backend python -m backend.seed_demo   # données de démo
 docker compose -f docker-compose.prod.yml up -d --build   # mode démo : front compilé servi par nginx (voir .env.example)
 ```
 
-Le code est monté en volume en mode dev : ne reconstruire que si les dépendances Python changent. Pour npm, `docker compose restart frontend` suffit. `docker compose down` garde les données ; ne jamais ajouter `-v` sans accord. Documentation de l'API : http://localhost:8000/docs.
+Les ports du mode dev ne sont ouverts que sur `127.0.0.1` : ne pas les exposer au réseau (serveur Vite, base au mot de passe connu). Le code est monté en volume en mode dev : ne reconstruire que si les dépendances Python changent. Pour npm, `docker compose restart frontend` suffit. `docker compose down` garde les données ; ne jamais ajouter `-v` sans accord. Documentation de l'API : http://localhost:8000/docs.
 
 Frontend, quand le mode dev tourne :
 
