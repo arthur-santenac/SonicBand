@@ -1,7 +1,8 @@
 from datetime import date, datetime, time
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     EmailStr,
@@ -11,10 +12,20 @@ from pydantic import (
 )
 
 
+def _longueur_bcrypt(v: str) -> str:
+    if len(v.encode("utf-8")) > 72:
+        raise ValueError("Le mot de passe ne doit pas dépasser 72 octets.")
+    return v
+
+
+MotDePasse = Annotated[str, Field(min_length=8), AfterValidator(_longueur_bcrypt)]
+Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+
+
 class RegisterIn(BaseModel):
     nom: str = Field(min_length=1, max_length=255)
     email: EmailStr
-    mot_de_passe: str = Field(min_length=8)
+    mot_de_passe: MotDePasse
 
     @field_validator("nom")
     @classmethod
@@ -24,17 +35,20 @@ class RegisterIn(BaseModel):
             raise ValueError("Le nom ne peut pas être vide.")
         return v
 
-    @field_validator("mot_de_passe")
-    @classmethod
-    def longueur_bcrypt(cls, v: str) -> str:
-        if len(v.encode("utf-8")) > 72:
-            raise ValueError("Le mot de passe ne doit pas dépasser 72 octets.")
-        return v
-
 
 class LoginIn(BaseModel):
     email: EmailStr
     mot_de_passe: str = Field(min_length=1)
+
+
+class OubliIn(BaseModel):
+    email: EmailStr
+
+
+class ReinitialisationIn(BaseModel):
+    email: EmailStr
+    code: Code
+    mot_de_passe: MotDePasse
 
 
 class UtilisateurOut(BaseModel):

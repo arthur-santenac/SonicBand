@@ -16,6 +16,7 @@ function extractMessage(data, status) {
     const field = detail[0]?.loc?.at(-1)
     if (field === 'email') return 'Adresse e-mail invalide.'
     if (field === 'mot_de_passe') return 'Le mot de passe doit contenir au moins 8 caractères.'
+    if (field === 'code') return 'Le code contient 6 chiffres.'
     if (field === 'nom') return 'Le nom affiché est obligatoire.'
     if (field === 'fichiers') return 'Choisis au moins un fichier.'
     return 'Données invalides.'

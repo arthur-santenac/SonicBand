@@ -11,5 +11,6 @@ def test_utilisateur_columns():
         "nom_user",
         "email_user",
         "mdp_hash",
+        "version_session",
         "date_crea_user",
     }

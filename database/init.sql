@@ -3,6 +3,8 @@ CREATE TABLE Utilisateur (
     nom_user VARCHAR(255) NOT NULL,
     email_user VARCHAR(255) UNIQUE NOT NULL,
     mdp_hash VARCHAR(255) NOT NULL,
+    -- Incluse dans les jetons : l'augmenter ferme toutes les sessions ouvertes.
+    version_session INT NOT NULL DEFAULT 0,
     date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -12,6 +14,20 @@ CREATE TABLE Tentative_Connexion (
     email VARCHAR(255) PRIMARY KEY,
     nb_essais INT NOT NULL,
     dernier_essai TIMESTAMP NOT NULL
+);
+
+-- Codes envoyés par e-mail, stockés hachés : un par utilisateur et par usage.
+CREATE TABLE Code_Verification (
+    id_user INT NOT NULL,
+    usage VARCHAR(20) NOT NULL
+        CHECK (usage IN ('reinitialisation', 'connexion', 'activation')),
+    code_hash VARCHAR(64) NOT NULL,
+    expire_le TIMESTAMP NOT NULL,
+    nb_essais INT NOT NULL,
+    nb_envois INT NOT NULL,
+    premier_envoi TIMESTAMP NOT NULL,
+    PRIMARY KEY (id_user, usage),
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE
 );
 
 CREATE TABLE Disponibilite (

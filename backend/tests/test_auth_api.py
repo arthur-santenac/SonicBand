@@ -1,11 +1,14 @@
 """Connexion et compte, avec la vraie authentification."""
 
+import re
 from datetime import timedelta
 
 import pytest
-from backend.models import TentativeConnexion
+from backend import courriel
+from backend.codes import NB_MAX_ESSAIS_CODE
+from backend.models import CodeVerification, TentativeConnexion, Utilisateur
 from backend.tentatives import DUREE_BLOCAGE, NB_MAX_ESSAIS
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
 MOT_DE_PASSE = "motdepasse-de-test"
@@ -67,3 +70,89 @@ def test_une_connexion_reussie_remet_le_compteur_a_zero(client_reel, paul):
         for _ in range(NB_MAX_ESSAIS - 1):
             assert connexion(client_reel, "mauvais").status_code == 401
         assert connexion(client_reel, MOT_DE_PASSE).status_code == 200
+
+
+def code_recu(boite) -> str:
+    """Code à 6 chiffres du dernier e-mail envoyé."""
+    return re.search(r"\b\d{6}\b", boite[-1].get_content()).group()
+
+
+def reinitialiser(client, code, nouveau="nouveau-mot-de-passe"):
+    return client.post(
+        "/api/auth/mot-de-passe/reinitialiser",
+        json={"email": ADRESSE, "code": code, "mot_de_passe": nouveau},
+    )
+
+
+ADRESSE = "paul@sonicband.fr"
+
+
+@pytest.fixture
+def paul_joignable(client_reel, paul, engine):
+    """Paul avec une adresse à laquelle on peut écrire."""
+    with Session(engine) as db:
+        db.execute(update(Utilisateur).values(email_user=ADRESSE))
+        db.commit()
+    return paul
+
+
+def test_mot_de_passe_oublie(client_reel, paul_joignable, boite):
+    ancien = {"Authorization": f"Bearer {paul_joignable['access_token']}"}
+    for _ in range(NB_MAX_ESSAIS):
+        connexion(client_reel, "mauvais", ADRESSE)
+    r = client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
+    assert r.status_code == 204
+    assert boite[-1]["To"] == ADRESSE
+    code = code_recu(boite)
+
+    assert reinitialiser(client_reel, code).status_code == 204
+    # Le compte est débloqué, l'ancien mot de passe et les anciennes sessions sont refusés.
+    assert connexion(client_reel, MOT_DE_PASSE, ADRESSE).status_code == 401
+    assert connexion(client_reel, "nouveau-mot-de-passe", ADRESSE).status_code == 200
+    assert client_reel.get("/api/auth/me", headers=ancien).status_code == 401
+    # Un code ne sert qu'une fois.
+    assert reinitialiser(client_reel, code, "encore-un-autre").status_code == 400
+
+
+def test_oubli_ne_revele_pas_les_comptes(client_reel, paul_joignable, boite):
+    reponses = [
+        client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": e})
+        for e in (ADRESSE, "inconnu@sonicband.fr")
+    ]
+    assert [r.status_code for r in reponses] == [204, 204]
+    assert reponses[0].content == reponses[1].content
+    assert len(boite) == 1
+
+
+def test_code_refuse_apres_cinq_essais_ou_dix_minutes(
+    client_reel, paul_joignable, boite, engine
+):
+    client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
+    code = code_recu(boite)
+    faux = "000000" if code != "000000" else "111111"
+    for _ in range(NB_MAX_ESSAIS_CODE):
+        assert reinitialiser(client_reel, faux).status_code == 400
+    assert reinitialiser(client_reel, code).status_code == 400
+
+    with Session(engine) as db:
+        db.execute(update(CodeVerification).values(nb_essais=0, expire_le=func.now()))
+        db.commit()
+    assert reinitialiser(client_reel, code).status_code == 400
+
+
+def test_un_seul_envoi_par_minute(client_reel, paul_joignable, boite):
+    for _ in range(3):
+        client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
+    assert len(boite) == 1
+
+
+def test_sans_serveur_smtp(client_reel, paul):
+    r = client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
+    assert r.status_code == 503
+    assert courriel.envoyer(ADRESSE, "x", "x") is False
+
+
+def test_jamais_d_envoi_aux_comptes_de_demo(boite):
+    for adresse in ("brian.may@example.com", "a@b.test", "a@EXAMPLE.org"):
+        assert courriel.envoyer(adresse, "x", "x") is False
+    assert boite == []

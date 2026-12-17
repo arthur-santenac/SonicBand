@@ -5,6 +5,7 @@ finir par « _test » : les tables sont effacées avant chaque test.
 """
 
 import os
+import smtplib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ import backend.database
 import backend.main
 import pytest
 from backend.auth import get_current_user
+from backend.config import get_settings
 from backend.database import get_db
 from backend.models import Utilisateur, UtilisateurGroupe
 from fastapi.testclient import TestClient
@@ -70,6 +72,44 @@ def api(engine):
     with TestClient(app) as client:
         yield SimpleNamespace(client=client, courant=courant)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def reglages_par_defaut(monkeypatch):
+    """Les tests n'utilisent jamais les réglages d'e-mail de la machine."""
+    for nom, champ in get_settings().model_fields.items():
+        if nom.startswith("smtp_"):
+            monkeypatch.setattr(get_settings(), nom, champ.default)
+
+
+@pytest.fixture
+def boite(monkeypatch):
+    """E-mails « envoyés » : un faux serveur SMTP les garde dans une liste."""
+    messages = []
+
+    class FauxSMTP:
+        def __init__(self, *_args, **_options):
+            self.chiffre = False
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return None
+
+        def starttls(self, **_options):
+            self.chiffre = True
+
+        def login(self, *_identifiants):
+            assert self.chiffre
+
+        def send_message(self, message):
+            messages.append(message)
+
+    monkeypatch.setattr(smtplib, "SMTP", FauxSMTP)
+    monkeypatch.setattr(get_settings(), "smtp_host", "smtp.test")
+    monkeypatch.setattr(get_settings(), "smtp_user", "sonicband@exemple.fr")
+    return messages
 
 
 @pytest.fixture

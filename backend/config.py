@@ -16,6 +16,21 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:8080,http://127.0.0.1:8080"
 
+    # Envoi d'e-mails. Sans SMTP_HOST, les fonctions par e-mail sont désactivées.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+
+    @property
+    def expediteur(self) -> str:
+        return self.smtp_from or self.smtp_user
+
+    @property
+    def courriel_configure(self) -> bool:
+        return bool(self.smtp_host and self.expediteur)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

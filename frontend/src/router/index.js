@@ -75,6 +75,12 @@ const router = createRouter({
       meta: { guestOnly: true },
     },
     {
+      path: '/mot-de-passe-oublie',
+      name: 'forgotten-password',
+      component: () => import('../views/MotDePasseOublieView.vue'),
+      meta: { guestOnly: true },
+    },
+    {
       path: '/:chemin(.*)*',
       name: 'introuvable',
       component: () => import('../views/IntrouvableView.vue'),

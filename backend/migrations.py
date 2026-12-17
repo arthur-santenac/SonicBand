@@ -9,9 +9,11 @@ TABLES_AJOUTEES = (
     "evenement_info",
     "groupe_photo",
     "tentative_connexion",
+    "code_verification",
 )
 
 COLONNES_AJOUTEES = {
+    "utilisateur": [("version_session", "INTEGER NOT NULL DEFAULT 0")],
     "disponibilite": [
         ("date_fin_repet", "DATE"),
         (

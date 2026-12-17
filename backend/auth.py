@@ -23,10 +23,20 @@ bearer = HTTPBearer(auto_error=False)
 DbSession = Annotated[Session, Depends(get_db)]
 
 
-def _find_by_email(db: Session, email: str) -> Utilisateur | None:
+def find_by_email(db: Session, email: str) -> Utilisateur | None:
     return db.scalar(
         select(Utilisateur).where(func.lower(Utilisateur.email_user) == email.lower())
     )
+
+
+def utilisateur_du_jeton(db: Session, jeton: str) -> Utilisateur | None:
+    """Utilisateur d'un jeton valide, dont la session n'a pas été fermée depuis."""
+    contenu = decode_access_token(jeton)
+    if contenu is None:
+        return None
+    id_user, version = contenu
+    user = db.get(Utilisateur, id_user)
+    return user if user is not None and user.version_session == version else None
 
 
 def get_current_user(
@@ -40,10 +50,7 @@ def get_current_user(
     )
     if credentials is None:
         raise unauthorized
-    user_id = decode_access_token(credentials.credentials)
-    if user_id is None:
-        raise unauthorized
-    user = db.get(Utilisateur, user_id)
+    user = utilisateur_du_jeton(db, credentials.credentials)
     if user is None:
         raise unauthorized
     return user
@@ -55,7 +62,7 @@ CurrentUser = Annotated[Utilisateur, Depends(get_current_user)]
 @router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
 def register(data: RegisterIn, db: DbSession) -> AuthOut:
     email = data.email.lower()
-    if _find_by_email(db, email) is not None:
+    if find_by_email(db, email) is not None:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
         )
@@ -81,7 +88,7 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
         ) from err
     db.refresh(user)
     return AuthOut(
-        access_token=create_access_token(user.id_user),
+        access_token=create_access_token(user.id_user, user.version_session),
         utilisateur=UtilisateurOut.model_validate(user),
     )
 
@@ -89,14 +96,14 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
 @router.post("/login", response_model=AuthOut)
 def login(data: LoginIn, db: DbSession) -> AuthOut:
     compter_essai(db, data.email)
-    user = _find_by_email(db, data.email)
+    user = find_by_email(db, data.email)
     if user is None or not verify_password(data.mot_de_passe, user.mdp_hash):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect."
         )
     oublier_essais(db, data.email)
     return AuthOut(
-        access_token=create_access_token(user.id_user),
+        access_token=create_access_token(user.id_user, user.version_session),
         utilisateur=UtilisateurOut.model_validate(user),
     )
 

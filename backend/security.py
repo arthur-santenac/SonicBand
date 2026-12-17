@@ -17,24 +17,25 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, version: int = 0) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
+        "v": version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> int | None:
-    """Renvoie l'id utilisateur contenu dans le jeton, ou None s'il est invalide/expiré."""
+def decode_access_token(token: str) -> tuple[int, int] | None:
+    """Id utilisateur et version de session du jeton, ou None s'il est invalide/expiré."""
     settings = get_settings()
     try:
         payload = jwt.decode(
             token, settings.jwt_secret, algorithms=[settings.jwt_algorithm]
         )
-        return int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
+        return int(payload["sub"]), int(payload.get("v", 0))
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
         return None

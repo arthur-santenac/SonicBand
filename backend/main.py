@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.auth import router as auth_router
+from backend.comptes import router as comptes_router
 from backend.config import get_settings
 from backend.disponibilites import router as disponibilites_router
 from backend.equipements import router as equipements_router
@@ -36,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(comptes_router)
 app.include_router(groupes_router)
 app.include_router(equipements_router)
 app.include_router(repertoires_router)

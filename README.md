@@ -7,7 +7,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 
 ## Fonctionnalités
 
-- **Comptes** : inscription, connexion (jeton JWT). Après 5 échecs de connexion, l'e-mail est bloqué pendant 1 heure.
+- **Comptes** : inscription, connexion (jeton JWT). Après 5 échecs de connexion, l'e-mail est bloqué pendant 1 heure. Mot de passe oublié : un code à 6 chiffres est envoyé par e-mail (voir « Envoyer de vrais e-mails »).
 - **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Un admin peut supprimer le groupe. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin. Un admin peut ajouter une photo au groupe : elle remplace l'initiale partout où le groupe apparaît.
 - **Disponibilités** : chaque musicien saisit ses plages libres (ponctuelles ou chaque semaine). La heat map du groupe montre quand tout le monde est libre. Quand un musicien répond « Je viens » à un évènement, ce créneau devient « occupé » dans ses disponibilités et il n'est plus compté libre pour ses groupes.
 - **Évènements** : les admins fixent une date. Il y a trois types d'évènements : répétition, concert, ou « autre » avec un nom libre (enregistrement, séance photo…). Dans l'Aperçu, chacun répond « Je viens » ou « Je ne peux pas ».
@@ -56,6 +56,25 @@ docker compose -f docker-compose.prod.yml exec backend python -m backend.seed_de
 
 L'application est sur http://localhost:8080. Si le mode développement tourne en même temps, choisis un autre port avec `DEMO_PORT` dans `.env`. Tous les réglages sont décrits dans `.env.example`.
 
+### Envoyer de vrais e-mails
+
+Facultatif, dans les deux modes. Sans ces réglages, l'application marche, mais les fonctions par e-mail affichent « L'envoi d'e-mails n'est pas configuré ». Avec un compte Gmail :
+
+1. Sur https://myaccount.google.com/security, active la **validation en deux étapes** (obligatoire pour la suite).
+2. Sur https://myaccount.google.com/apppasswords, crée un mot de passe d'application nommé « SonicBand ». Google affiche 16 lettres.
+3. Dans `.env` (copié depuis `.env.example`), renseigne :
+
+   ```
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USER=ton.adresse@gmail.com
+   SMTP_PASSWORD=les 16 lettres, sans espaces
+   ```
+
+4. Relance la commande de démarrage (`docker compose up -d`, ou celle du mode démo).
+
+Les comptes de démonstration ont des adresses en `example.com` : l'application ne leur écrit jamais.
+
 ## Base de données
 
 - À la première création de la base, `database/init.sql` crée les tables. Les suppressions en cascade (`ON DELETE CASCADE`) sont faites par PostgreSQL.
@@ -84,6 +103,10 @@ La CI GitHub (`.github/workflows/ci.yml`) lance tout cela à chaque push.
 backend/            API FastAPI
   main.py           point d'entrée (routes, démarrage)
   auth.py           inscription, connexion, utilisateur courant
+  comptes.py        mot de passe oublié
+  tentatives.py     blocage après 5 échecs de connexion
+  codes.py          codes à 6 chiffres envoyés par e-mail
+  courriel.py       envoi d'e-mails (SMTP)
   groupes.py        groupes, photo, membres, rôles, invitations, quitter / supprimer
   evenements.py     évènements, réponses, infos pratiques, setlist, matériel
   disponibilites.py disponibilités et heat map du groupe

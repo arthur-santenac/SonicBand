@@ -4,8 +4,10 @@ import re
 from contextlib import suppress
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+from sqlalchemy.orm import Session
 
-from backend.security import decode_access_token
+import backend.database
+from backend.auth import utilisateur_du_jeton
 
 router = APIRouter(prefix="/api", tags=["temps réel"])
 
@@ -55,6 +57,11 @@ def evenement_pour(chemin: str) -> dict:
     return {"type": "maj", "id_grp": int(trouve.group(1)) if trouve else None}
 
 
+def _jeton_valide(jeton: str) -> bool:
+    with Session(backend.database.engine) as db:
+        return utilisateur_du_jeton(db, jeton) is not None
+
+
 @router.websocket("/temps-reel")
 async def temps_reel(ws: WebSocket) -> None:
     await ws.accept()
@@ -63,11 +70,11 @@ async def temps_reel(ws: WebSocket) -> None:
             ws.receive_text(), timeout=DELAI_AUTHENTIFICATION
         )
         donnees = json.loads(texte)
-        id_user = decode_access_token(str(donnees.get("token", "")))
+        valide = await asyncio.to_thread(_jeton_valide, str(donnees.get("token", "")))
         client = str(donnees.get("client", ""))[:100]
     except (TimeoutError, ValueError, AttributeError, WebSocketDisconnect):
-        id_user = None
-    if id_user is None:
+        valide = False
+    if not valide:
         with suppress(RuntimeError, WebSocketDisconnect):
             await ws.close(code=status.WS_1008_POLICY_VIOLATION)
         return

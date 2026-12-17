@@ -34,6 +34,10 @@ class Utilisateur(Base):
     nom_user: Mapped[str] = mapped_column(String(255), nullable=False)
     email_user: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     mdp_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Incluse dans les jetons : l'augmenter ferme toutes les sessions ouvertes.
+    version_session: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     date_crea_user: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now()
     )
@@ -65,6 +69,25 @@ class TentativeConnexion(Base):
     email: Mapped[str] = mapped_column(String(255), primary_key=True)
     nb_essais: Mapped[int] = mapped_column(Integer, nullable=False)
     dernier_essai: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
+class CodeVerification(Base):
+    """Code envoyé par e-mail, stocké haché (voir codes.py)."""
+
+    __tablename__ = "code_verification"
+    __table_args__ = (
+        CheckConstraint("usage IN ('reinitialisation', 'connexion', 'activation')"),
+    )
+
+    id_user: Mapped[int] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="CASCADE"), primary_key=True
+    )
+    usage: Mapped[str] = mapped_column(String(20), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expire_le: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    nb_essais: Mapped[int] = mapped_column(Integer, nullable=False)
+    nb_envois: Mapped[int] = mapped_column(Integer, nullable=False)
+    premier_envoi: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 class Disponibilite(Base):

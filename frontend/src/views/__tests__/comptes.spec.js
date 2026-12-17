@@ -57,3 +57,33 @@ describe("page d'inscription", () => {
     expect(page.router.currentRoute.value.name).toBe('home')
   })
 })
+
+describe('mot de passe oublié', () => {
+  it('envoie un code puis change le mot de passe', async () => {
+    vi.spyOn(authApi, 'oublierMotDePasse').mockResolvedValue(null)
+    vi.spyOn(authApi, 'reinitialiser')
+      .mockRejectedValueOnce(new ApiError('Code incorrect ou expiré.', 400))
+      .mockResolvedValue(null)
+    page = await monterPage('/', { connecte: false })
+    await page.cliquer('Mot de passe oublié')
+    await vi.waitFor(() => expect(page.texte()).toContain('Recevoir un code'))
+
+    await page.saisir('#email', 'paul@example.test')
+    await page.envoyer()
+    expect(authApi.oublierMotDePasse).toHaveBeenCalledWith('paul@example.test')
+
+    await page.saisir('#code', '123456')
+    await page.saisir('#password', 'nouveau-mdp')
+    await page.envoyer()
+    expect(page.racine.querySelector('[role="alert"]').textContent).toContain('Code incorrect')
+
+    await page.envoyer()
+    expect(authApi.reinitialiser).toHaveBeenLastCalledWith(
+      'paul@example.test',
+      '123456',
+      'nouveau-mdp',
+    )
+    expect(page.router.currentRoute.value.name).toBe('login')
+    expect(page.texte()).toContain('Ton mot de passe est changé')
+  })
+})

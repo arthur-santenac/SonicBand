@@ -1,4 +1,5 @@
-// Appels à l'API des comptes : inscription, connexion et profil (voir backend/auth.py).
+// Appels à l'API des comptes : inscription, connexion, mot de passe oublié et profil
+// (voir backend/auth.py et backend/comptes.py).
 import { apiFetch } from '@/services/api'
 
 export const authApi = {
@@ -9,5 +10,12 @@ export const authApi = {
     }),
   connecter: (email, motDePasse) =>
     apiFetch('/api/auth/login', { method: 'POST', body: { email, mot_de_passe: motDePasse } }),
+  oublierMotDePasse: (email) =>
+    apiFetch('/api/auth/mot-de-passe/oubli', { method: 'POST', body: { email } }),
+  reinitialiser: (email, code, motDePasse) =>
+    apiFetch('/api/auth/mot-de-passe/reinitialiser', {
+      method: 'POST',
+      body: { email, code, mot_de_passe: motDePasse },
+    }),
   moi: (token) => apiFetch('/api/auth/me', { token }),
 }
