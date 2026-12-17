@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useTheme } from '@/composables/useTheme'
-import { monterPage } from '@/tests/monter'
+import { authApi } from '@/services/auth'
+import { PAUL, monterPage } from '@/tests/monter'
 
 let page
 
@@ -23,5 +24,17 @@ describe('paramètres', () => {
 
     await page.cliquer('Clair')
     expect(document.documentElement.dataset.theme).toBe('clair')
+  })
+
+  it('active la double authentification après vérification du code', async () => {
+    vi.spyOn(authApi, 'demanderCodeDoubleAuth').mockResolvedValue(null)
+    vi.spyOn(authApi, 'reglerDoubleAuth').mockResolvedValue({ ...PAUL, double_auth: true })
+    page = await monterPage('/parametres')
+    await page.cliquer('Activer')
+    await page.saisir('#code-double-auth', '123456')
+    await page.envoyer()
+    expect(authApi.reglerDoubleAuth).toHaveBeenCalledWith('jeton', true, '123456')
+    expect(page.texte()).toContain('Activée :')
+    expect(page.racine.querySelector('#code-double-auth')).toBe(null)
   })
 })

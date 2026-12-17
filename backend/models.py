@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -37,6 +38,10 @@ class Utilisateur(Base):
     # Incluse dans les jetons : l'augmenter ferme toutes les sessions ouvertes.
     version_session: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
+    )
+    # Demander un code envoyé par e-mail en plus du mot de passe.
+    double_auth: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
     date_crea_user: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now()

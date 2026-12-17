@@ -4,6 +4,7 @@
       <h1>Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
       <ApparenceParametres />
+      <DoubleAuthParametres />
     </main>
   </AppLayout>
 </template>
@@ -11,6 +12,7 @@
 <script setup>
 import AppLayout from '@/components/AppLayout.vue'
 import ApparenceParametres from '@/components/parametres/ApparenceParametres.vue'
+import DoubleAuthParametres from '@/components/parametres/DoubleAuthParametres.vue'
 import { useAuthStore } from '@/stores/auth'
 import '@/assets/parametres.css'
 

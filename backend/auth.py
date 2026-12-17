@@ -1,18 +1,37 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend import courriel
+from backend.codes import (
+    CODE_REFUSE,
+    CONNEXION,
+    TROP_D_ENVOIS,
+    envoyer_code,
+    verifier_code,
+)
 from backend.database import get_db
 from backend.models import Invitation, Utilisateur
-from backend.schemas import AuthOut, LoginIn, RegisterIn, UtilisateurOut
+from backend.schemas import (
+    AuthOut,
+    CodeRequisOut,
+    CompteOut,
+    ConnexionCodeIn,
+    JetonCodeIn,
+    LoginIn,
+    RegisterIn,
+)
 from backend.security import (
     create_access_token,
+    creer_jeton_code,
     decode_access_token,
+    depenser_temps,
     hash_password,
+    lire_jeton_code,
     verify_password,
 )
 from backend.tentatives import compter_essai, oublier_essais
@@ -31,7 +50,10 @@ def find_by_email(db: Session, email: str) -> Utilisateur | None:
 
 def utilisateur_du_jeton(db: Session, jeton: str) -> Utilisateur | None:
     """Utilisateur d'un jeton valide, dont la session n'a pas été fermée depuis."""
-    contenu = decode_access_token(jeton)
+    return _utilisateur(db, decode_access_token(jeton))
+
+
+def _utilisateur(db: Session, contenu: tuple[int, int] | None) -> Utilisateur | None:
     if contenu is None:
         return None
     id_user, version = contenu
@@ -57,6 +79,13 @@ def get_current_user(
 
 
 CurrentUser = Annotated[Utilisateur, Depends(get_current_user)]
+
+
+def ouvrir_session(user: Utilisateur) -> AuthOut:
+    return AuthOut(
+        access_token=create_access_token(user.id_user, user.version_session),
+        utilisateur=CompteOut.model_validate(user),
+    )
 
 
 @router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
@@ -87,27 +116,56 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
             status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
         ) from err
     db.refresh(user)
-    return AuthOut(
-        access_token=create_access_token(user.id_user, user.version_session),
-        utilisateur=UtilisateurOut.model_validate(user),
-    )
+    return ouvrir_session(user)
 
 
-@router.post("/login", response_model=AuthOut)
-def login(data: LoginIn, db: DbSession) -> AuthOut:
+@router.post("/login", response_model=AuthOut | CodeRequisOut)
+def login(data: LoginIn, db: DbSession, taches: BackgroundTasks):
     compter_essai(db, data.email)
     user = find_by_email(db, data.email)
+    if user is None:
+        depenser_temps(data.mot_de_passe)
     if user is None or not verify_password(data.mot_de_passe, user.mdp_hash):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect."
         )
     oublier_essais(db, data.email)
-    return AuthOut(
-        access_token=create_access_token(user.id_user, user.version_session),
-        utilisateur=UtilisateurOut.model_validate(user),
-    )
+    if user.double_auth:
+        courriel.exiger_courriel()
+        # Déjà un code envoyé il y a moins d'une minute : il reste valable.
+        envoyer_code(db, taches, user, CONNEXION)
+        return CodeRequisOut(
+            jeton_code=creer_jeton_code(user.id_user, user.version_session)
+        )
+    return ouvrir_session(user)
 
 
-@router.get("/me", response_model=UtilisateurOut)
+def _en_attente_de_code(db: Session, jeton: str) -> Utilisateur:
+    user = _utilisateur(db, lire_jeton_code(jeton))
+    if user is None:
+        # 400 et non 401 : il n'y a pas encore de session à fermer.
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "Connexion expirée. Recommence du début."
+        )
+    return user
+
+
+@router.post("/login/code", response_model=AuthOut)
+def login_code(data: ConnexionCodeIn, db: DbSession) -> AuthOut:
+    user = _en_attente_de_code(db, data.jeton_code)
+    if not verifier_code(db, user.id_user, CONNEXION, data.code):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
+    return ouvrir_session(user)
+
+
+@router.post("/login/code/renvoyer", status_code=status.HTTP_204_NO_CONTENT)
+def renvoyer_code(data: JetonCodeIn, db: DbSession, taches: BackgroundTasks) -> None:
+    courriel.exiger_courriel()
+    user = _en_attente_de_code(db, data.jeton_code)
+    if not envoyer_code(db, taches, user, CONNEXION):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ENVOIS)
+
+
+@router.get("/me", response_model=CompteOut)
 def me(user: CurrentUser) -> Utilisateur:
     return user

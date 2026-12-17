@@ -60,10 +60,35 @@ class UtilisateurOut(BaseModel):
     date_crea_user: datetime | None = None
 
 
+class CompteOut(UtilisateurOut):
+    """Son propre compte : contient des réglages que les autres ne voient pas."""
+
+    double_auth: bool
+
+
 class AuthOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    utilisateur: UtilisateurOut
+    utilisateur: CompteOut
+
+
+class CodeRequisOut(BaseModel):
+    """Le mot de passe est bon, mais le compte demande aussi un code."""
+
+    jeton_code: str
+
+
+class JetonCodeIn(BaseModel):
+    jeton_code: str
+
+
+class ConnexionCodeIn(JetonCodeIn):
+    code: Code
+
+
+class DoubleAuthIn(BaseModel):
+    active: bool
+    code: Code
 
 
 class GroupeIn(BaseModel):

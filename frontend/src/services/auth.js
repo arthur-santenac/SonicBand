@@ -10,6 +10,20 @@ export const authApi = {
     }),
   connecter: (email, motDePasse) =>
     apiFetch('/api/auth/login', { method: 'POST', body: { email, mot_de_passe: motDePasse } }),
+  connecterAvecCode: (jetonCode, code) =>
+    apiFetch('/api/auth/login/code', {
+      method: 'POST',
+      body: { jeton_code: jetonCode, code },
+    }),
+  renvoyerCode: (jetonCode) =>
+    apiFetch('/api/auth/login/code/renvoyer', {
+      method: 'POST',
+      body: { jeton_code: jetonCode },
+    }),
+  demanderCodeDoubleAuth: (token) =>
+    apiFetch('/api/auth/double-auth/code', { method: 'POST', token }),
+  reglerDoubleAuth: (token, active, code) =>
+    apiFetch('/api/auth/double-auth', { method: 'PUT', token, body: { active, code } }),
   oublierMotDePasse: (email) =>
     apiFetch('/api/auth/mot-de-passe/oubli', { method: 'POST', body: { email } }),
   reinitialiser: (email, code, motDePasse) =>

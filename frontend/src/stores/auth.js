@@ -40,8 +40,16 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(await authApi.inscrire(nom, email, motDePasse))
   }
 
+  // Renvoie un jeton temporaire si le compte demande aussi un code (voir loginAvecCode).
   async function login(email, motDePasse) {
-    setSession(await authApi.connecter(email, motDePasse))
+    const data = await authApi.connecter(email, motDePasse)
+    if (data.jeton_code) return data.jeton_code
+    setSession(data)
+    return null
+  }
+
+  async function loginAvecCode(jetonCode, code) {
+    setSession(await authApi.connecterAvecCode(jetonCode, code))
   }
 
   async function fetchMe() {
@@ -75,6 +83,7 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpiree,
     register,
     login,
+    loginAvecCode,
     fetchMe,
     logout,
     expirer,

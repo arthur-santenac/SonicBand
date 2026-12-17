@@ -24,6 +24,29 @@ describe('page de connexion', () => {
     expect(page.texte()).toContain('Salut Paul')
   })
 
+  it('demande le code si la double authentification est activée', async () => {
+    vi.spyOn(authApi, 'connecter').mockResolvedValue({ jeton_code: 'attente' })
+    vi.spyOn(authApi, 'renvoyerCode').mockResolvedValue(null)
+    vi.spyOn(authApi, 'connecterAvecCode')
+      .mockRejectedValueOnce(new ApiError('Code incorrect ou expiré.', 400))
+      .mockResolvedValue(SESSION)
+    page = await monterPage('/', { connecte: false })
+    await page.envoyer()
+    expect(page.auth.isAuthenticated).toBe(false)
+    expect(page.texte()).toContain('Code de connexion')
+
+    await page.cliquer('Renvoyer')
+    expect(authApi.renvoyerCode).toHaveBeenCalledWith('attente')
+    expect(page.texte()).toContain('Nouveau code envoyé')
+
+    await page.saisir('#code', '123456')
+    await page.envoyer()
+    expect(page.racine.querySelector('[role="alert"]').textContent).toContain('Code incorrect')
+    await page.envoyer()
+    expect(authApi.connecterAvecCode).toHaveBeenCalledWith('attente', '123456')
+    expect(page.router.currentRoute.value.name).toBe('home')
+  })
+
   it('affiche le refus du serveur et reste sur la page', async () => {
     vi.spyOn(authApi, 'connecter').mockRejectedValue(new ApiError('E-mail incorrect.', 401))
     page = await monterPage('/', { connecte: false })

@@ -13,7 +13,10 @@ TABLES_AJOUTEES = (
 )
 
 COLONNES_AJOUTEES = {
-    "utilisateur": [("version_session", "INTEGER NOT NULL DEFAULT 0")],
+    "utilisateur": [
+        ("version_session", "INTEGER NOT NULL DEFAULT 0"),
+        ("double_auth", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ],
     "disponibilite": [
         ("date_fin_repet", "DATE"),
         (

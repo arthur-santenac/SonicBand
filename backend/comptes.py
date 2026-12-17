@@ -1,13 +1,22 @@
-"""Mot de passe oublié. La connexion et l'inscription sont dans auth.py."""
+"""Mot de passe oublié et double authentification (connexion et inscription : auth.py)."""
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 import backend.database
 from backend import courriel
-from backend.auth import DbSession, find_by_email
-from backend.codes import REINITIALISATION, creer_code, verifier_code
-from backend.schemas import OubliIn, ReinitialisationIn
+from backend.auth import CurrentUser, DbSession, find_by_email
+from backend.codes import (
+    ACTIVATION,
+    CODE_REFUSE,
+    REINITIALISATION,
+    TROP_D_ENVOIS,
+    creer_code,
+    envoyer_code,
+    verifier_code,
+)
+from backend.models import Utilisateur
+from backend.schemas import CompteOut, DoubleAuthIn, OubliIn, ReinitialisationIn
 from backend.security import hash_password
 from backend.tentatives import oublier_essais
 
@@ -48,10 +57,36 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
     if user is None or not verifier_code(db, user.id_user, REINITIALISATION, data.code):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
-            "Code incorrect ou expiré. Demande un autre code.",
+            CODE_REFUSE,
         )
     user.mdp_hash = hash_password(data.mot_de_passe)
     user.version_session += 1  # ferme les sessions ouvertes avec l'ancien mot de passe
     db.commit()
     oublier_essais(db, data.email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/double-auth/code", status_code=status.HTTP_204_NO_CONTENT)
+def demander_code_double_auth(
+    user: CurrentUser, db: DbSession, taches: BackgroundTasks
+) -> None:
+    """Envoie le code à taper pour activer ou désactiver la double authentification."""
+    courriel.exiger_courriel()
+    if courriel.est_reserve(user.email_user):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Ce compte a une adresse d'exemple : il ne peut pas recevoir d'e-mail.",
+        )
+    if not envoyer_code(db, taches, user, ACTIVATION):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ENVOIS)
+
+
+@router.put("/double-auth", response_model=CompteOut)
+def regler_double_auth(
+    data: DoubleAuthIn, user: CurrentUser, db: DbSession
+) -> Utilisateur:
+    if not verifier_code(db, user.id_user, ACTIVATION, data.code):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
+    user.double_auth = data.active
+    db.commit()
+    return user

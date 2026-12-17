@@ -78,3 +78,21 @@
   width: 18px;
   height: 18px;
 }
+
+.reglage .field {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.reglage .field input {
+  max-width: 220px;
+  padding: 11px 14px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 12px;
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+}

@@ -5,7 +5,8 @@ from datetime import timedelta
 
 import pytest
 from backend import courriel
-from backend.codes import NB_MAX_ESSAIS_CODE
+from backend.auth import utilisateur_du_jeton
+from backend.codes import DELAI_ENTRE_ENVOIS, NB_MAX_ESSAIS_CODE
 from backend.models import CodeVerification, TentativeConnexion, Utilisateur
 from backend.tentatives import DUREE_BLOCAGE, NB_MAX_ESSAIS
 from sqlalchemy import func, update
@@ -155,4 +156,83 @@ def test_sans_serveur_smtp(client_reel, paul):
 def test_jamais_d_envoi_aux_comptes_de_demo(boite):
     for adresse in ("brian.may@example.com", "a@b.test", "a@EXAMPLE.org"):
         assert courriel.envoyer(adresse, "x", "x") is False
+    assert boite == []
+
+
+def entetes(jeton: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {jeton}"}
+
+
+def permettre_un_autre_envoi(engine):
+    with Session(engine) as db:
+        db.execute(
+            update(CodeVerification).values(
+                expire_le=CodeVerification.expire_le - DELAI_ENTRE_ENVOIS
+            )
+        )
+        db.commit()
+
+
+def test_double_authentification(client_reel, paul_joignable, boite, engine):
+    session = entetes(paul_joignable["access_token"])
+    assert (
+        client_reel.post("/api/auth/double-auth/code", headers=session).status_code
+        == 204
+    )
+    r = client_reel.put(
+        "/api/auth/double-auth",
+        json={"active": True, "code": code_recu(boite)},
+        headers=session,
+    )
+    assert r.json()["double_auth"] is True
+
+    r = connexion(client_reel, MOT_DE_PASSE, ADRESSE).json()
+    assert set(r) == {"jeton_code"}
+    jeton = r["jeton_code"]
+    # Le jeton temporaire ne donne accès à rien, temps réel compris.
+    assert client_reel.get("/api/auth/me", headers=entetes(jeton)).status_code == 401
+    with Session(engine) as db:
+        assert utilisateur_du_jeton(db, jeton) is None
+    # Et un jeton de session ne remplace pas le jeton temporaire.
+    r = client_reel.post(
+        "/api/auth/login/code",
+        json={"jeton_code": paul_joignable["access_token"], "code": code_recu(boite)},
+    )
+    assert r.status_code == 400
+
+    r = client_reel.post("/api/auth/login/code/renvoyer", json={"jeton_code": jeton})
+    assert r.status_code == 429
+    permettre_un_autre_envoi(engine)
+    r = client_reel.post("/api/auth/login/code/renvoyer", json={"jeton_code": jeton})
+    assert r.status_code == 204
+
+    envoi = {"jeton_code": jeton, "code": code_recu(boite)}
+    r = client_reel.post("/api/auth/login/code", json=envoi)
+    assert r.status_code == 200
+    nouvelle = entetes(r.json()["access_token"])
+    assert client_reel.get("/api/auth/me", headers=nouvelle).status_code == 200
+    assert client_reel.post("/api/auth/login/code", json=envoi).status_code == 400
+
+    # La désactivation demande aussi un code.
+    r = client_reel.put(
+        "/api/auth/double-auth",
+        json={"active": False, "code": "000000"},
+        headers=nouvelle,
+    )
+    assert r.status_code == 400
+    client_reel.post("/api/auth/double-auth/code", headers=nouvelle)
+    r = client_reel.put(
+        "/api/auth/double-auth",
+        json={"active": False, "code": code_recu(boite)},
+        headers=nouvelle,
+    )
+    assert r.json()["double_auth"] is False
+    assert "access_token" in connexion(client_reel, MOT_DE_PASSE, ADRESSE).json()
+
+
+def test_double_auth_impossible_sans_adresse_joignable(client_reel, paul, boite):
+    r = client_reel.post(
+        "/api/auth/double-auth/code", headers=entetes(paul["access_token"])
+    )
+    assert r.status_code == 400
     assert boite == []

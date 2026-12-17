@@ -5,6 +5,8 @@ CREATE TABLE Utilisateur (
     mdp_hash VARCHAR(255) NOT NULL,
     -- Incluse dans les jetons : l'augmenter ferme toutes les sessions ouvertes.
     version_session INT NOT NULL DEFAULT 0,
+    -- Demander un code envoyé par e-mail en plus du mot de passe.
+    double_auth BOOLEAN NOT NULL DEFAULT FALSE,
     date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

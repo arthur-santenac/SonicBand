@@ -9,17 +9,24 @@ import hmac
 import secrets
 from datetime import timedelta
 
+from fastapi import BackgroundTasks
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from backend import courriel
 from backend.config import get_settings
-from backend.models import CodeVerification
+from backend.models import CodeVerification, Utilisateur
 from backend.tentatives import maintenant
 
 REINITIALISATION = "reinitialisation"
 CONNEXION = "connexion"
 ACTIVATION = "activation"
+
+CODE_REFUSE = "Code incorrect ou expiré. Demande un autre code."
+TROP_D_ENVOIS = (
+    "Un code vient d'être envoyé. Attends un peu avant d'en demander un autre."
+)
 
 DUREE_CODE = timedelta(minutes=10)
 NB_MAX_ESSAIS_CODE = 5
@@ -97,3 +104,26 @@ def verifier_code(db: Session, id_user: int, usage: str, code: str) -> bool:
         db.delete(ligne)
     db.commit()
     return valide
+
+
+SUJETS = {
+    CONNEXION: "Ton code de connexion",
+    ACTIVATION: "Ton code pour la double authentification",
+}
+
+
+def envoyer_code(
+    db: Session, taches: BackgroundTasks, user: Utilisateur, usage: str
+) -> bool:
+    """Envoie un nouveau code après la réponse. False s'il y a eu trop d'envois."""
+    code = creer_code(db, user.id_user, usage)
+    if code is None:
+        return False
+    taches.add_task(
+        courriel.envoyer,
+        user.email_user,
+        SUJETS[usage],
+        f"Ton code : {code}\n\nIl est valable 10 minutes. Ne le donne à personne. "
+        "Si tu n'as rien demandé, change ton mot de passe.",
+    )
+    return True
