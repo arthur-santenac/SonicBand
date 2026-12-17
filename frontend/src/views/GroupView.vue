@@ -91,24 +91,24 @@ watch(
 .section-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
   margin: 0 0 16px 0;
 }
 
 .empty-state {
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
 .empty-state a {
-  color: #1c1e21;
+  color: var(--texte);
   font-weight: 600;
 }
 
 .not-found-title {
   font-size: 2rem;
   margin: 0 0 8px 0;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .section-gap {

@@ -1,0 +1,40 @@
+<template>
+  <AppLayout>
+    <main class="main-content">
+      <h1>Paramètres</h1>
+      <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
+      <ApparenceParametres />
+    </main>
+  </AppLayout>
+</template>
+
+<script setup>
+import AppLayout from '@/components/AppLayout.vue'
+import ApparenceParametres from '@/components/parametres/ApparenceParametres.vue'
+import { useAuthStore } from '@/stores/auth'
+import '@/assets/parametres.css'
+
+const auth = useAuthStore()
+</script>
+
+<style scoped>
+.main-content {
+  flex: 1;
+  min-width: 0;
+  max-width: 720px;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--texte-fort);
+  letter-spacing: -0.5px;
+}
+
+.subtitle {
+  margin: 4px 0 24px;
+  color: var(--texte-doux);
+  overflow-wrap: anywhere;
+}
+</style>

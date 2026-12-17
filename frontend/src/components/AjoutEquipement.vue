@@ -70,7 +70,7 @@ function fermer() {
 <style scoped>
 h2 {
   margin: 0 0 8px;
-  color: #000;
+  color: var(--texte-fort);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -95,23 +95,23 @@ h2 {
 .btn-primary {
   margin-top: 4px;
   border: 0;
-  background: #1c1e21;
-  color: #fff;
+  background: var(--encre);
+  color: var(--sur-bouton);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #000;
+  background: var(--bouton-survol);
 }
 
 .btn-secondary {
-  border: 1px solid #ccd0d5;
+  border: 1px solid var(--bord-fort);
   background: transparent;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: #1c1e21;
-  background: #fff;
+  border-color: var(--encre);
+  background: var(--surface);
 }
 
 .btn-primary:disabled,
@@ -122,7 +122,7 @@ h2 {
 
 .error-message {
   margin: 0 0 16px;
-  color: #b42318;
+  color: var(--rouge-fonce);
 }
 
 .ajout-equipement {
@@ -142,7 +142,7 @@ h2 {
 
 .modal-subtitle {
   margin: 0 0 24px;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
@@ -154,23 +154,23 @@ h2 {
 }
 
 .form-group label {
-  color: #1c1e21;
+  color: var(--texte);
   font-size: 0.9rem;
   font-weight: 600;
 }
 
 .form-input {
   padding: 14px 16px;
-  border: 1px solid #ccd0d5;
+  border: 1px solid var(--bord-fort);
   border-radius: 12px;
-  background: #f8f9fa;
+  background: var(--champ);
   font: inherit;
 }
 
 .form-input:focus {
-  border-color: #1c1e21;
+  border-color: var(--encre);
   outline: none;
-  background: #fff;
+  background: var(--surface);
 }
 
 .modal-actions {

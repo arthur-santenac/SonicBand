@@ -38,6 +38,7 @@ import { computed, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
 import { useChargement } from '@/composables/useChargement'
+import { useTheme } from '@/composables/useTheme'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
 import { useAuthStore } from '@/stores/auth'
@@ -53,7 +54,8 @@ const auth = useAuthStore()
 const membres = ref([])
 const creneaux = ref([])
 
-const degrade = degradeHeatmap()
+const { sombre } = useTheme()
+const degrade = computed(() => degradeHeatmap(sombre.value))
 
 const { erreur, charger } = useChargement(
   () => disponibilitesApi.duGroupe(auth.token, props.idGrp, toIso(props.lundi)),
@@ -91,7 +93,7 @@ const blocs = computed(() =>
       fin: c.fin,
       libelle: `${c.disponibles.length}/${total}`,
       aria: `${JOURS_LONGS[c.jour]} ${formatPlage(c.debut, c.fin)} : ${c.disponibles.length} sur ${total} libres (${noms(c.disponibles)})`,
-      style: couleurHeatmap(c.disponibles.length, total),
+      style: couleurHeatmap(c.disponibles.length, total, sombre.value),
       libres: c.disponibles,
       pasLibres: pasLibres.map((m) => m.id_user),
       nonRenseignes: nonRenseignes.value.map((m) => m.id_user),
@@ -115,7 +117,7 @@ const blocs = computed(() =>
   gap: 10px;
   margin: 12px 4px 0;
   font-size: 0.8rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .gradient {
@@ -127,7 +129,7 @@ const blocs = computed(() =>
 .missing {
   margin: 8px 4px 0;
   font-size: 0.8rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .tip-title {

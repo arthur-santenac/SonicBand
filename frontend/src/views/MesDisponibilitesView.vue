@@ -42,12 +42,12 @@ function retour() {
   margin-bottom: 12px;
   font-family: inherit;
   font-size: 0.95rem;
-  color: #65676b;
+  color: var(--texte-doux);
   cursor: pointer;
 }
 
 .back:hover {
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .content-header {
@@ -58,13 +58,13 @@ h1 {
   font-size: 2rem;
   margin: 0;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
   letter-spacing: -0.5px;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 </style>

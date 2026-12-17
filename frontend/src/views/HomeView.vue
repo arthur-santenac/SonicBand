@@ -86,13 +86,13 @@ const groups = computed(() =>
   font-size: 2.5rem;
   margin: 0 0 8px 0;
   font-weight: 700;
-  color: #000000;
+  color: var(--texte-fort);
   letter-spacing: -0.5px;
 }
 
 .subtitle {
   font-size: 1rem;
-  color: #65676b;
+  color: var(--texte-doux);
   margin: 0;
   font-weight: 400;
 }
@@ -104,7 +104,7 @@ const groups = computed(() =>
 }
 
 .group-card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 24px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
@@ -128,26 +128,26 @@ const groups = computed(() =>
   align-items: center;
   justify-content: center;
   text-align: center;
-  border: 2px dashed #ccd0d5;
+  border: 2px dashed var(--bord-fort);
   background: transparent;
   box-shadow: none;
   min-height: 160px;
 }
 
 .create-card:hover {
-  border-color: #1c1e21;
+  border-color: var(--encre);
   background-color: rgba(0, 0, 0, 0.01);
 }
 
 .create-icon {
   font-size: 2rem;
-  color: #65676b;
+  color: var(--texte-doux);
   margin-bottom: 8px;
   font-weight: 300;
 }
 
 .create-card h3 {
-  color: #1c1e21;
+  color: var(--texte);
   font-weight: 600;
   margin: 0;
 }
@@ -155,7 +155,7 @@ const groups = computed(() =>
 .create-hint {
   margin: 0;
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .alerte {
@@ -171,21 +171,21 @@ const groups = computed(() =>
   justify-content: center;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #000;
+  color: #000000;
 }
 
 .group-details h3 {
   margin: 0 0 6px 0;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #000000;
+  color: var(--texte-fort);
   letter-spacing: -0.3px;
 }
 
 .group-details p {
   margin: 0;
   font-size: 0.9rem;
-  color: #65676b;
+  color: var(--texte-doux);
   font-weight: 400;
 }
 

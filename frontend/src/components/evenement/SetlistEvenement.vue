@@ -358,7 +358,7 @@ watch(
 .lien-vider {
   border: none;
   background: none;
-  color: #c0322b;
+  color: var(--rouge);
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -387,7 +387,7 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #f4f5f7;
+  background: var(--fond);
   border-radius: 12px;
   padding: 10px 12px;
 }
@@ -397,8 +397,8 @@ watch(
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #111;
-  color: white;
+  background: var(--bouton);
+  color: var(--sur-bouton);
   font-size: 0.78rem;
   font-weight: 600;
   display: flex;
@@ -408,15 +408,15 @@ watch(
 
 @media print {
   .setlist-item {
-    background: white;
-    border-bottom: 1px solid #ddd;
+    background: var(--surface);
+    border-bottom: 1px solid var(--bord);
     border-radius: 0;
   }
 
   .numero {
     background: none;
-    color: #000;
-    border: 1px solid #000;
+    color: var(--texte-fort);
+    border: 1px solid var(--bouton-survol);
   }
 }
 </style>

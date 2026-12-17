@@ -134,23 +134,23 @@ button {
 }
 
 .btn-outline {
-  background: white;
-  color: #1c1e21;
-  border: 1px solid #dcdfe4;
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord);
 }
 
 .btn-outline:hover {
-  background: #f4f5f7;
+  background: var(--fond);
 }
 
 .btn-dark {
-  background: #111;
-  color: white;
-  border: 1px solid #111;
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  border: 1px solid var(--bouton);
 }
 
 .btn-dark:hover {
-  background: #000;
+  background: var(--bouton-survol);
 }
 
 .wide {
@@ -172,7 +172,7 @@ button:disabled {
   gap: 6px 8px;
   margin: 12px 4px 0;
   font-size: 0.8rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 /* --- Modales --- */
@@ -186,12 +186,12 @@ button:disabled {
   margin: 0;
   font-size: 1.35rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .modal-subtitle {
   margin: 6px 0 20px;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
@@ -211,7 +211,7 @@ fieldset {
 
 .field-label {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
   padding: 0;
   margin-bottom: 8px;
 }
@@ -227,20 +227,20 @@ label.field .field-label {
 }
 
 .chip {
-  border: 1px solid #dcdfe4;
-  background: white;
+  border: 1px solid var(--bord);
+  background: var(--surface);
   border-radius: 30px;
   padding: 9px 16px;
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .chip.selected {
-  background: #111;
-  border-color: #111;
-  color: white;
+  background: var(--bouton);
+  border-color: var(--bouton);
+  color: var(--sur-bouton);
 }
 
 .check {
@@ -263,8 +263,8 @@ label.field .field-label {
 }
 
 .time-row input {
-  border: 1px solid #e4e6eb;
-  background: #f4f5f7;
+  border: 1px solid var(--bord-doux);
+  background: var(--fond);
   border-radius: 12px;
   padding: 12px 14px;
   height: 52px;
@@ -279,7 +279,7 @@ label.field .field-label {
 }
 
 .form-error {
-  color: #c0322b;
+  color: var(--rouge);
   font-size: 0.9rem;
   margin: 0 0 12px;
 }

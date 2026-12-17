@@ -166,7 +166,7 @@ function creerGroupe() {
   align-items: center;
   gap: 12px;
   font-size: 0.9rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .step {
@@ -176,7 +176,7 @@ function creerGroupe() {
 }
 
 .step.current {
-  color: #1c1e21;
+  color: var(--texte);
   font-weight: 600;
 }
 
@@ -184,18 +184,18 @@ function creerGroupe() {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 1px solid #ccd0d5;
+  border: 1px solid var(--bord-fort);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.8rem;
-  background: white;
+  background: var(--surface);
 }
 
 .step.current .step-dot {
-  background: #1c1e21;
-  border-color: #1c1e21;
-  color: white;
+  background: var(--encre);
+  border-color: var(--encre);
+  color: var(--sur-bouton);
 }
 
 .step.done .step-dot {
@@ -207,24 +207,24 @@ function creerGroupe() {
 .step-line {
   width: 40px;
   height: 1px;
-  background: #ccd0d5;
+  background: var(--bord-fort);
 }
 
 h1 {
   font-size: 2.2rem;
   margin: 0 0 8px 0;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
   letter-spacing: -0.5px;
 }
 
 .subtitle {
-  color: #65676b;
+  color: var(--texte-doux);
   margin: 0 0 24px 0;
 }
 
 .card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 24px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
@@ -244,8 +244,8 @@ h1 {
   font-size: 1rem;
   padding: 12px 16px;
   border-radius: 12px;
-  border: 1px solid #1c1e21;
-  color: #1c1e21;
+  border: 1px solid var(--encre);
+  color: var(--texte);
 }
 
 .photo-row {
@@ -262,7 +262,7 @@ h1 {
 
 .optional {
   font-weight: 400;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .photo-actions {
@@ -273,9 +273,9 @@ h1 {
 
 .btn-small {
   font-family: inherit;
-  background: white;
-  border: 1px solid #dcdfe4;
-  color: #1c1e21;
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  color: var(--texte);
   border-radius: 30px;
   padding: 7px 14px;
   font-size: 0.85rem;
@@ -285,7 +285,7 @@ h1 {
 }
 
 .btn-small:hover {
-  background: #f0f2f5;
+  background: var(--fond-appuye);
 }
 
 .photo-preview {
@@ -297,14 +297,14 @@ h1 {
   justify-content: center;
   font-size: 1.6rem;
   font-weight: 700;
-  color: #000;
+  color: #000000;
   flex-shrink: 0;
 }
 
 .hint {
   margin: 0;
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .alerte {
@@ -338,8 +338,8 @@ h1 {
 
 .btn-primary {
   margin-top: 4px;
-  background: #1c1e21;
-  color: white;
+  background: var(--encre);
+  color: var(--sur-bouton);
   border: none;
 }
 
@@ -348,9 +348,9 @@ h1 {
 }
 
 .btn-secondary {
-  background: white;
-  color: #1c1e21;
-  border: 1px solid #ccd0d5;
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord-fort);
 }
 
 @media (max-width: 768px) {

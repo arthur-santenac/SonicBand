@@ -34,7 +34,7 @@ const emit = defineEmits(['fermer'])
 .modale {
   width: 100%;
   padding: 28px 32px;
-  background: white;
+  background: var(--surface);
   border-radius: 24px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }

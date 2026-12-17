@@ -1,5 +1,110 @@
 /* Styles communs à toute l'application. */
 
+/*
+ * Couleurs de l'application. Le thème est posé sur <html> par composables/useTheme.js.
+ * L'impression garde toujours les couleurs claires.
+ */
+:root {
+  color-scheme: light;
+  --fond: #f4f5f7;
+  --surface: #ffffff;
+  --champ: #f6f7fa;
+  --fond-appuye: #eef0f3;
+  --fond-gris: #e4e6eb;
+  --fond-gris-survol: #d8dadf;
+  --texte-fort: #000000;
+  --texte: #1c1e21;
+  --texte-doux: #65676b;
+  --texte-gris: #747987;
+  --texte-pale: #8a8d93;
+  --texte-eteint: #a0a4ab;
+  --bord-fort: #ccd0d5;
+  --bord: #dcdfe4;
+  --bord-doux: #e4e6eb;
+  --bord-pale: #eceef1;
+  --bouton: #111111;
+  --encre: #1c1e21;
+  --bouton-survol: #000000;
+  --sur-bouton: #ffffff;
+  --bleu: #2d62c8;
+  --bleu-vif: #2f6fe0;
+  --bleu-moyen: #b9d0f5;
+  --bleu-clair: #d6e4fd;
+  --bleu-pale: #eff5fd;
+  --bleu-bord: #c9dcf5;
+  --bleu-texte: #1c3d7a;
+  --bleu-nuit: #10284f;
+  --rouge: #c0322b;
+  --rouge-fonce: #b3261e;
+  --rouge-vif: #e63946;
+  --rouge-pale: #fdf0ef;
+  --rouge-bord: #e3a6a2;
+  --rouge-bord-pale: #fecdca;
+  --rayure: #f1d9d6;
+  --rayure-claire: #fbecea;
+  --rayure-texte: #8a2620;
+  --vert: #1e6b3a;
+  --vert-pale: #e8f3ec;
+  --violet-pale: #ead9f9;
+  --violet-texte: #4b2a6b;
+  --ambre-pale: #fbe7c6;
+  --ambre-texte: #6b4a12;
+}
+
+@media screen {
+  :root[data-theme='sombre'] {
+    color-scheme: dark;
+    --fond: #18191b;
+    --surface: #242528;
+    --champ: #2d2e32;
+    --fond-appuye: #34363a;
+    --fond-gris: #35373c;
+    --fond-gris-survol: #44474d;
+    --texte-fort: #ffffff;
+    --texte: #e6e7ea;
+    --texte-doux: #b0b3b8;
+    --texte-gris: #a3a8b4;
+    --texte-pale: #9a9da3;
+    --texte-eteint: #7d8188;
+    --bord-fort: #55585f;
+    --bord: #46494f;
+    --bord-doux: #3f4247;
+    --bord-pale: #36383d;
+    --bouton: #f1f2f4;
+    --encre: #e6e7ea;
+    --bouton-survol: #ffffff;
+    --sur-bouton: #17181a;
+    --bleu: #7aa5f5;
+    --bleu-vif: #5c93f2;
+    --bleu-moyen: #2d4a7c;
+    --bleu-clair: #26385a;
+    --bleu-pale: #202b3e;
+    --bleu-bord: #35517f;
+    --bleu-texte: #b5cdfa;
+    --bleu-nuit: #dbe7ff;
+    --rouge: #f28b82;
+    --rouge-fonce: #f59a92;
+    --rouge-vif: #ff7b85;
+    --rouge-pale: #402524;
+    --rouge-bord: #8a4641;
+    --rouge-bord-pale: #6e3a37;
+    --rayure: #523432;
+    --rayure-claire: #422a29;
+    --rayure-texte: #ffc2bc;
+    --vert: #8fd6a6;
+    --vert-pale: #213529;
+    --violet-pale: #3d2c50;
+    --violet-texte: #dfc5f7;
+    --ambre-pale: #463820;
+    --ambre-texte: #f3d398;
+  }
+
+  /* Le logo a une barre noire, illisible sur fond sombre. */
+  :root[data-theme='sombre'] :is(.logo-icon, .auth-logo) {
+    content: url('./logo-sombre.png');
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -10,8 +115,8 @@
 
 body {
   min-height: 100vh;
-  color: #2c3e50;
-  background: #ffffff;
+  color: var(--texte);
+  background: var(--surface);
   line-height: 1.6;
   font-family:
     Inter,

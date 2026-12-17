@@ -146,7 +146,7 @@ function envoyer() {
 
 <style scoped>
 .event-form {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 22px 22px 20px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
@@ -156,7 +156,7 @@ function envoyer() {
   margin: 0 0 16px;
   font-size: 1.05rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 fieldset {
@@ -177,7 +177,7 @@ fieldset {
 
 .field-label {
   font-size: 0.82rem;
-  color: #65676b;
+  color: var(--texte-doux);
   padding: 0;
 }
 
@@ -192,9 +192,9 @@ fieldset .field-label {
 
 .type-btn {
   flex: 1;
-  border: 1px solid #dcdfe4;
-  background: white;
-  color: #1c1e21;
+  border: 1px solid var(--bord);
+  background: var(--surface);
+  color: var(--texte);
   border-radius: 12px;
   padding: 10px 6px;
   font-family: inherit;
@@ -204,9 +204,9 @@ fieldset .field-label {
 }
 
 .type-btn.selected {
-  background: #111;
-  border-color: #111;
-  color: white;
+  background: var(--bouton);
+  border-color: var(--bouton);
+  color: var(--sur-bouton);
 }
 
 .row {
@@ -217,13 +217,13 @@ fieldset .field-label {
 input[type='date'],
 input[type='time'],
 input[type='text'] {
-  border: 1px solid #e4e6eb;
-  background: #f4f5f7;
+  border: 1px solid var(--bord-doux);
+  background: var(--fond);
   border-radius: 12px;
   padding: 10px 12px;
   font-family: inherit;
   font-size: 0.9rem;
-  color: #1c1e21;
+  color: var(--texte);
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
@@ -238,11 +238,11 @@ input[type='text'] {
 }
 
 .field input::placeholder {
-  color: #8d8e9a;
+  color: var(--texte-pale);
 }
 
 input:focus {
-  outline: 2px solid #2f6fe0;
+  outline: 2px solid var(--bleu-vif);
   outline-offset: 1px;
 }
 
@@ -278,9 +278,9 @@ input:focus {
 }
 
 .btn-dark {
-  background: #111;
-  color: white;
-  border: 1px solid #111;
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  border: 1px solid var(--bouton);
 }
 
 .btn-dark:disabled {
@@ -289,9 +289,9 @@ input:focus {
 }
 
 .btn-outline {
-  background: white;
-  color: #1c1e21;
-  border: 1px solid #dcdfe4;
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord);
 }
 
 .alerte {

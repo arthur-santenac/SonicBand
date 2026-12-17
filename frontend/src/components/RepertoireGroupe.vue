@@ -257,14 +257,14 @@ function retirerMorceau(morceau) {
 
 .page-heading h2 {
   margin: 0 0 8px;
-  color: #15151a;
+  color: var(--texte);
   font-size: 1.8rem;
 }
 
 .page-heading p,
 .empty-state {
   margin: 0;
-  color: #747987;
+  color: var(--texte-gris);
 }
 
 .notice {
@@ -274,13 +274,13 @@ function retirerMorceau(morceau) {
 }
 
 .notice-error {
-  color: #a92c24;
-  background: #fdf0ef;
+  color: var(--rouge-fonce);
+  background: var(--rouge-pale);
 }
 
 .notice-success {
-  color: #22623a;
-  background: #eaf6ed;
+  color: var(--vert);
+  background: var(--vert-pale);
 }
 
 .repertoire-toolbar {
@@ -294,7 +294,7 @@ function retirerMorceau(morceau) {
 .repertoire-select {
   display: grid;
   gap: 6px;
-  color: #5f6470;
+  color: var(--texte-doux);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -304,10 +304,10 @@ function retirerMorceau(morceau) {
   box-sizing: border-box;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid #e1e4eb;
+  border: 1px solid var(--bord-doux);
   border-radius: 12px;
-  color: #202127;
-  background: #f6f7fa;
+  color: var(--texte);
+  background: var(--champ);
   font: inherit;
 }
 
@@ -329,8 +329,8 @@ function retirerMorceau(morceau) {
   padding: 9px 16px;
   border: 0;
   border-radius: 22px;
-  color: white;
-  background: #17171c;
+  color: var(--sur-bouton);
+  background: var(--bouton);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -352,9 +352,9 @@ button:disabled {
 .songs-card {
   min-width: 0;
   padding: 24px;
-  border: 1px solid #e6e8ed;
+  border: 1px solid var(--bord-doux);
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 4px rgb(0 0 0 / 3%);
 }
 
@@ -363,12 +363,12 @@ button:disabled {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 14px;
-  color: #707582;
+  color: var(--texte-gris);
   font-size: 0.9rem;
 }
 
 .songs-count strong {
-  color: #25262c;
+  color: var(--texte);
 }
 
 .sr-only {

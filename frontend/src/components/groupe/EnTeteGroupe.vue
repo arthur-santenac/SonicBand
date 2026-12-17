@@ -78,7 +78,7 @@ button {
   font-size: 2.5rem;
   margin: 0;
   font-weight: 700;
-  color: #000000;
+  color: var(--texte-fort);
   letter-spacing: -0.5px;
 }
 
@@ -95,7 +95,7 @@ button {
   justify-content: center;
   font-size: 1.6rem;
   font-weight: 700;
-  color: #000;
+  color: #000000;
   flex-shrink: 0;
 }
 
@@ -109,7 +109,7 @@ button {
 }
 
 .bubble-editable:focus-visible {
-  outline: 3px solid #1c1e21;
+  outline: 3px solid var(--encre);
   outline-offset: 3px;
 }
 
@@ -120,12 +120,12 @@ button {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #1c1e21;
-  color: white;
+  background: var(--encre);
+  color: var(--sur-bouton);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 0 2px white;
+  box-shadow: 0 0 0 2px var(--surface);
   transition: transform 0.15s;
 }
 

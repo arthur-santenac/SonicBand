@@ -220,23 +220,23 @@ button {
 }
 
 .btn-outline {
-  background: white;
-  color: #1c1e21;
-  border: 1px solid #dcdfe4;
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord);
 }
 
 .btn-outline:hover {
-  background: #f4f5f7;
+  background: var(--fond);
 }
 
 .btn-dark {
-  background: #111;
-  color: white;
-  border: 1px solid #111;
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  border: 1px solid var(--bouton);
 }
 
 .btn-dark:hover {
-  background: #000;
+  background: var(--bouton-survol);
 }
 
 button:disabled {
@@ -246,28 +246,34 @@ button:disabled {
 
 /* Blocs du calendrier (couleurs de la maquette) */
 .mes-dispos :deep(.bloc-type) {
-  background: #b9d0f5;
-  color: #10284f;
+  background: var(--bleu-moyen);
+  color: var(--bleu-nuit);
 }
 
 .mes-dispos :deep(.bloc-semaine) {
   background: #2d62c8;
-  color: white;
+  color: #ffffff;
 }
 
 .mes-dispos :deep(.bloc-retiree) {
-  background: white;
-  color: #2d62c8;
-  box-shadow: inset 0 0 0 1.5px #2d62c8;
+  background: var(--surface);
+  color: var(--bleu);
+  box-shadow: inset 0 0 0 1.5px var(--bleu);
 }
 
 .mes-dispos :deep(.bloc-occupe) {
   z-index: 2;
   left: 6px;
   right: 6px;
-  background: repeating-linear-gradient(-45deg, #f1d9d6, #f1d9d6 6px, #fbecea 6px, #fbecea 12px);
-  color: #8a2620;
-  box-shadow: inset 3px 0 0 #c0322b;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--rayure),
+    var(--rayure) 6px,
+    var(--rayure-claire) 6px,
+    var(--rayure-claire) 12px
+  );
+  color: var(--rayure-texte);
+  box-shadow: inset 3px 0 0 var(--rouge);
   font-weight: 600;
 }
 
@@ -278,7 +284,7 @@ button:disabled {
   gap: 6px 8px;
   margin: 12px 4px 0;
   font-size: 0.8rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .swatch {
@@ -294,7 +300,7 @@ button:disabled {
 }
 
 .swatch-type {
-  background: #b9d0f5;
+  background: var(--bleu-moyen);
 }
 
 .swatch-semaine {
@@ -302,13 +308,19 @@ button:disabled {
 }
 
 .swatch-occupe {
-  background: repeating-linear-gradient(-45deg, #f1d9d6, #f1d9d6 3px, #fbecea 3px, #fbecea 6px);
-  box-shadow: inset 2px 0 0 #c0322b;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--rayure),
+    var(--rayure) 3px,
+    var(--rayure-claire) 3px,
+    var(--rayure-claire) 6px
+  );
+  box-shadow: inset 2px 0 0 var(--rouge);
 }
 
 .swatch-retiree {
-  background: white;
-  box-shadow: inset 0 0 0 1.5px #2d62c8;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--bleu);
 }
 
 /* --- Modales --- */

@@ -113,13 +113,13 @@ h1 {
   font-size: 2rem;
   margin: 0;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
   letter-spacing: -0.5px;
 }
 
 .subtitle {
   margin: 4px 0 0;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
   max-width: 640px;
 }
@@ -127,7 +127,7 @@ h1 {
 .toggle {
   display: flex;
   gap: 4px;
-  background: #e4e6eb;
+  background: var(--fond-gris);
   border-radius: 30px;
   padding: 5px;
 }
@@ -139,19 +139,19 @@ h1 {
   padding: 9px 16px;
   font-size: 0.9rem;
   font-weight: 500;
-  color: #65676b;
+  color: var(--texte-doux);
   cursor: pointer;
 }
 
 .toggle button.active {
-  background: white;
-  color: #1c1e21;
+  background: var(--surface);
+  color: var(--texte);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .empty-state {
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .groupe-layout.avec-panneau {
@@ -169,7 +169,7 @@ h1 {
 
 .lien-apercu {
   align-self: center;
-  color: #1c1e21;
+  color: var(--texte);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;

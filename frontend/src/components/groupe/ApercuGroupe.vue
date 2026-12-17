@@ -122,12 +122,12 @@ button {
 .section-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
   margin: 0 0 16px 0;
 }
 
 .empty-state {
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
@@ -153,9 +153,9 @@ button {
 }
 
 .btn-dark {
-  background: #111;
-  color: white;
-  border: 1px solid #111;
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  border: 1px solid var(--bouton);
   border-radius: 30px;
   padding: 9px 18px;
   font-size: 0.9rem;
@@ -165,7 +165,7 @@ button {
 }
 
 .btn-dark:hover {
-  background: #000;
+  background: var(--bouton-survol);
 }
 
 /* Infobulle : le nom des musiciens qui ont donné cette réponse */

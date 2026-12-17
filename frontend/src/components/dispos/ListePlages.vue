@@ -104,23 +104,23 @@ button {
 }
 
 .btn-outline {
-  background: white;
-  color: #1c1e21;
-  border: 1px solid #dcdfe4;
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord);
 }
 
 .btn-outline:hover {
-  background: #f4f5f7;
+  background: var(--fond);
 }
 
 .btn-danger {
-  background: white;
-  color: #b3261e;
-  border: 1px solid #b3261e;
+  background: var(--surface);
+  color: var(--rouge-fonce);
+  border: 1px solid var(--rouge-fonce);
 }
 
 .btn-danger:hover {
-  background: #fdf0ef;
+  background: var(--rouge-pale);
 }
 
 .small {
@@ -146,12 +146,12 @@ button:disabled {
   margin: 0;
   font-size: 1.35rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .modal-subtitle {
   margin: 6px 0 20px;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
@@ -167,20 +167,20 @@ button:disabled {
   height: 40px;
   border-radius: 50%;
   border: none;
-  background: #eef0f3;
+  background: var(--fond-appuye);
   font-size: 1.3rem;
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .form-error {
-  color: #c0322b;
+  color: var(--rouge);
   font-size: 0.9rem;
   margin: 0 0 12px;
 }
 
 .empty {
-  color: #65676b;
+  color: var(--texte-doux);
   text-align: center;
   padding: 16px 0;
 }
@@ -199,7 +199,7 @@ button:disabled {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  background: #f4f5f7;
+  background: var(--fond);
   border-radius: 14px;
   padding: 12px 14px;
 }
@@ -207,13 +207,13 @@ button:disabled {
 .plage-title {
   margin: 0;
   font-weight: 600;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .plage-kind {
   margin: 2px 0 0;
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .plage-actions {
@@ -226,7 +226,7 @@ button:disabled {
 .hint {
   margin: 14px 0 0;
   font-size: 0.8rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 @media (max-width: 600px) {

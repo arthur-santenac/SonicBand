@@ -158,19 +158,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
   gap: 10px;
   min-width: 150px;
   padding: 5px 12px 5px 16px;
-  border: 1px solid #dcdfe4;
+  border: 1px solid var(--bord);
   border-radius: 14px;
-  background: white;
+  background: var(--surface);
   font-family: inherit;
-  color: #1c1e21;
+  color: var(--texte);
   text-align: left;
   cursor: pointer;
 }
 
 .week-label:hover,
 .week-label.ouvert {
-  background: #f4f5f7;
-  border-color: #c4c8ce;
+  background: var(--fond);
+  border-color: var(--bord-fort);
 }
 
 .week-label-texte {
@@ -183,7 +183,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
 
 .week-label-chevron {
   font-size: 0.75rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .week-label.ouvert .week-label-chevron {
@@ -194,7 +194,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
 .pop-nav:focus-visible,
 .pop-jour:focus-visible,
 .pop-today:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--bouton);
   outline-offset: 1px;
 }
 
@@ -208,8 +208,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
   width: 292px;
   max-width: calc(100vw - 40px);
   padding: 12px;
-  background: white;
-  border: 1px solid #eceef1;
+  background: var(--surface);
+  border: 1px solid var(--bord-pale);
   border-radius: 16px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.16);
 }
@@ -233,12 +233,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
   border-radius: 50%;
   background: transparent;
   font-size: 1.05rem;
-  color: #1c1e21;
+  color: var(--texte);
   cursor: pointer;
 }
 
 .pop-nav:hover {
-  background: #eef0f3;
+  background: var(--fond-appuye);
 }
 
 .pop-jours-noms,
@@ -252,7 +252,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
   text-align: center;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .pop-semaine {
@@ -261,11 +261,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
 }
 
 .pop-semaine:hover {
-  background: #eef3fc;
+  background: var(--bleu-pale);
 }
 
 .pop-semaine.courante {
-  background: #dce8fb;
+  background: var(--bleu-clair);
 }
 
 .pop-jour {
@@ -275,17 +275,17 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
   background: transparent;
   font-family: inherit;
   font-size: 0.85rem;
-  color: #1c1e21;
+  color: var(--texte);
   cursor: pointer;
 }
 
 .pop-jour.hors-mois {
-  color: #a0a4ab;
+  color: var(--texte-eteint);
 }
 
 .pop-jour.aujourdhui {
   font-weight: 700;
-  color: white;
+  color: #ffffff;
   background: #2d62c8;
   border-radius: 50%;
   width: 32px;
@@ -299,28 +299,28 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', clicExterieur)
   gap: 8px;
   margin-top: 8px;
   padding-top: 10px;
-  border-top: 1px solid #eceef1;
+  border-top: 1px solid var(--bord-pale);
 }
 
 .pop-today {
   border: none;
   border-radius: 20px;
   padding: 6px 12px;
-  background: #eef0f3;
+  background: var(--fond-appuye);
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #1c1e21;
+  color: var(--texte);
   cursor: pointer;
 }
 
 .pop-today:hover {
-  background: #e4e6eb;
+  background: var(--fond-gris);
 }
 
 .pop-aide {
   font-size: 0.7rem;
-  color: #65676b;
+  color: var(--texte-doux);
   text-align: right;
 }
 

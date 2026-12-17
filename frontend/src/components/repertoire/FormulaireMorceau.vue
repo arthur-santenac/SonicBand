@@ -98,10 +98,10 @@ defineExpose({ vider })
   box-sizing: border-box;
   min-height: 44px;
   padding: 10px 14px;
-  border: 1px solid #e1e4eb;
+  border: 1px solid var(--bord-doux);
   border-radius: 12px;
-  color: #202127;
-  background: #f6f7fa;
+  color: var(--texte);
+  background: var(--champ);
   font: inherit;
 }
 
@@ -110,8 +110,8 @@ defineExpose({ vider })
   padding: 9px 16px;
   border: 0;
   border-radius: 22px;
-  color: white;
-  background: #17171c;
+  color: var(--sur-bouton);
+  background: var(--bouton);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -126,9 +126,9 @@ button:disabled {
 .add-card {
   min-width: 0;
   padding: 24px;
-  border: 1px solid #e6e8ed;
+  border: 1px solid var(--bord-doux);
   border-radius: 20px;
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 4px rgb(0 0 0 / 3%);
 }
 
@@ -145,9 +145,9 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  border: 1px solid #e1e4eb;
+  border: 1px solid var(--bord-doux);
   border-radius: 16px;
-  background: #f6f7fa;
+  background: var(--champ);
 }
 
 .file-open {
@@ -158,7 +158,7 @@ button:disabled {
   overflow: hidden;
   padding: 4px 4px 4px 10px;
   border: 0;
-  color: #292a30;
+  color: var(--texte);
   background: none;
   font: inherit;
   font-size: 0.8rem;
@@ -179,7 +179,7 @@ button:disabled {
 .file-remove {
   padding: 2px 9px 2px 4px;
   border: 0;
-  color: #8a8f9b;
+  color: var(--texte-pale);
   background: none;
   font: inherit;
   font-size: 1rem;
@@ -188,16 +188,16 @@ button:disabled {
 }
 
 .file-remove:hover {
-  color: #c53930;
+  color: var(--rouge);
 }
 
 .file-drop {
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px dashed #d4d8e0;
+  border: 1px dashed var(--bord);
   border-radius: 12px;
-  background: #fafbfc;
+  background: var(--champ);
 }
 
 .file-drop input[type='file'] {
@@ -210,7 +210,7 @@ button:disabled {
 
 .file-drop .hint {
   margin: 0;
-  color: #747987;
+  color: var(--texte-gris);
   font-size: 0.78rem;
 }
 
@@ -220,7 +220,7 @@ button:disabled {
 
 .add-card h3 {
   margin: 0 0 16px;
-  color: #22232a;
+  color: var(--texte);
   font-size: 1.05rem;
 }
 
@@ -231,7 +231,7 @@ button:disabled {
 
 .manual-form label {
   margin-top: 4px;
-  color: #34353b;
+  color: var(--texte);
   font-size: 0.86rem;
   font-weight: 600;
 }

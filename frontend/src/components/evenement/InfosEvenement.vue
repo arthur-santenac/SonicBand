@@ -313,13 +313,13 @@ async function retirer(info) {
 
 .infos dt {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .infos dd {
   margin: 0;
   font-size: 0.92rem;
-  color: #1c1e21;
+  color: var(--texte);
   white-space: pre-line;
 }
 
@@ -340,7 +340,7 @@ async function retirer(info) {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  background: #f4f5f7;
+  background: var(--fond);
   border-radius: 12px;
   padding: 12px 14px;
 }
@@ -353,13 +353,13 @@ async function retirer(info) {
 .info-texte strong {
   font-size: 0.92rem;
   font-weight: 600;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .info-texte p {
   margin: 4px 0 0;
   font-size: 0.9rem;
-  color: #1c1e21;
+  color: var(--texte);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -379,11 +379,11 @@ async function retirer(info) {
 
 .info-edition input,
 .info-edition textarea {
-  background: white !important;
+  background: var(--surface) !important;
 }
 
 .ajout {
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--bord-pale);
   padding-top: 16px;
 }
 
@@ -403,17 +403,17 @@ async function retirer(info) {
   display: flex;
   justify-content: space-between;
   padding: 12px 0;
-  color: #1c1e21;
+  color: var(--texte);
   text-decoration: none;
   font-size: 0.92rem;
 }
 
 .liens a + a {
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--bord-pale);
 }
 
 .liens span {
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .liens a:hover strong {

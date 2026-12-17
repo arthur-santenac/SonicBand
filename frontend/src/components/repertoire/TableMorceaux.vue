@@ -130,19 +130,19 @@ table {
 th,
 td {
   padding: 12px 8px;
-  border-bottom: 1px solid #eceef2;
+  border-bottom: 1px solid var(--bord-pale);
   font-size: 0.9rem;
 }
 
 th {
-  color: #777d89;
+  color: var(--texte-gris);
   font-size: 0.82rem;
   font-weight: 600;
 }
 
 .song-title {
   min-width: 140px;
-  color: #292a30;
+  color: var(--texte);
   font-weight: 600;
 }
 
@@ -157,11 +157,11 @@ th {
 
 .song-artist,
 .no-link {
-  color: #737986;
+  color: var(--texte-gris);
 }
 
 td a {
-  color: #292a30;
+  color: var(--texte);
   text-decoration: underline;
 }
 
@@ -186,9 +186,9 @@ td a {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
-  border: 1px solid #e1e4eb;
+  border: 1px solid var(--bord-doux);
   border-radius: 16px;
-  background: #f6f7fa;
+  background: var(--champ);
 }
 
 .file-open {
@@ -199,7 +199,7 @@ td a {
   overflow: hidden;
   padding: 4px 4px 4px 10px;
   border: 0;
-  color: #292a30;
+  color: var(--texte);
   background: none;
   font: inherit;
   font-size: 0.8rem;
@@ -215,7 +215,7 @@ td a {
 .file-remove {
   padding: 2px 9px 2px 4px;
   border: 0;
-  color: #8a8f9b;
+  color: var(--texte-pale);
   background: none;
   font: inherit;
   font-size: 1rem;
@@ -224,15 +224,15 @@ td a {
 }
 
 .file-remove:hover {
-  color: #c53930;
+  color: var(--rouge);
 }
 
 .file-add {
   display: inline-block;
   padding: 4px 10px;
-  border: 1px dashed #c8ccd5;
+  border: 1px dashed var(--bord-fort);
   border-radius: 16px;
-  color: #5f6470;
+  color: var(--texte-doux);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -240,8 +240,8 @@ td a {
 }
 
 .file-add:hover {
-  border-color: #17171c;
-  color: #17171c;
+  border-color: var(--bouton);
+  color: var(--texte);
 }
 
 .file-add.busy {
@@ -251,10 +251,10 @@ td a {
 
 .btn-delete {
   padding: 7px 12px;
-  border: 1px solid #d84339;
+  border: 1px solid var(--rouge);
   border-radius: 22px;
-  color: #c53930;
-  background: white;
+  color: var(--rouge);
+  background: var(--surface);
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;

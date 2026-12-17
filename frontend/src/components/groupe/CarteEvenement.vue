@@ -138,7 +138,7 @@ button {
 }
 
 .event-card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 14px 16px 14px 24px;
   display: flex;
@@ -158,12 +158,12 @@ button {
 .event-date strong {
   font-size: 1rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .event-date span {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .event-info {
@@ -183,13 +183,13 @@ button {
 }
 
 .type-repetition {
-  background-color: #d6e4fd;
-  color: #1c3d7a;
+  background-color: var(--bleu-clair);
+  color: var(--bleu-texte);
 }
 
 .type-autre {
-  background-color: #fbe7c6;
-  color: #6b4a12;
+  background-color: var(--ambre-pale);
+  color: var(--ambre-texte);
   max-width: 180px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -198,19 +198,19 @@ button {
 
 .arrivee {
   font-size: 0.78rem !important;
-  color: #1c3d7a !important;
+  color: var(--bleu-texte) !important;
   font-weight: 500;
 }
 
 .type-concert {
-  background-color: #ead9f9;
-  color: #4b2a6b;
+  background-color: var(--violet-pale);
+  color: var(--violet-texte);
 }
 
 .event-place {
   font-size: 0.95rem;
   font-weight: 500;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .event-links {
@@ -220,9 +220,9 @@ button {
 
 .btn-outline {
   text-decoration: none;
-  background: white;
-  border: 1px solid #1c1e21;
-  color: #1c1e21;
+  background: var(--surface);
+  border: 1px solid var(--encre);
+  color: var(--texte);
   border-radius: 30px;
   padding: 7px 14px;
   font-size: 0.85rem;
@@ -232,18 +232,18 @@ button {
 }
 
 .btn-outline:hover {
-  background-color: #f4f5f7;
+  background-color: var(--fond);
 }
 
 .event-stats {
   display: flex;
   align-items: center;
   gap: 14px;
-  background-color: #f4f5f7;
+  background-color: var(--fond);
   border-radius: 14px;
   padding: 8px 14px;
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
   white-space: nowrap;
 }
 
@@ -257,7 +257,7 @@ button {
 }
 
 .stat:focus-visible {
-  outline: 2px solid #2f6fe0;
+  outline: 2px solid var(--bleu-vif);
   outline-offset: 2px;
 }
 
@@ -268,8 +268,8 @@ button {
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  background: #1c1e21;
-  color: white;
+  background: var(--encre);
+  color: var(--sur-bouton);
   font-size: 0.8rem;
   font-weight: 500;
   padding: 6px 10px;
@@ -285,7 +285,7 @@ button {
 }
 
 .stat strong {
-  color: #000;
+  color: var(--texte-fort);
   font-weight: 700;
   font-size: 0.95rem;
 }
@@ -297,7 +297,7 @@ button {
 }
 
 .dot-present {
-  background-color: #2f6fe0;
+  background-color: var(--bleu-vif);
 }
 
 .dot-absent {
@@ -314,9 +314,9 @@ button {
 }
 
 .btn-answer {
-  background: white;
-  border: 1px solid #ccd0d5;
-  color: #1c1e21;
+  background: var(--surface);
+  border: 1px solid var(--bord-fort);
+  color: var(--texte);
   border-radius: 30px;
   padding: 8px 16px;
   font-size: 0.85rem;
@@ -329,7 +329,7 @@ button {
 }
 
 .btn-answer:hover {
-  border-color: #1c1e21;
+  border-color: var(--encre);
 }
 
 .btn-answer:disabled {
@@ -345,21 +345,21 @@ button {
   border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
-  color: #8a8d93;
+  color: var(--texte-pale);
   cursor: pointer;
 }
 
 .btn-delete:hover {
-  color: #c0322b;
-  background: #fdf0ef;
+  color: var(--rouge);
+  background: var(--rouge-pale);
 }
 
 /* Le formulaire apporte déjà son fond blanc et ses marges. */
 
 .btn-answer.selected {
-  background-color: #111;
-  border-color: #111;
-  color: white;
+  background-color: var(--bouton);
+  border-color: var(--bouton);
+  color: var(--sur-bouton);
 }
 
 @media (max-width: 1200px) {

@@ -115,18 +115,18 @@ button {
 }
 
 .icon-btn {
-  background-color: #e4e6eb;
-  color: #1c1e21;
+  background-color: var(--fond-gris);
+  color: var(--texte);
   transition: background-color 0.2s;
 }
 
 .icon-btn:hover {
-  background-color: #d8dadf;
+  background-color: var(--fond-gris-survol);
 }
 
 .badge {
   background-color: #e63946;
-  color: white;
+  color: #ffffff;
   border-radius: 50%;
   width: 20px;
   height: 20px;
@@ -169,7 +169,7 @@ button {
   margin: 0;
   font-size: 1.4rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .close-btn {
@@ -177,13 +177,13 @@ button {
   border: none;
   font-size: 2rem;
   cursor: pointer;
-  color: #65676b;
+  color: var(--texte-doux);
   line-height: 1;
 }
 
 .empty-inbox {
   text-align: center;
-  color: #65676b;
+  color: var(--texte-doux);
   padding: 20px 0;
   font-size: 0.95rem;
 }
@@ -193,7 +193,7 @@ button {
   justify-content: space-between;
   align-items: center;
   padding: 16px 0;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--bord-pale);
 }
 
 .invitation-card:last-child {
@@ -211,12 +211,12 @@ button {
   margin: 0 0 4px 0;
   font-weight: 700;
   font-size: 1.1rem;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .invit-info p {
   margin: 0;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.9rem;
 }
 
@@ -229,7 +229,7 @@ button {
   justify-content: center;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #000;
+  color: #000000;
 }
 
 .invit-actions {
@@ -249,24 +249,24 @@ button {
 }
 
 .btn-accept {
-  background-color: #1c1e21;
-  color: white;
+  background-color: var(--encre);
+  color: var(--sur-bouton);
   border: none;
 }
 
 .btn-accept:hover {
-  background-color: #000000;
+  background-color: var(--bouton-survol);
 }
 
 .btn-decline {
   background-color: transparent;
-  color: #1c1e21;
-  border: 1px solid #ccd0d5;
+  color: var(--texte);
+  border: 1px solid var(--bord-fort);
 }
 
 .btn-decline:hover {
-  background-color: #f4f5f7;
-  border-color: #1c1e21;
+  background-color: var(--fond);
+  border-color: var(--encre);
 }
 
 .btn-accept:disabled,

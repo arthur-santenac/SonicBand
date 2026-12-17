@@ -169,7 +169,7 @@ function valider() {
 
 <style scoped>
 .actions-card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 8px 24px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
@@ -183,7 +183,7 @@ function valider() {
 }
 
 .action-row + .action-row {
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--bord-pale);
 }
 
 .action-text {
@@ -195,12 +195,12 @@ function valider() {
 
 .action-text strong {
   font-size: 0.95rem;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .action-text span {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 button {
@@ -228,31 +228,31 @@ button:disabled {
   justify-content: center;
   font-size: 1.1rem;
   font-weight: 700;
-  color: #000;
+  color: #000000;
 }
 
 .action-text .photo-error {
-  color: #c0322b;
+  color: var(--rouge);
 }
 
 .btn-outline:not(:disabled):hover {
-  background: #f0f2f5;
+  background: var(--fond-appuye);
 }
 
 .btn-danger-outline {
-  background: white;
-  border: 1px solid #e3a6a2;
-  color: #c0322b;
+  background: var(--surface);
+  border: 1px solid var(--rouge-bord);
+  color: var(--rouge);
 }
 
 .btn-danger-outline:not(:disabled):hover {
-  background: #fdf0ef;
+  background: var(--rouge-pale);
 }
 
 .btn-danger {
   background: #c0322b;
-  border: 1px solid #c0322b;
-  color: white;
+  border: 1px solid var(--rouge);
+  color: #ffffff;
 }
 
 .btn-danger:not(:disabled):hover {
@@ -260,9 +260,9 @@ button:disabled {
 }
 
 .btn-outline {
-  background: white;
-  border: 1px solid #dcdfe4;
-  color: #1c1e21;
+  background: var(--surface);
+  border: 1px solid var(--bord);
+  color: var(--texte);
 }
 
 .confirmation :deep(.modale) {
@@ -273,12 +273,12 @@ button:disabled {
   margin: 0;
   font-size: 1.3rem;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .modal-subtitle {
   margin: 8px 0 18px;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.92rem;
   line-height: 1.4;
 }
@@ -292,12 +292,12 @@ button:disabled {
 
 .field-label {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
 }
 
 .field input {
-  border: 1px solid #e4e6eb;
-  background: #f4f5f7;
+  border: 1px solid var(--bord-doux);
+  background: var(--fond);
   border-radius: 12px;
   padding: 11px 14px;
   height: 52px;
@@ -311,7 +311,7 @@ button:disabled {
 }
 
 .field input::placeholder {
-  color: #8d8e9a;
+  color: var(--texte-pale);
 }
 
 .alerte {

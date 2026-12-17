@@ -175,16 +175,16 @@ watch(
   text-align: left;
   font-size: 0.85rem;
   font-weight: 500;
-  color: #65676b;
+  color: var(--texte-doux);
   padding: 0 0 10px;
-  border-bottom: 1px solid #e4e6eb;
+  border-bottom: 1px solid var(--bord-doux);
 }
 
 .materiel td {
   padding: 10px 0;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--bord-pale);
   font-size: 0.95rem;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .materiel td:first-child {

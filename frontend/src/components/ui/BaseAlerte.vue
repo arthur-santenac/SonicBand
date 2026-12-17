@@ -22,12 +22,12 @@ defineProps({
 }
 
 .alerte-erreur {
-  background: #fdf0ef;
-  color: #c0322b;
+  background: var(--rouge-pale);
+  color: var(--rouge);
 }
 
 .alerte-succes {
-  background: #e8f3ec;
-  color: #1e6b3a;
+  background: var(--vert-pale);
+  color: var(--vert);
 }
 </style>

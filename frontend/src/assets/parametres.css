@@ -1,0 +1,80 @@
+/* Styles communs aux sections de la page Paramètres. */
+.reglage {
+  margin-bottom: 16px;
+  padding: 24px;
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.reglage h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--texte-fort);
+}
+
+.reglage .aide {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--texte-doux);
+}
+
+.reglage .rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.reglage .bouton,
+.reglage .bouton-plein {
+  padding: 9px 18px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 30px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reglage .bouton:hover:not(:disabled) {
+  border-color: var(--encre);
+}
+
+.reglage .bouton-plein,
+.reglage .bouton[aria-pressed='true'] {
+  background: var(--bouton);
+  border-color: var(--bouton);
+  color: var(--sur-bouton);
+}
+
+.reglage button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.reglage .champ {
+  min-width: 0;
+  flex: 1 1 220px;
+  padding: 11px 14px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 12px;
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+}
+
+.reglage .case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.reglage .case input {
+  width: 18px;
+  height: 18px;
+}

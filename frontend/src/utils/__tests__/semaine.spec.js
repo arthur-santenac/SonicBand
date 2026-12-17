@@ -60,6 +60,11 @@ describe('semaine', () => {
     expect(bleu(moyen)).toBeGreaterThan(bleu(fonce))
   })
 
+  it('en mode sombre, part du bleu nuit et garde un texte clair', () => {
+    expect(couleurHeatmap(1, 4, true)).toEqual({ background: 'rgb(38, 50, 74)', color: 'white' })
+    expect(couleurHeatmap(4, 4, true).background).toBe('rgb(45, 98, 200)')
+  })
+
   it('nomme le mois du mini-calendrier', () => {
     expect(libelleMois(new Date(2026, 11, 1))).toBe('Décembre 2026')
   })

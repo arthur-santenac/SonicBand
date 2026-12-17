@@ -107,13 +107,17 @@ export function formatPlage(debut, fin) {
 // maquette (tout le groupe libre).
 const BLEU_CLAIR = [220, 232, 251]
 const BLEU_FONCE = [45, 98, 200]
+// En mode sombre, l'échelle va du bleu nuit au même bleu de la maquette.
+const BLEU_NUIT = [38, 50, 74]
 
-export function couleurHeatmap(nbLibres, nbMembres) {
+const depart = (sombre) => (sombre ? BLEU_NUIT : BLEU_CLAIR)
+
+export function couleurHeatmap(nbLibres, nbMembres, sombre = false) {
   const t = nbMembres <= 1 ? 1 : Math.min(1, Math.max(0, (nbLibres - 1) / (nbMembres - 1)))
-  const rgb = BLEU_CLAIR.map((c, i) => Math.round(c + (BLEU_FONCE[i] - c) * t))
-  return { background: `rgb(${rgb.join(', ')})`, color: t > 0.5 ? 'white' : '#10284f' }
+  const rgb = depart(sombre).map((c, i) => Math.round(c + (BLEU_FONCE[i] - c) * t))
+  return { background: `rgb(${rgb.join(', ')})`, color: sombre || t > 0.5 ? 'white' : '#10284f' }
 }
 
-export function degradeHeatmap() {
-  return `linear-gradient(to right, rgb(${BLEU_CLAIR.join(', ')}), rgb(${BLEU_FONCE.join(', ')}))`
+export function degradeHeatmap(sombre = false) {
+  return `linear-gradient(to right, rgb(${depart(sombre).join(', ')}), rgb(${BLEU_FONCE.join(', ')}))`
 }

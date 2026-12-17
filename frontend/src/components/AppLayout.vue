@@ -96,11 +96,11 @@ onMounted(() => {
 <style scoped>
 .app-wrapper {
   min-height: 100vh;
-  background-color: #f4f5f7;
+  background-color: var(--fond);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   display: flex;
   flex-direction: column;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 /* --- En-tête global --- */
@@ -142,7 +142,7 @@ onMounted(() => {
   font-weight: 700;
   font-size: 1.5rem;
   letter-spacing: -0.5px;
-  color: #000000;
+  color: var(--texte-fort);
 }
 
 .header-center {
@@ -172,7 +172,7 @@ onMounted(() => {
   flex-shrink: 0;
   width: 80px;
   box-sizing: border-box;
-  background: white;
+  background: var(--surface);
   border-radius: 40px;
   padding: 12px;
   display: flex;
@@ -185,8 +185,8 @@ onMounted(() => {
 
 .nav-home {
   flex-shrink: 0;
-  background-color: #111;
-  color: white;
+  background-color: var(--bouton);
+  color: var(--sur-bouton);
   width: 56px;
   height: 56px;
   border-radius: 20px;
@@ -198,15 +198,15 @@ onMounted(() => {
 
 .nav-home.active {
   box-shadow:
-    0 0 0 2px white,
-    0 0 0 4px #111;
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--bouton);
 }
 
 .sidebar-separator {
   width: 32px;
   height: 3px;
   border-radius: 2px;
-  background-color: #e4e6eb;
+  background-color: var(--fond-gris);
   margin: -4px 0;
 }
 
@@ -221,7 +221,7 @@ onMounted(() => {
   justify-content: center;
   font-size: 1.25rem;
   font-weight: 700;
-  color: #000;
+  color: #000000;
   cursor: pointer;
   text-decoration: none;
   transition:
@@ -237,14 +237,14 @@ onMounted(() => {
 .sidebar-bubble.active {
   border-radius: 18px;
   box-shadow:
-    0 0 0 2px white,
-    0 0 0 4px #111;
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--bouton);
 }
 
 .create-dashed {
   background: transparent;
-  border: 2px dashed #ccd0d5;
-  color: #65676b;
+  border: 2px dashed var(--bord-fort);
+  color: var(--texte-doux);
 }
 
 /* --- Modale Boîte de réception --- */

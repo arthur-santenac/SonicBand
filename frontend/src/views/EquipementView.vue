@@ -226,7 +226,7 @@ function removeMyEquipment(idEquipement) {
   margin: 0 auto;
   width: 100%;
   padding: 16px 40px 48px;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .content-header,
@@ -241,7 +241,7 @@ function removeMyEquipment(idEquipement) {
 h1,
 h2 {
   margin: 0 0 8px;
-  color: #000;
+  color: var(--texte-fort);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -256,14 +256,14 @@ h2 {
 
 .subtitle {
   margin: 0;
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 1rem;
 }
 
 .equipment-section,
 .my-equipment-section {
   padding: 24px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 20px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
@@ -281,8 +281,8 @@ h2 {
 
 .table-header {
   padding-bottom: 12px;
-  border-bottom: 2px solid #f0f2f5;
-  color: #65676b;
+  border-bottom: 2px solid var(--bord-pale);
+  color: var(--texte-doux);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -295,7 +295,7 @@ h2 {
 .equipment-item {
   min-height: 58px;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--bord-pale);
 }
 
 .equipment-item:last-child {
@@ -318,19 +318,19 @@ h2 {
 }
 
 .item-name {
-  color: #1c1e21;
+  color: var(--texte);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .item-owner {
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
 .empty-state {
   padding: 28px 12px;
-  color: #65676b;
+  color: var(--texte-doux);
   text-align: center;
 }
 
@@ -350,23 +350,23 @@ h2 {
 .btn-primary {
   margin-top: 4px;
   border: 0;
-  background: #1c1e21;
-  color: #fff;
+  background: var(--encre);
+  color: var(--sur-bouton);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #000;
+  background: var(--bouton-survol);
 }
 
 .btn-secondary {
-  border: 1px solid #ccd0d5;
+  border: 1px solid var(--bord-fort);
   background: transparent;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: #1c1e21;
-  background: #fff;
+  border-color: var(--encre);
+  background: var(--surface);
 }
 
 .btn-primary:disabled,
@@ -381,14 +381,14 @@ h2 {
   border: 0;
   border-radius: 20px;
   background: transparent;
-  color: #e63946;
+  color: var(--rouge-vif);
   font-family: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .btn-text-danger:hover:not(:disabled) {
-  background: #fdf0ef;
+  background: var(--rouge-pale);
 }
 
 .add-personal-button {
@@ -397,7 +397,7 @@ h2 {
 
 .error-message {
   margin: 0 0 16px;
-  color: #b42318;
+  color: var(--rouge-fonce);
 }
 
 .visually-hidden {

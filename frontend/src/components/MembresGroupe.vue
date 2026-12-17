@@ -186,7 +186,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 
 <style scoped>
 .membres-card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 24px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
@@ -197,13 +197,13 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   display: block;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #1c1e21;
+  color: var(--texte);
   margin: 0 0 8px 0;
 }
 
 .list-title {
   margin-top: 20px;
-  color: #65676b;
+  color: var(--texte-doux);
   font-weight: 500;
 }
 
@@ -219,21 +219,21 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   font-size: 0.95rem;
   padding: 12px 16px;
   border-radius: 12px;
-  border: 1px solid #ccd0d5;
-  background: #f4f5f7;
-  color: #1c1e21;
+  border: 1px solid var(--bord-fort);
+  background: var(--fond);
+  color: var(--texte);
 }
 
 .invite-row input:focus {
   outline: none;
-  border-color: #1c1e21;
-  background: white;
+  border-color: var(--encre);
+  background: var(--surface);
 }
 
 .btn-dark {
   font-family: inherit;
-  background: #1c1e21;
-  color: white;
+  background: var(--encre);
+  color: var(--sur-bouton);
   border: none;
   border-radius: 30px;
   padding: 10px 22px;
@@ -250,15 +250,15 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 .feedback {
   margin: 8px 0 0 0;
   font-size: 0.85rem;
-  color: #1e7a3a;
+  color: var(--vert);
 }
 
 .feedback.error {
-  color: #c0322b;
+  color: var(--rouge);
 }
 
 .muted {
-  color: #65676b;
+  color: var(--texte-doux);
   font-size: 0.9rem;
 }
 
@@ -273,7 +273,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   align-items: center;
   gap: 12px;
   padding: 12px 0;
-  border-top: 1px solid #f0f2f5;
+  border-top: 1px solid var(--bord-pale);
 }
 
 .member-bubble {
@@ -284,7 +284,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  color: #000;
+  color: #000000;
   flex-shrink: 0;
 }
 
@@ -297,12 +297,12 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 
 .member-info strong {
   font-size: 0.95rem;
-  color: #000;
+  color: var(--texte-fort);
 }
 
 .member-info span {
   font-size: 0.85rem;
-  color: #65676b;
+  color: var(--texte-doux);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -316,20 +316,20 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 }
 
 .tag-admin {
-  background: #1c1e21;
-  color: white;
+  background: var(--encre);
+  color: var(--sur-bouton);
 }
 
 .tag-membre {
-  background: #d6e4fd;
-  color: #1c3d7a;
+  background: var(--bleu-clair);
+  color: var(--bleu-texte);
 }
 
 .btn-role {
   font-family: inherit;
-  background: white;
-  border: 1px solid #ccd0d5;
-  color: #1c1e21;
+  background: var(--surface);
+  border: 1px solid var(--bord-fort);
+  color: var(--texte);
   border-radius: 30px;
   padding: 6px 14px;
   font-size: 0.85rem;
@@ -339,8 +339,8 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 }
 
 .btn-role:hover {
-  background: #f4f5f7;
-  border-color: #1c1e21;
+  background: var(--fond);
+  border-color: var(--encre);
 }
 
 .btn-role:disabled {
@@ -349,15 +349,15 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 }
 
 .tag-invite {
-  background: #e4e6eb;
-  color: #1c1e21;
+  background: var(--fond-gris);
+  color: var(--texte);
 }
 
 .btn-remove {
   font-family: inherit;
-  background: white;
-  border: 1px solid #e3a6a2;
-  color: #c0322b;
+  background: var(--surface);
+  border: 1px solid var(--rouge-bord);
+  color: var(--rouge);
   border-radius: 30px;
   padding: 6px 14px;
   font-size: 0.85rem;
@@ -366,7 +366,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 }
 
 .btn-remove:hover {
-  background: #fdf0ef;
+  background: var(--rouge-pale);
 }
 
 .bg-grey {

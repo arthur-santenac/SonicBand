@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .calendar-card {
-  background: white;
+  background: var(--surface);
   border-radius: 20px;
   padding: 16px 20px 20px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
@@ -216,21 +216,21 @@ onBeforeUnmount(() => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 1px solid #dcdfe4;
-  background: white;
+  border: 1px solid var(--bord);
+  background: var(--surface);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .nav-arrow:hover {
-  background: #f4f5f7;
+  background: var(--fond);
 }
 
 .nav-arrow:focus-visible,
 .current-week:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--bouton);
   outline-offset: 1px;
 }
 
@@ -240,8 +240,8 @@ onBeforeUnmount(() => {
   padding: 7px 14px;
   font-size: 0.85rem;
   font-weight: 500;
-  background: #eef0f3;
-  color: #1c1e21;
+  background: var(--fond-appuye);
+  color: var(--texte);
   cursor: pointer;
   font-family: inherit;
 }
@@ -252,7 +252,7 @@ onBeforeUnmount(() => {
 }
 
 .current-week:not(.active):hover {
-  background: #e4e6eb;
+  background: var(--fond-gris);
 }
 
 /* --- Mini-calendrier --- */
@@ -296,12 +296,12 @@ onBeforeUnmount(() => {
   font-size: 0.85rem;
   font-weight: 500;
   padding: 6px 0 10px;
-  color: #1c1e21;
+  color: var(--texte);
 }
 
 .day-head.today {
   font-weight: 700;
-  color: #2d62c8;
+  color: var(--bleu);
 }
 
 .hours {
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
 .hour-label {
   height: var(--hauteur-heure);
   font-size: 0.7rem;
-  color: #65676b;
+  color: var(--texte-doux);
   text-align: right;
   padding-right: 8px;
   transform: translateY(-0.45em);
@@ -326,17 +326,17 @@ onBeforeUnmount(() => {
 .day-col {
   grid-row: 2;
   position: relative;
-  border-left: 1px solid #eceef1;
-  background-image: linear-gradient(to bottom, #eceef1 1px, transparent 1px);
+  border-left: 1px solid var(--bord-pale);
+  background-image: linear-gradient(to bottom, var(--bord-pale) 1px, transparent 1px);
   background-size: 100% var(--hauteur-heure);
 }
 
 .day-col:last-child {
-  border-right: 1px solid #eceef1;
+  border-right: 1px solid var(--bord-pale);
 }
 
 .calendar .day-col {
-  border-bottom: 1px solid #eceef1;
+  border-bottom: 1px solid var(--bord-pale);
 }
 
 .bloc {
@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
 }
 
 .bloc:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--bouton);
   outline-offset: 1px;
   z-index: 3;
 }
@@ -379,8 +379,8 @@ onBeforeUnmount(() => {
   z-index: 10;
   min-width: 200px;
   max-width: 260px;
-  background: #1c1e21;
-  color: white;
+  background: var(--encre);
+  color: var(--sur-bouton);
   border-radius: 12px;
   padding: 10px 12px;
   font-size: 0.8rem;

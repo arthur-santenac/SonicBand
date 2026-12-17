@@ -28,12 +28,24 @@
     sans-serif;
 }
 
+@media screen {
+  [data-theme='sombre'] .auth-page {
+    --bg: #18191b;
+    --card: #242528;
+    --ink: #f1f2f4;
+    --muted: #b0b3b8;
+    --field: #2d2e32;
+    --line: #46494f;
+    --link: #8fb4f5;
+  }
+}
+
 .auth-card {
   width: 100%;
   max-width: 458px;
   padding: 38px;
   background: var(--card);
-  border: 1px solid #f1f2f5;
+  border: 1px solid var(--bord-pale);
   border-radius: 28px;
 }
 
@@ -95,7 +107,7 @@
 }
 
 .auth-page .field input::placeholder {
-  color: #8d8e9a;
+  color: var(--texte-pale);
 }
 
 .auth-page .field input:focus {
@@ -130,13 +142,13 @@
 
 .auth-page .btn-primary {
   margin-top: 4px;
-  color: #ffffff;
+  color: var(--sur-bouton);
   background: var(--ink);
   border: none;
 }
 
 .auth-page .btn-primary:hover {
-  background: #2c2b35;
+  background: var(--bouton-survol);
 }
 
 .auth-page .btn-secondary {
@@ -200,9 +212,9 @@
   margin: 0;
   padding: 12px 14px;
   font-size: 14px;
-  color: #b42318;
-  background: #fef3f2;
-  border: 1px solid #fecdca;
+  color: var(--rouge-fonce);
+  background: var(--rouge-pale);
+  border: 1px solid var(--rouge-bord-pale);
   border-radius: 12px;
 }
 
@@ -210,9 +222,9 @@
   margin: 0;
   padding: 12px 14px;
   font-size: 14px;
-  color: #1f4e8c;
-  background: #eff5fd;
-  border: 1px solid #c9dcf5;
+  color: var(--bleu-texte);
+  background: var(--bleu-pale);
+  border: 1px solid var(--bleu-bord);
   border-radius: 12px;
 }
 

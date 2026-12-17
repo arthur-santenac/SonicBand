@@ -17,6 +17,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
   - **Matériel** : matériel du groupe et des membres à emporter.
 - **Répertoires** : un répertoire par style, avec des morceaux, des liens d'écoute et des pièces jointes (partitions, tablatures…).
 - **Équipement** : le matériel de chaque membre et celui du groupe.
+- **Paramètres** : thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur).
 - **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.
 
 ## Lancer le projet
@@ -101,6 +102,7 @@ frontend/           application Vue (Vite)
   src/services/     appels à l'API
   src/stores/       état partagé (Pinia)
   src/composables/  useTempsReel (recharge un composant quand ses données changent),
-                    photo du groupe (affichage et envoi)
+                    useChargement et useAction (chargements, envois, erreurs),
+                    useTheme (clair / sombre), photo du groupe (affichage et envoi)
   src/utils/        fonctions de dates et d'affichage, avec leurs tests
 ```

@@ -36,11 +36,11 @@ h1 {
   font-size: 2rem;
   margin: 0;
   font-weight: 700;
-  color: #000;
+  color: var(--texte-fort);
   letter-spacing: -0.5px;
 }
 
 .empty-state {
-  color: #65676b;
+  color: var(--texte-doux);
 }
 </style>

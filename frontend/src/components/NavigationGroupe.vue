@@ -90,7 +90,7 @@ const TABS = [
 .group-tabs {
   display: flex;
   gap: 4px;
-  background-color: #e4e6eb;
+  background-color: var(--fond-gris);
   border-radius: 30px;
   padding: 5px;
 }
@@ -105,7 +105,7 @@ const TABS = [
   padding: 10px 18px;
   font-size: 0.95rem;
   font-weight: 500;
-  color: #65676b;
+  color: var(--texte-doux);
   white-space: nowrap;
   text-decoration: none;
   font-family: inherit;
@@ -113,8 +113,8 @@ const TABS = [
 }
 
 .tab.active {
-  background: white;
-  color: #1c1e21;
+  background: var(--surface);
+  color: var(--texte);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }

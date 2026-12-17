@@ -1,6 +1,7 @@
 <script setup>
 import { watch } from 'vue'
 import { RouterView } from 'vue-router'
+import '@/composables/useTheme' // applique le thème choisi
 import { useTempsReel } from '@/composables/useTempsReel'
 import { arreter, demarrer } from '@/services/tempsReel'
 import { useAuthStore } from '@/stores/auth'
