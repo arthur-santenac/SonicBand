@@ -13,7 +13,7 @@ import backend.database
 import backend.main
 import pytest
 from backend.auth import get_current_user
-from backend.config import get_settings
+from backend.config import Settings, get_settings
 from backend.database import get_db
 from backend.models import Utilisateur, UtilisateurGroupe
 from fastapi.testclient import TestClient
@@ -77,7 +77,7 @@ def api(engine):
 @pytest.fixture(autouse=True)
 def reglages_par_defaut(monkeypatch):
     """Les tests n'utilisent jamais les réglages e-mail et Google de la machine."""
-    for nom, champ in get_settings().model_fields.items():
+    for nom, champ in Settings.model_fields.items():
         if nom.startswith(("smtp_", "google_")):
             monkeypatch.setattr(get_settings(), nom, champ.default)
 

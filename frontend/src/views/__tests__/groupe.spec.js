@@ -76,6 +76,21 @@ describe('aperçu du groupe', () => {
     expect(page.texte()).toContain('Aucun événement prévu')
   })
 
+  it('supprime une date récurrente et les suivantes', async () => {
+    const dates = [5, 6, 7].map((id, i) =>
+      concert({ id_event: id, id_serie: 5, date_debut: `2030-11-${15 + 7 * i}` }),
+    )
+    evenementsApi.aVenir.mockResolvedValue(dates)
+    vi.spyOn(evenementsApi, 'supprimer').mockResolvedValue(null)
+    page = await monterPage('/groups/1')
+    await page.cliquer(page.racine.querySelectorAll('.btn-delete')[1])
+    expect(evenementsApi.supprimer).not.toHaveBeenCalled()
+    await page.cliquer('Cette date et les suivantes')
+    expect(evenementsApi.supprimer).toHaveBeenCalledWith('jeton', 1, 6, true)
+    expect(page.racine.querySelectorAll('.event-card')).toHaveLength(1)
+    expect(page.racine.querySelector('.supprimer-serie')).toBeNull()
+  })
+
   it('un admin fixe une date', async () => {
     vi.spyOn(evenementsApi, 'creer').mockResolvedValue(concert())
     page = await monterPage('/groups/1')

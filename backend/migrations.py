@@ -27,7 +27,11 @@ COLONNES_AJOUTEES = {
         ),
     ],
     "participation": [("commentaire", "VARCHAR(300)")],
-    "evenement": [("date_fin_event", "DATE"), ("heure_arrivee", "TIME")],
+    "evenement": [
+        ("date_fin_event", "DATE"),
+        ("heure_arrivee", "TIME"),
+        ("id_serie", "INTEGER"),
+    ],
 }
 
 # Colonnes devenues facultatives.

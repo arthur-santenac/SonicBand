@@ -57,6 +57,21 @@
       </label>
     </div>
 
+    <div class="row">
+      <label class="field">
+        <span class="field-label">Répétition</span>
+        <select v-model="form.semaines" aria-label="Répéter l'événement">
+          <option :value="null">Une seule fois</option>
+          <option :value="1">Chaque semaine</option>
+          <option :value="2">Toutes les deux semaines</option>
+        </select>
+      </label>
+      <label v-if="form.semaines" class="field">
+        <span class="field-label">Jusqu'au{{ nbDates ? ` (${nbDates} dates)` : '' }}</span>
+        <input v-model="form.jusquAu" type="date" :min="form.dateDebut" required />
+      </label>
+    </div>
+
     <label class="field">
       <span class="field-label">Emplacement</span>
       <input
@@ -82,13 +97,13 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
-import { TYPES_EVENEMENT, corpsEvenement, erreurFormulaire } from '@/utils/evenements'
+import { TYPES_EVENEMENT, corpsEvenement, erreurFormulaire, nombreDates } from '@/utils/evenements'
 import { toIso } from '@/utils/semaine'
 
 const props = defineProps({
@@ -114,6 +129,8 @@ function formulaireVide() {
     touteJournee: false,
     heureDebut: '19:00',
     heureFin: '22:00',
+    semaines: null,
+    jusquAu: '',
     lieu: '',
     titre: '',
   }
@@ -122,6 +139,7 @@ function formulaireVide() {
 const form = reactive(formulaireVide())
 const { enCours: envoi, erreur, lancer } = useAction()
 const succes = ref('')
+const nbDates = computed(() => nombreDates(form))
 
 // Le jour de fin suit le jour de début s'il se retrouve avant.
 function caler() {
@@ -144,17 +162,21 @@ watch(
   { immediate: true },
 )
 
+function messageAjout({ type, titre }, nb) {
+  if (nb > 1) return `${nb} dates ajoutées à l'aperçu du groupe.`
+  if (type === 'concert') return "Concert ajouté à l'aperçu du groupe."
+  if (type === 'repetition') return "Répétition ajoutée à l'aperçu du groupe."
+  return `« ${titre} » ajouté à l'aperçu du groupe.`
+}
+
 function envoyer() {
   succes.value = ''
   erreur.value = erreurFormulaire(form, toIso(new Date()))
   if (erreur.value) return
   lancer(async () => {
+    const nb = nbDates.value
     const evenement = await evenementsApi.creer(auth.token, props.idGrp, corpsEvenement(form))
-    succes.value =
-      {
-        concert: "Concert ajouté à l'aperçu du groupe.",
-        repetition: "Répétition ajoutée à l'aperçu du groupe.",
-      }[evenement.type] ?? `« ${evenement.titre} » ajouté à l'aperçu du groupe.`
+    succes.value = messageAjout(evenement, nb)
     Object.assign(form, formulaireVide())
     store.rafraichirGroupe(props.idGrp).catch(() => {})
     emit('cree', evenement)
@@ -234,7 +256,8 @@ fieldset .field-label {
 
 input[type='date'],
 input[type='time'],
-input[type='text'] {
+input[type='text'],
+select {
   border: 1px solid var(--bord-doux);
   background: var(--fond);
   border-radius: 12px;
@@ -247,7 +270,8 @@ input[type='text'] {
   min-width: 0;
 }
 
-.field input {
+.field input,
+.field select {
   height: 52px;
   line-height: inherit;
   transition:
@@ -259,7 +283,8 @@ input[type='text'] {
   color: var(--texte-pale);
 }
 
-input:focus {
+input:focus,
+select:focus {
   outline: 2px solid var(--bleu-vif);
   outline-offset: 1px;
 }

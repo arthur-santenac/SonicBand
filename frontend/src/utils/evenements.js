@@ -104,6 +104,15 @@ export function nbMusiciens(ev) {
   return ev.presents.length + ev.peut_etre.length + ev.absents.length + ev.sans_reponse.length
 }
 
+// Nombre de dates d'un évènement récurrent, ou 0 tant que le formulaire est incomplet.
+export function nombreDates(f) {
+  if (!f.semaines || !f.dateDebut || !f.jusquAu || f.jusquAu < f.dateDebut) return 0
+  const jours = Math.round((parseIso(f.jusquAu) - parseIso(f.dateDebut)) / 86_400_000)
+  return Math.floor(jours / (7 * f.semaines)) + 1
+}
+
+const NB_MAX_DATES = 52 // même limite que le serveur
+
 // Vérifie le formulaire « Fixer une date » avant l'envoi. Renvoie un message, ou '' si tout va bien.
 export function erreurFormulaire(f, aujourdHui) {
   if (f.type === 'autre' && !f.titre?.trim()) return "Donne un nom à l'événement."
@@ -115,6 +124,14 @@ export function erreurFormulaire(f, aujourdHui) {
     if (!f.heureDebut || !f.heureFin) return "Choisis l'heure de début et de fin."
     if (fin === f.dateDebut && f.heureFin <= f.heureDebut) {
       return "L'heure de fin doit être après l'heure de début."
+    }
+  }
+  if (f.semaines) {
+    const nb = nombreDates(f)
+    if (!nb) return "Choisis jusqu'à quelle date l'événement se répète."
+    if (nb > NB_MAX_DATES) return `Un événement se répète ${NB_MAX_DATES} fois au maximum.`
+    if (nombreDates({ semaines: f.semaines, dateDebut: f.dateDebut, jusquAu: fin }) > 1) {
+      return "L'événement dure plus longtemps que l'intervalle choisi."
     }
   }
   return ''
@@ -133,6 +150,10 @@ export function corpsEvenement(f) {
   if (!f.touteJournee) {
     corps.heure_debut = f.heureDebut
     corps.heure_fin = f.heureFin
+  }
+  if (f.semaines) {
+    corps.semaines = f.semaines
+    corps.jusqu_au = f.jusquAu
   }
   return corps
 }

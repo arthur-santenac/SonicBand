@@ -129,7 +129,10 @@ CREATE TABLE Evenement (
     heure_fin_event TIME,
     lieu_event VARCHAR(255),
     -- Heure à laquelle les musiciens doivent arriver (les autres infos sont dans Evenement_Info).
-    heure_arrivee TIME
+    heure_arrivee TIME,
+    -- Dates d'un évènement récurrent : toutes portent l'id de la première. Ce n'est pas une
+    -- clé étrangère, car la première date peut être supprimée sans les autres.
+    id_serie INT
 );
 
 CREATE TABLE Groupe_Evenement (

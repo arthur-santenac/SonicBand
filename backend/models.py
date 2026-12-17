@@ -346,6 +346,9 @@ class Evenement(Base):
     heure_fin_event: Mapped[time | None] = mapped_column(Time)
     lieu_event: Mapped[str | None] = mapped_column(String(255))
     heure_arrivee: Mapped[time | None] = mapped_column(Time)
+    # Dates d'un évènement récurrent : toutes portent l'id de la première. Ce n'est pas
+    # une clé étrangère, car la première date peut être supprimée sans les autres.
+    id_serie: Mapped[int | None] = mapped_column(Integer)
 
     groupes_associes: Mapped[list["GroupeEvenement"]] = relationship(
         back_populates="evenement", passive_deletes=True

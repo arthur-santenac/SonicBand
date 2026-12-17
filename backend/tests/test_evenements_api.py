@@ -196,6 +196,50 @@ def test_seul_un_admin_supprime_un_evenement(ctx):
     assert ctx.client.delete(url).status_code == 404
 
 
+def test_evenement_recurrent(ctx):
+    r = _creer(ctx, semaines=2, jusqu_au=_jour(1 + 14 * 3 + 5), date_fin=_jour(2))
+    assert r.status_code == 201
+    serie = _liste(ctx)
+    assert [(e["date_debut"], e["date_fin"]) for e in serie] == [
+        (_jour(1 + 14 * i), _jour(2 + 14 * i)) for i in range(4)
+    ]
+    assert {e["id_serie"] for e in serie} == {r.json()["id_event"]}
+
+    # Chaque date est indépendante : réponses, horaires, suppression.
+    url = f"/api/groupes/{ctx.id_grp}/evenements"
+    ids = [e["id_event"] for e in serie]
+    ctx.client.patch(f"{url}/{ids[1]}", json={"lieu": "La Cave"})
+    assert [e["lieu"] for e in _liste(ctx)] == [None, "La Cave", None, None]
+    assert ctx.client.delete(f"{url}/{ids[0]}").status_code == 204
+    assert ctx.client.delete(f"{url}/{ids[2]}?suivants=true").status_code == 204
+    assert [e["id_event"] for e in _liste(ctx)] == [ids[1]]
+
+
+def test_la_suppression_d_une_serie_garde_les_autres_evenements(ctx):
+    seul = _creer(ctx, date_debut=_jour(20)).json()
+    assert seul["id_serie"] is None
+    _creer(ctx, semaines=1, jusqu_au=_jour(30))
+    autre = _creer(ctx, semaines=1, jusqu_au=_jour(8)).json()
+    url = f"/api/groupes/{ctx.id_grp}/evenements/{autre['id_event']}?suivants=true"
+    ctx.client.delete(url)
+    assert len(_liste(ctx)) == 1 + 5
+
+
+@pytest.mark.parametrize(
+    "repetition",
+    [
+        {"semaines": 1},
+        {"semaines": 1, "jusqu_au": _jour(0)},
+        {"semaines": 1, "jusqu_au": _jour(1 + 7 * 52)},
+        {"semaines": 1, "jusqu_au": _jour(60), "date_fin": _jour(8)},
+        {"semaines": 3, "jusqu_au": _jour(60)},
+    ],
+)
+def test_repetitions_refusees(ctx, repetition):
+    assert _creer(ctx, **repetition).status_code == 422
+    assert _liste(ctx) == []
+
+
 def test_peut_etre_et_commentaire(ctx):
     url = f"/api/groupes/{ctx.id_grp}/evenements/{_creer(ctx).json()['id_event']}"
     _en(ctx, "Arthur")

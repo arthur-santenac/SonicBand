@@ -146,6 +146,7 @@ def _evenement_out(
         infos=infos or [],
         nb_morceaux=nb_morceaux,
         nb_equipements=nb_equipements,
+        id_serie=evenement.id_serie,
     )
 
 
@@ -289,21 +290,26 @@ def creer_evenement(
         if data.type == AUTRE
         else (data.titre or titre_auto(data.type, data.lieu))
     )
-    evenement = Evenement(
-        titre_event=titre[:255],
-        type=data.type,
-        date_event=data.date_debut,
-        date_fin_event=data.date_fin,
-        heure_debut_event=data.heure_debut,
-        heure_fin_event=data.heure_fin,
-        lieu_event=data.lieu,
-    )
-    db.add(evenement)
+    dates = [
+        Evenement(
+            titre_event=titre[:255],
+            type=data.type,
+            date_event=data.date_debut + decalage,
+            date_fin_event=data.date_fin and data.date_fin + decalage,
+            heure_debut_event=data.heure_debut,
+            heure_fin_event=data.heure_fin,
+            lieu_event=data.lieu,
+        )
+        for decalage in data.decalages()
+    ]
+    db.add_all(dates)
     db.flush()
-    db.add(GroupeEvenement(id_grp=id_grp, id_event=evenement.id_event))
+    for evenement in dates:
+        db.add(GroupeEvenement(id_grp=id_grp, id_event=evenement.id_event))
+        if len(dates) > 1:
+            evenement.id_serie = dates[0].id_event
     db.commit()
-    db.refresh(evenement)
-    return _sortie(db, id_grp, [evenement], membership.id_user)[0]
+    return _sortie(db, id_grp, dates[:1], membership.id_user)[0]
 
 
 @router.get("/evenements/{id_event}", response_model=EvenementOut)
@@ -322,7 +328,7 @@ def modifier_evenement(
     membership: GestionnaireMembership,
     db: DbSession,
 ) -> EvenementOut:
-    """Modifie les horaires, l'heure d'arrivée, le lieu ou le nom (évènement « autre »)."""
+    """Modifie une seule date : horaires, heure d'arrivée, lieu ou nom (évènement « autre »)."""
     evenement = _get_evenement(db, id_grp, id_event)
     envoyes = data.model_fields_set
 
@@ -369,22 +375,38 @@ def modifier_evenement(
 
 @router.delete("/evenements/{id_event}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_evenement(
-    id_grp: int, id_event: int, _membership: GestionnaireMembership, db: DbSession
+    id_grp: int,
+    id_event: int,
+    _membership: GestionnaireMembership,
+    db: DbSession,
+    suivants: Annotated[
+        bool, Query(description="Supprimer aussi les dates suivantes de la série")
+    ] = False,
 ) -> Response:
     evenement = _get_evenement(db, id_grp, id_event)
-    autres_groupes = db.scalar(
-        select(func.count())
-        .select_from(GroupeEvenement)
-        .where(GroupeEvenement.id_event == id_event, GroupeEvenement.id_grp != id_grp)
-    )
-    if autres_groupes:
-        db.execute(
-            GroupeEvenement.__table__.delete().where(
-                GroupeEvenement.id_event == id_event, GroupeEvenement.id_grp == id_grp
+    ids = {id_event}
+    if suivants and evenement.id_serie is not None:
+        ids.update(
+            e.id_event
+            for e in db.scalars(
+                _requete_evenements(id_grp).where(
+                    Evenement.id_serie == evenement.id_serie,
+                    Evenement.date_event >= evenement.date_event,
+                )
             )
         )
-    else:
-        supprimer_evenements(db, [evenement.id_event])
+    db.execute(
+        delete(GroupeEvenement).where(
+            GroupeEvenement.id_event.in_(ids), GroupeEvenement.id_grp == id_grp
+        )
+    )
+    # Un évènement partagé avec un autre groupe y reste.
+    partages = set(
+        db.scalars(
+            select(GroupeEvenement.id_event).where(GroupeEvenement.id_event.in_(ids))
+        )
+    )
+    supprimer_evenements(db, ids - partages)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

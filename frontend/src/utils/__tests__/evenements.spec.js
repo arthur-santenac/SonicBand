@@ -12,6 +12,7 @@ import {
   listeNoms,
   nbMorceauxTexte,
   nbMusiciens,
+  nombreDates,
   resumeProchainEvenement,
   resumeRepertoires,
   titreEvenement,
@@ -65,6 +66,28 @@ describe('nbMusiciens', () => {
   it('compte tous les musiciens, quelle que soit leur réponse', () => {
     const ev = { presents: [{}, {}], peut_etre: [{}], absents: [{}], sans_reponse: [{}, {}, {}] }
     expect(nbMusiciens(ev)).toBe(7)
+  })
+})
+
+describe('évènement récurrent', () => {
+  const f = { dateDebut: '2027-03-01', dateFin: '2027-03-01', touteJournee: true, semaines: 1 }
+
+  it("compte les dates, même au changement d'heure", () => {
+    expect(nombreDates({ ...f, jusquAu: '2027-03-29' })).toBe(5)
+    expect(nombreDates({ ...f, jusquAu: '2027-03-30', semaines: 2 })).toBe(3)
+    expect(nombreDates({ ...f, semaines: null })).toBe(0)
+  })
+
+  it('refuse une répétition impossible', () => {
+    const erreur = (champs) => erreurFormulaire({ ...f, ...champs }, '2027-01-01')
+    expect(erreur({ jusquAu: '2027-03-29' })).toBe('')
+    expect(erreur({ jusquAu: '' })).toContain("jusqu'à quelle date")
+    expect(erreur({ jusquAu: '2028-03-29' })).toContain('52 fois')
+    expect(erreur({ dateFin: '2027-03-08', jusquAu: '2027-03-29' })).toContain('intervalle')
+    expect(corpsEvenement({ ...f, jusquAu: '2027-03-29' })).toMatchObject({
+      semaines: 1,
+      jusqu_au: '2027-03-29',
+    })
   })
 })
 

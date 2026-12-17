@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -388,10 +388,14 @@ def _texte(value: str | None) -> str | None:
     return value.strip() or None
 
 
+NB_MAX_DATES = 52
+
+
 class EvenementIn(_HorairesIn):
     """« Fixer une date » : répétition, concert ou autre évènement (réservé aux admins).
 
     Pour un évènement « autre », le nom est obligatoire (ex. « Enregistrement studio »).
+    Avec `semaines`, l'évènement se répète toutes les 1 ou 2 semaines jusqu'à `jusqu_au`.
     """
 
     type: TypeEvenement
@@ -399,6 +403,8 @@ class EvenementIn(_HorairesIn):
     date_fin: date | None = None
     lieu: str | None = Field(default=None, max_length=255)
     titre: str | None = Field(default=None, max_length=255)
+    semaines: Literal[1, 2] | None = None
+    jusqu_au: date | None = None
 
     @field_validator("lieu", "titre")
     @classmethod
@@ -418,7 +424,28 @@ class EvenementIn(_HorairesIn):
             self.date_fin = None
         if self.type == "autre" and not self.titre:
             raise ValueError("Donne un nom à l'événement.")
+        if self.semaines is not None:
+            self._verifier_repetition()
         return self
+
+    def _verifier_repetition(self) -> None:
+        if self.jusqu_au is None or self.jusqu_au < self.date_debut:
+            raise ValueError("Choisis jusqu'à quelle date l'événement se répète.")
+        if (self.date_fin or self.date_debut) >= self.date_debut + self._intervalle:
+            raise ValueError("L'événement dure plus longtemps que l'intervalle choisi.")
+        if len(self.decalages()) > NB_MAX_DATES:
+            raise ValueError(f"Un événement se répète {NB_MAX_DATES} fois au maximum.")
+
+    @property
+    def _intervalle(self) -> timedelta:
+        return timedelta(weeks=self.semaines or 0)
+
+    def decalages(self) -> list[timedelta]:
+        """Écart entre la première date et chaque date de l'évènement."""
+        if self.semaines is None or self.jusqu_au is None:
+            return [timedelta(0)]
+        nb = (self.jusqu_au - self.date_debut) // self._intervalle + 1
+        return [self._intervalle * i for i in range(nb)]
 
 
 class EvenementUpdate(BaseModel):
@@ -506,6 +533,7 @@ class EvenementOut(BaseModel):
     infos: list[InfoEvenementOut] = []
     nb_morceaux: int = 0
     nb_equipements: int = 0
+    id_serie: int | None = None
 
 
 class ParticipationIn(BaseModel):

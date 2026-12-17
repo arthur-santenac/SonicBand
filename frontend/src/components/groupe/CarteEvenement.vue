@@ -14,6 +14,7 @@
         {{ libelleType(event.type, event.titre) }}
       </span>
       <span class="event-place">{{ event.lieu || 'Lieu à préciser' }}</span>
+      <span v-if="event.id_serie" class="event-serie">↻ Se répète</span>
     </div>
 
     <nav class="event-links" :aria-label="`Préparer : ${event.titre}`">
@@ -218,6 +219,11 @@ button {
   font-size: 0.95rem;
   font-weight: 500;
   color: var(--texte);
+}
+
+.event-serie {
+  font-size: 0.78rem;
+  color: var(--texte-doux);
 }
 
 .event-links {

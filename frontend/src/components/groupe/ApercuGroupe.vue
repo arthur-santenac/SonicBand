@@ -26,9 +26,16 @@
         :est-admin="estAdmin"
         :occupe="enCours === event.id_event"
         @repondre="(reponse, commentaire) => repondre(event, reponse, commentaire)"
-        @supprimer="supprimer(event)"
+        @supprimer="demanderSuppression(event)"
       />
     </ul>
+
+    <SupprimerSerie
+      v-if="serieASupprimer"
+      :event="serieASupprimer"
+      @fermer="serieASupprimer = null"
+      @supprimer="supprimerSerie"
+    />
 
     <!-- Fixer une date depuis l'aperçu (admins) -->
     <BaseModal v-if="formulaireOuvert" class="fixer-date" @fermer="formulaireOuvert = false">
@@ -47,6 +54,7 @@ import { onActivated, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import CarteEvenement from '@/components/groupe/CarteEvenement.vue'
+import SupprimerSerie from '@/components/groupe/SupprimerSerie.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
 import { useAction } from '@/composables/useAction'
 import { useChargement } from '@/composables/useChargement'
@@ -105,11 +113,29 @@ function repondre(event, reponse, commentaire) {
   }, event.id_event)
 }
 
-function supprimer(event) {
-  if (!window.confirm(`Supprimer « ${event.titre} » (${libelleJours(event)}) ?`)) return
+const serieASupprimer = ref(null)
+
+function demanderSuppression(event) {
+  if (event.id_serie) serieASupprimer.value = event
+  else if (window.confirm(`Supprimer « ${event.titre} » (${libelleJours(event)}) ?`)) {
+    supprimer(event)
+  }
+}
+
+function supprimerSerie(suivants) {
+  const event = serieASupprimer.value
+  serieASupprimer.value = null
+  supprimer(event, suivants)
+}
+
+function supprimer(event, suivants = false) {
   lancer(async () => {
-    await evenementsApi.supprimer(auth.token, props.groupe.id_grp, event.id_event)
-    evenements.value = evenements.value.filter((e) => e.id_event !== event.id_event)
+    await evenementsApi.supprimer(auth.token, props.groupe.id_grp, event.id_event, suivants)
+    evenements.value = evenements.value.filter(
+      (e) =>
+        e.id_event !== event.id_event &&
+        !(suivants && e.id_serie === event.id_serie && e.date_debut >= event.date_debut),
+    )
     store.rafraichirGroupe(props.groupe.id_grp).catch(() => {})
   }, event.id_event)
 }

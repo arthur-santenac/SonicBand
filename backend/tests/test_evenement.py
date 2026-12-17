@@ -16,4 +16,5 @@ def test_evenement_columns():
         "heure_fin_event",
         "lieu_event",
         "heure_arrivee",
+        "id_serie",
     }
