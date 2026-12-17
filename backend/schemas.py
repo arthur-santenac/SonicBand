@@ -142,6 +142,11 @@ class GroupeIn(BaseModel):
             raise ValueError("Le nom du groupe est obligatoire.")
         return v
 
+    @field_validator("description")
+    @classmethod
+    def description_nettoyee(cls, v: str | None) -> str | None:
+        return (v or "").strip() or None
+
 
 class GroupeOut(BaseModel):
     id_grp: int
@@ -264,10 +269,10 @@ class MorceauIn(BaseModel):
         return value
 
 
-class MorceauUpdate(BaseModel):
-    """Durée d'un morceau ; null pour l'effacer."""
+class MorceauUpdate(MorceauIn):
+    """Seuls les champs envoyés sont modifiés ; null efface un champ facultatif."""
 
-    duree: DureeMorceau | None
+    titre_song: str = Field(default="", min_length=1, max_length=255)
 
 
 class EquipementIn(BaseModel):

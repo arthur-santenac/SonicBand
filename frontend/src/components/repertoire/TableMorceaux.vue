@@ -66,6 +66,9 @@
             </label>
           </td>
           <td class="song-actions">
+            <button type="button" class="btn-edit" @click="emit('modifier', morceau)">
+              Modifier
+            </button>
             <button type="button" class="btn-delete" @click="emit('retirer', morceau)">
               Supprimer
             </button>
@@ -86,7 +89,14 @@ defineProps({
   // id du morceau dont on envoie les fichiers, ou false
   envoi: { type: [Number, Boolean], default: false },
 })
-const emit = defineEmits(['duree', 'joindre', 'telecharger', 'supprimer-fichier', 'retirer'])
+const emit = defineEmits([
+  'duree',
+  'joindre',
+  'telecharger',
+  'supprimer-fichier',
+  'modifier',
+  'retirer',
+])
 
 // Sans les fichiers dont la suppression peut encore être annulée.
 const fichiers = (morceau) =>
@@ -250,15 +260,22 @@ td a {
   opacity: 0.6;
 }
 
+.btn-edit,
 .btn-delete {
   padding: 7px 12px;
-  border: 1px solid var(--rouge);
+  border: 1px solid var(--bord-fort);
   border-radius: 22px;
-  color: var(--rouge);
+  margin: 2px;
+  color: var(--texte);
   background: var(--surface);
   font: inherit;
   font-size: 0.82rem;
   cursor: pointer;
+}
+
+.btn-delete {
+  border-color: var(--rouge);
+  color: var(--rouge);
 }
 
 .sr-only {
@@ -277,6 +294,7 @@ td a {
     padding-inline: 6px;
   }
 
+  .btn-edit,
   .btn-delete {
     padding: 6px 9px;
   }

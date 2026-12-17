@@ -1,5 +1,30 @@
 <template>
   <div class="actions-card">
+    <form v-if="estAdmin" class="action-row identite" @submit.prevent="enregistrer">
+      <label class="field">
+        <span class="field-label">Nom du groupe</span>
+        <input id="nom-groupe" v-model="identite.nom" maxlength="255" required />
+      </label>
+      <label class="field">
+        <span class="field-label">Description</span>
+        <textarea
+          id="description-groupe"
+          v-model="identite.description"
+          rows="3"
+          maxlength="2000"
+          placeholder="Style, ville, projet en cours…"
+        />
+      </label>
+      <BaseAlerte v-if="erreurIdentite">{{ erreurIdentite }}</BaseAlerte>
+      <button
+        type="submit"
+        class="btn-outline"
+        :disabled="envoiIdentite || identiteInchangee || !identite.nom.trim()"
+      >
+        Enregistrer
+      </button>
+    </form>
+
     <div v-if="estAdmin" class="action-row">
       <div class="photo-bubble" :class="couleur(idGrp)">
         <PhotoGroupe :nom="nomGroupe" :url="urlPhoto" />
@@ -108,7 +133,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -120,6 +145,7 @@ import { couleur, useGroupesStore } from '@/stores/groupes'
 const props = defineProps({
   idGrp: { type: Number, required: true },
   nomGroupe: { type: String, required: true },
+  description: { type: String, default: null },
   urlPhoto: { type: String, default: null },
   monRole: { type: String, default: 'membre' },
   // Nombre d'admins du groupe (null tant que la liste des membres n'est pas chargée).
@@ -130,6 +156,34 @@ const router = useRouter()
 const store = useGroupesStore()
 
 const estAdmin = computed(() => props.monRole === 'admin')
+
+const identiteActuelle = () => ({ nom: props.nomGroupe, description: props.description ?? '' })
+const identite = reactive(identiteActuelle())
+const { enCours: envoiIdentite, erreur: erreurIdentite, lancer: lancerIdentite } = useAction()
+const identiteInchangee = computed(() => {
+  const { nom, description } = identiteActuelle()
+  return identite.nom.trim() === nom && identite.description.trim() === description
+})
+
+// Changement fait par un autre admin : on le reprend, sans écraser une saisie en cours.
+watch(identiteActuelle, (actuelle, ancienne) => {
+  for (const champ of ['nom', 'description']) {
+    if (identite[champ] === ancienne[champ]) identite[champ] = actuelle[champ]
+  }
+})
+watch(
+  () => props.idGrp,
+  () => Object.assign(identite, identiteActuelle()),
+)
+
+const enregistrer = () =>
+  lancerIdentite(async () => {
+    await store.modifier(props.idGrp, {
+      nom: identite.nom.trim(),
+      description: identite.description.trim(),
+    })
+    Object.assign(identite, identiteActuelle())
+  })
 
 const inputPhoto = ref(null)
 const photo = useEnvoiPhoto(() => props.idGrp)
@@ -308,6 +362,27 @@ button:disabled {
   transition:
     border-color 0.15s,
     background-color 0.15s;
+}
+
+.identite {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.identite button {
+  align-self: flex-start;
+}
+
+.field textarea {
+  padding: 11px 14px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 12px;
+  background: var(--fond);
+  color: inherit;
+  font: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
 }
 
 .field input::placeholder {

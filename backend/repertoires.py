@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Annotated
 from urllib.parse import quote
 
@@ -10,7 +11,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload, undefer
 
 from backend.database import get_db
@@ -95,6 +96,16 @@ def _get_morceau(db: Session, id_grp: int, id_rep: int, id_song: int) -> Morceau
     return db.get(Morceau, id_song)
 
 
+def supprimer_morceaux_orphelins(db: Session, ids_song: Collection[int]) -> None:
+    """Supprime, parmi ces morceaux, ceux qui ne sont plus dans aucun répertoire."""
+    db.execute(
+        delete(Morceau).where(
+            Morceau.id_song.in_(ids_song),
+            Morceau.id_song.not_in(select(RepertoireMorceau.id_song)),
+        )
+    )
+
+
 def _get_piece_jointe(
     db: Session,
     id_grp: int,
@@ -139,6 +150,35 @@ def creer_repertoire(
     db.commit()
     db.refresh(repertoire)
     return _repertoire_out(db, repertoire)
+
+
+@router.patch("/repertoires/{id_rep}", response_model=RepertoireOut)
+def renommer_repertoire(
+    id_grp: int,
+    id_rep: int,
+    data: RepertoireIn,
+    _membership: Membership,
+    db: DbSession,
+) -> RepertoireOut:
+    repertoire = _get_repertoire(db, id_grp, id_rep)
+    repertoire.nom_rep = data.nom_rep
+    db.commit()
+    return _repertoire_out(db, repertoire)
+
+
+@router.delete("/repertoires/{id_rep}", status_code=status.HTTP_204_NO_CONTENT)
+def supprimer_repertoire(
+    id_grp: int, id_rep: int, _membership: Membership, db: DbSession
+) -> Response:
+    """Supprime le répertoire et ses morceaux, sauf ceux d'un autre répertoire."""
+    _get_repertoire(db, id_grp, id_rep)
+    ids_song = db.scalars(
+        select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_rep == id_rep)
+    ).all()
+    db.execute(delete(Repertoire).where(Repertoire.id_rep == id_rep))
+    supprimer_morceaux_orphelins(db, ids_song)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post(
@@ -189,7 +229,10 @@ def modifier_morceau(
     db: DbSession,
 ) -> MorceauOut:
     morceau = _get_morceau(db, id_grp, id_rep, id_song)
-    morceau.duree_song = data.duree
+    for champ in data.model_fields_set:
+        setattr(
+            morceau, "duree_song" if champ == "duree" else champ, getattr(data, champ)
+        )
     db.commit()
     position = db.get(RepertoireMorceau, (id_rep, id_song)).position
     return _morceau_out(morceau, position)
@@ -209,13 +252,7 @@ def retirer_morceau(
         )
     db.delete(association)
     db.flush()
-    encore_utilise = db.scalar(
-        select(func.count())
-        .select_from(RepertoireMorceau)
-        .where(RepertoireMorceau.id_song == id_song)
-    )
-    if not encore_utilise:
-        db.execute(Morceau.__table__.delete().where(Morceau.id_song == id_song))
+    supprimer_morceaux_orphelins(db, [id_song])
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

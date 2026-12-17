@@ -17,9 +17,17 @@ export const repertoiresApi = {
       body: morceau,
       token,
     }),
-  // `duree` en secondes, ou null.
-  changerDuree: (token, idGrp, idRep, idSong, duree) =>
-    apiFetch(morceauUrl(idGrp, idRep, idSong), { method: 'PATCH', body: { duree }, token }),
+  renommer: (token, idGrp, idRep, nomRep) =>
+    apiFetch(`/api/groupes/${idGrp}/repertoires/${idRep}`, {
+      method: 'PATCH',
+      body: { nom_rep: nomRep },
+      token,
+    }),
+  supprimer: (token, idGrp, idRep) =>
+    apiFetch(`/api/groupes/${idGrp}/repertoires/${idRep}`, { method: 'DELETE', token }),
+  // `champs` : ceux à modifier seulement. La durée est en secondes, ou null.
+  modifierMorceau: (token, idGrp, idRep, idSong, champs) =>
+    apiFetch(morceauUrl(idGrp, idRep, idSong), { method: 'PATCH', body: champs, token }),
   retirerMorceau: (token, idGrp, idRep, idSong, options) =>
     apiFetch(morceauUrl(idGrp, idRep, idSong), {
       ...options,

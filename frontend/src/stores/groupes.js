@@ -55,6 +55,10 @@ export const useGroupesStore = defineStore('groupes', () => {
     mettreAJour(await groupesApi.detail(token(), idGrp))
   }
 
+  async function modifier(idGrp, champs) {
+    mettreAJour(await groupesApi.modifier(token(), idGrp, champs))
+  }
+
   async function changerPhoto(idGrp, photo) {
     const groupe = await groupesApi.changerPhoto(token(), idGrp, photo)
     mettreAJour(groupe)
@@ -107,6 +111,7 @@ export const useGroupesStore = defineStore('groupes', () => {
     charger,
     creer,
     rafraichirGroupe,
+    modifier,
     changerPhoto,
     retirerPhoto,
     supprimer,

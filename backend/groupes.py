@@ -26,7 +26,6 @@ from backend.models import (
     GroupeEvenement,
     GroupePhoto,
     Invitation,
-    Morceau,
     Repertoire,
     RepertoireMorceau,
     Utilisateur,
@@ -40,6 +39,7 @@ from backend.permissions import (
     Membership,
     peut_retirer,
 )
+from backend.repertoires import supprimer_morceaux_orphelins
 from backend.schemas import (
     GroupeIn,
     GroupeOut,
@@ -130,6 +130,17 @@ def detail_groupe(id_grp: int, membership: Membership, db: DbSession) -> GroupeO
     return _groupe_out(db, db.get(Groupe, id_grp), membership.role)
 
 
+@router.patch("/groupes/{id_grp}", response_model=GroupeOut)
+def modifier_groupe(
+    id_grp: int, data: GroupeIn, membership: GestionnaireMembership, db: DbSession
+) -> GroupeOut:
+    groupe = db.get(Groupe, id_grp)
+    groupe.nom_grp = data.nom
+    groupe.description_grp = data.description
+    db.commit()
+    return _groupe_out(db, groupe, membership.role)
+
+
 def _supprimer_groupe(db: Session, id_grp: int) -> None:
     """Supprime le groupe et ce qui n'appartenait qu'à lui.
 
@@ -158,12 +169,7 @@ def _supprimer_groupe(db: Session, id_grp: int) -> None:
         )
     )
     supprimer_evenements(db, set(ids_event) - partages)
-    db.execute(
-        delete(Morceau).where(
-            Morceau.id_song.in_(ids_song),
-            Morceau.id_song.not_in(select(RepertoireMorceau.id_song)),
-        )
-    )
+    supprimer_morceaux_orphelins(db, ids_song)
     db.execute(
         delete(Equipement).where(
             Equipement.id_equipement.in_(ids_equipement),

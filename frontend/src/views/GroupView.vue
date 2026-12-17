@@ -20,6 +20,7 @@
         <ActionsGroupe
           :id-grp="groupe.id_grp"
           :nom-groupe="groupe.nom_grp"
+          :description="groupe.description_grp"
           :url-photo="groupe.url_photo"
           :mon-role="groupe.mon_role"
           :nb-admins="nbAdmins"

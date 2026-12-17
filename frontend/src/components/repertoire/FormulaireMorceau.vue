@@ -1,24 +1,26 @@
-<!-- Ajout d'un morceau au répertoire, avec ses pièces jointes. -->
+<!-- Ajout d'un morceau au répertoire, avec ses pièces jointes, ou modification de `morceau`. -->
 <template>
   <aside class="add-card">
-    <h3>Ajouter un morceau</h3>
+    <h3 :id="morceau ? 'titre-modification' : undefined">
+      {{ morceau ? 'Modifier le morceau' : 'Ajouter un morceau' }}
+    </h3>
     <form class="manual-form" @submit.prevent="envoyer">
-      <label for="titre-morceau">Titre</label>
-      <input id="titre-morceau" v-model="titre" maxlength="255" required />
-      <label for="artiste-morceau">Artiste</label>
-      <input id="artiste-morceau" v-model="artiste" maxlength="255" />
-      <label for="duree-morceau">Durée</label>
-      <input id="duree-morceau" v-model="duree" maxlength="5" placeholder="3:45" />
-      <label for="youtube-morceau">Lien d'écoute (YouTube, Spotify…)</label>
+      <label :for="`titre-morceau${suffixe}`">Titre</label>
+      <input :id="`titre-morceau${suffixe}`" v-model="titre" maxlength="255" required />
+      <label :for="`artiste-morceau${suffixe}`">Artiste</label>
+      <input :id="`artiste-morceau${suffixe}`" v-model="artiste" maxlength="255" />
+      <label :for="`duree-morceau${suffixe}`">Durée</label>
+      <input :id="`duree-morceau${suffixe}`" v-model="duree" maxlength="5" placeholder="3:45" />
+      <label :for="`youtube-morceau${suffixe}`">Lien d'écoute (YouTube, Spotify…)</label>
       <input
-        id="youtube-morceau"
+        :id="`youtube-morceau${suffixe}`"
         v-model="lien"
         type="url"
         maxlength="255"
         placeholder="https://youtube.com/…"
       />
-      <label for="pj-morceau">Pièces jointes</label>
-      <div class="file-drop">
+      <label v-if="!morceau" for="pj-morceau">Pièces jointes</label>
+      <div v-if="!morceau" class="file-drop">
         <input id="pj-morceau" type="file" multiple @change="choisirFichiers" />
         <p class="hint">
           Partition, tablature, maquette audio, paroles… {{ NB_MAX_PJ }} fichiers de
@@ -43,8 +45,10 @@
           </li>
         </ul>
       </div>
+      <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
       <button type="submit" class="btn-primary" :disabled="envoi">
-        {{ envoi ? 'Ajout…' : 'Ajouter au répertoire' }}
+        <template v-if="morceau">{{ envoi ? 'Enregistrement…' : 'Enregistrer' }}</template>
+        <template v-else>{{ envoi ? 'Ajout…' : 'Ajouter au répertoire' }}</template>
       </button>
     </form>
   </aside>
@@ -52,19 +56,24 @@
 
 <script setup>
 import { ref } from 'vue'
-import { ERREUR_DUREE, lireDuree } from '@/utils/duree'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import { ERREUR_DUREE, formatDuree, lireDuree } from '@/utils/duree'
 import { NB_MAX_PJ, TAILLE_MAX_MO, iconeFichier, verifierFichiers } from '@/utils/fichiers'
 
-defineProps({
+const props = defineProps({
+  // Morceau à modifier ; null pour en ajouter un.
+  morceau: { type: Object, default: null },
+  erreur: { type: String, default: '' },
   envoi: { type: Boolean, default: false },
 })
 // `probleme` : message d'erreur à afficher, ou '' pour l'effacer.
 const emit = defineEmits(['ajouter', 'probleme'])
 
-const titre = ref('')
-const artiste = ref('')
-const duree = ref('')
-const lien = ref('')
+const suffixe = props.morceau ? '-modif' : ''
+const titre = ref(props.morceau?.titre_song ?? '')
+const artiste = ref(props.morceau?.compositeur ?? '')
+const duree = ref(props.morceau?.duree ? formatDuree(props.morceau.duree) : '')
+const lien = ref(props.morceau?.lien_youtube ?? '')
 const fichiers = ref([])
 
 function choisirFichiers(event) {
@@ -83,7 +92,7 @@ function envoyer() {
     titre_song: titre.value.trim(),
     compositeur: artiste.value.trim() || null,
     lien_youtube: lien.value.trim() || null,
-    url_img: null,
+    url_img: props.morceau?.url_img ?? null,
     duree: secondes,
   }
   emit('ajouter', morceau, [...fichiers.value])

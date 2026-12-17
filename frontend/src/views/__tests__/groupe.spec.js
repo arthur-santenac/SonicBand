@@ -183,7 +183,7 @@ describe('onglet Répertoires', () => {
   })
 
   it("change la durée d'un morceau", async () => {
-    vi.spyOn(repertoiresApi, 'changerDuree').mockResolvedValue({ id_song: 1, duree: 400 })
+    vi.spyOn(repertoiresApi, 'modifierMorceau').mockResolvedValue({ id_song: 1, duree: 400 })
     page = await monterPage('/groups/1?tab=repertoires')
     await page.cliquer('6:30')
     await page.saisir('tbody .edition input', '6:99')
@@ -191,21 +191,62 @@ describe('onglet Répertoires', () => {
     expect(page.racine.querySelector('tbody [role="alert"]').textContent).toContain('3:45')
     await page.saisir('tbody .edition input', '6:40')
     await page.envoyer('tbody .edition')
-    expect(repertoiresApi.changerDuree).toHaveBeenCalledWith('jeton', 1, 1, 1, 400)
+    expect(repertoiresApi.modifierMorceau).toHaveBeenCalledWith('jeton', 1, 1, 1, { duree: 400 })
     expect(page.bouton('6:40')).toBeDefined()
+  })
+
+  it('modifie un morceau dans une fenêtre', async () => {
+    vi.spyOn(repertoiresApi, 'modifierMorceau').mockResolvedValue({
+      ...repertoire().morceaux[0],
+      titre_song: 'Innuendo (live)',
+    })
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.cliquer('Modifier')
+    await page.saisir('#titre-morceau-modif', 'Innuendo (live)')
+    await page.envoyer('.modifier-morceau form')
+    expect(repertoiresApi.modifierMorceau).toHaveBeenCalledWith(
+      'jeton',
+      1,
+      1,
+      1,
+      expect.objectContaining({
+        titre_song: 'Innuendo (live)',
+        lien_youtube: 'https://youtu.be/x',
+        duree: 390,
+      }),
+    )
+    expect(page.racine.querySelector('.modifier-morceau')).toBeNull()
+    expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo (live)')
+  })
+
+  it('renomme puis supprime un répertoire', async () => {
+    vi.spyOn(repertoiresApi, 'renommer').mockResolvedValue({ nom_rep: 'Hard rock' })
+    vi.spyOn(repertoiresApi, 'supprimer').mockResolvedValue(null)
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.cliquer('Renommer')
+    await page.saisir('.renommer input', ' Hard rock ')
+    await page.envoyer('.renommer')
+    expect(repertoiresApi.renommer).toHaveBeenCalledWith('jeton', 1, 1, 'Hard rock')
+    expect(page.racine.querySelector('option').textContent).toContain('Hard rock')
+
+    await page.cliquer('Supprimer le répertoire')
+    expect(repertoiresApi.supprimer).not.toHaveBeenCalled()
+    await page.cliquer(page.racine.querySelector('.confirmation-modale .danger'))
+    expect(repertoiresApi.supprimer).toHaveBeenCalledWith('jeton', 1, 1)
+    expect(page.racine.querySelector('select').value).toBe('2')
   })
 
   it('retire un morceau et crée un répertoire', async () => {
     vi.spyOn(repertoiresApi, 'retirerMorceau').mockResolvedValue(null)
     vi.spyOn(repertoiresApi, 'creer').mockResolvedValue({ id_rep: 3, nom_rep: 'Pop', morceaux: [] })
     page = await monterPage('/groups/1?tab=repertoires')
-    await page.cliquer(page.racine.querySelector('.song-actions button'))
+    await page.cliquer(page.racine.querySelector('.song-actions .btn-delete'))
     expect(page.texte()).toContain('Aucun morceau pour le moment')
     await page.cliquer('Annuler')
     expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo')
     expect(repertoiresApi.retirerMorceau).not.toHaveBeenCalled()
 
-    await page.cliquer(page.racine.querySelector('.song-actions button'))
+    await page.cliquer(page.racine.querySelector('.song-actions .btn-delete'))
     expect(page.texte()).toContain('Innuendo retiré du répertoire.')
 
     await page.saisir('#nouveau-repertoire', 'Pop')
@@ -256,6 +297,24 @@ describe('onglet Membres', () => {
     expect(groupesApi.retirerMembre).toHaveBeenCalledWith('jeton', 1, 2)
   })
 
+  it('un admin change le nom et la description du groupe', async () => {
+    vi.spyOn(groupesApi, 'modifier').mockResolvedValue({
+      ...QUEEN,
+      nom_grp: 'Queen II',
+      description_grp: 'Rock',
+    })
+    page = await monterPage('/groups/1?tab=membres')
+    await page.saisir('#nom-groupe', 'Queen II')
+    await page.saisir('#description-groupe', 'Rock')
+    await page.envoyer('.identite')
+    expect(groupesApi.modifier).toHaveBeenCalledWith('jeton', 1, {
+      nom: 'Queen II',
+      description: 'Rock',
+    })
+    expect(page.racine.querySelector('.group-header').textContent).toContain('Queen II')
+    expect(page.racine.querySelector('.group-header').textContent).toContain('Rock')
+  })
+
   it('un membre change ses propres rôles de musicien', async () => {
     vi.spyOn(groupesApi, 'changerFonctions').mockResolvedValue({
       fonctions: ['Chant', 'Thérémine'],
@@ -277,6 +336,7 @@ describe('onglet Membres', () => {
     page = await monterPage('/groups/1?tab=membres', { groupes: MEMBRE })
     expect(page.texte()).toContain('Arthur')
     expect(page.racine.querySelector('.invite-form')).toBeNull()
+    expect(page.racine.querySelector('.identite')).toBeNull()
     expect(page.racine.querySelector('.member-row .btn-remove')).toBeNull()
   })
 })

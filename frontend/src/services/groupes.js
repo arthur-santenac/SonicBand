@@ -5,6 +5,9 @@ export const groupesApi = {
   mesGroupes: (token) => apiFetch('/api/groupes', { token }),
   creer: (token, nom) => apiFetch('/api/groupes', { method: 'POST', body: { nom }, token }),
   detail: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}`, { token }),
+  // `champs` : { nom, description }
+  modifier: (token, idGrp, champs) =>
+    apiFetch(`/api/groupes/${idGrp}`, { method: 'PATCH', body: champs, token }),
   supprimer: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}`, { method: 'DELETE', token }),
   quitter: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}/quitter`, { method: 'POST', token }),
 

@@ -1,5 +1,11 @@
 import pytest
-from backend.models import Groupe, Utilisateur, UtilisateurGroupe
+from backend.models import (
+    Groupe,
+    Morceau,
+    RepertoireMorceau,
+    Utilisateur,
+    UtilisateurGroupe,
+)
 from sqlalchemy.orm import Session
 
 
@@ -139,3 +145,71 @@ def test_refuse_un_lien_qui_n_est_pas_une_page_web(ctx):
             json={"titre_song": "Piège", champ: " JavaScript:alert(1)"},
         )
         assert r.status_code == 422
+
+
+def _creer(ctx, nom, *titres):
+    base = f"/api/groupes/{ctx.id_grp}/repertoires"
+    rep = ctx.client.post(base, json={"nom_rep": nom}).json()
+    url = f"{base}/{rep['id_rep']}"
+    songs = [
+        ctx.client.post(f"{url}/morceaux", json={"titre_song": t, "duree": 100}).json()
+        for t in titres
+    ]
+    return url, songs
+
+
+def test_modifie_un_morceau_sans_toucher_aux_champs_absents(ctx):
+    url, [song] = _creer(ctx, "Rock", "Litium")
+    morceau = f"{url}/morceaux/{song['id_song']}"
+    ctx.courant["id"] = ctx.ids["Arthur"]
+    r = ctx.client.patch(
+        morceau, json={"titre_song": " Lithium ", "compositeur": "Nirvana"}
+    )
+    assert r.status_code == 200
+    assert r.json()["titre_song"] == "Lithium"
+    assert r.json()["compositeur"] == "Nirvana"
+    assert r.json()["duree"] == 100
+    r = ctx.client.patch(morceau, json={"compositeur": ""})
+    assert r.json()["compositeur"] is None
+    for corps in (
+        {"titre_song": " "},
+        {"titre_song": None},
+        {"lien_youtube": "javascript:x"},
+    ):
+        assert ctx.client.patch(morceau, json=corps).status_code == 422
+
+
+def test_renomme_un_repertoire(ctx):
+    url, _ = _creer(ctx, "Rok")
+    ctx.courant["id"] = ctx.ids["Arthur"]
+    assert ctx.client.patch(url, json={"nom_rep": "Rock"}).json()["nom_rep"] == "Rock"
+    assert ctx.client.patch(url, json={"nom_rep": " "}).status_code == 422
+    ctx.courant["id"] = 999
+    assert ctx.client.patch(url, json={"nom_rep": "X"}).status_code == 404
+    assert ctx.client.delete(url).status_code == 404
+
+
+def test_supprimer_un_repertoire_garde_les_morceaux_partages(ctx):
+    rock, [seul, partage] = _creer(ctx, "Rock", "Seul", "Partagé")
+    jazz, _ = _creer(ctx, "Jazz")
+    with Session(ctx.engine) as db:
+        db.add(
+            RepertoireMorceau(
+                id_rep=int(jazz.rsplit("/", 1)[1]), id_song=partage["id_song"]
+            )
+        )
+        db.commit()
+    assert ctx.client.delete(rock).status_code == 204
+    reste = ctx.client.get(f"/api/groupes/{ctx.id_grp}/repertoires").json()
+    assert [r["nom_rep"] for r in reste] == ["Jazz"]
+    assert [m["titre_song"] for m in reste[0]["morceaux"]] == ["Partagé"]
+    with Session(ctx.engine) as db:
+        assert db.get(Morceau, seul["id_song"]) is None
+
+
+def test_repertoire_d_un_autre_groupe_introuvable(ctx):
+    url, _ = _creer(ctx, "Rock")
+    autre = ctx.client.post("/api/groupes", json={"nom": "Autre"}).json()
+    ailleurs = f"/api/groupes/{autre['id_grp']}/repertoires/{url.rsplit('/', 1)[1]}"
+    assert ctx.client.patch(ailleurs, json={"nom_rep": "X"}).status_code == 404
+    assert ctx.client.delete(ailleurs).status_code == 404

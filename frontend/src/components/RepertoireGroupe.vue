@@ -41,7 +41,25 @@
       <section class="songs-card" :aria-label="`Morceaux de ${repertoireActif.nom_rep}`">
         <div class="songs-count">
           <strong>{{ nbMorceauxTexte(visibles(repertoireActif).length) }}</strong>
-          <span>{{ repertoireActif.nom_rep }}</span>
+          <form v-if="nomModifie !== null" class="renommer" @submit.prevent="renommer">
+            <input v-model="nomModifie" maxlength="255" required aria-label="Nom du répertoire" />
+            <button type="submit" :disabled="repertoireEnCours || !nomModifie.trim()">
+              Enregistrer
+            </button>
+            <button type="button" @click="nomModifie = null">Annuler</button>
+          </form>
+          <div v-else class="renommer">
+            <span>{{ repertoireActif.nom_rep }}</span>
+            <button type="button" @click="nomModifie = repertoireActif.nom_rep">Renommer</button>
+            <button
+              type="button"
+              class="danger"
+              :disabled="repertoireEnCours"
+              @click="supprimerRepertoire"
+            >
+              Supprimer le répertoire
+            </button>
+          </div>
         </div>
 
         <p v-if="visibles(repertoireActif).length === 0" class="empty-state">
@@ -55,6 +73,7 @@
           @joindre="ajouterAuMorceau"
           @telecharger="telecharger"
           @supprimer-fichier="supprimerPieceJointe"
+          @modifier="ouvrirModification"
           @retirer="retirerMorceau"
         />
       </section>
@@ -67,6 +86,22 @@
       />
     </div>
     <p v-else class="empty-state">Crée un répertoire pour commencer à ajouter des morceaux.</p>
+
+    <BaseModal
+      v-if="morceauModifie"
+      class="modifier-morceau"
+      id-titre="titre-modification"
+      @fermer="morceauModifie = null"
+    >
+      <FormulaireMorceau
+        :morceau="morceauModifie"
+        :envoi="modificationEnCours"
+        :erreur="erreur"
+        @ajouter="enregistrerMorceau"
+        @probleme="erreur = $event"
+      />
+      <button type="button" class="fermer" @click="morceauModifie = null">Annuler</button>
+    </BaseModal>
   </section>
 </template>
 
@@ -74,7 +109,9 @@
 import { computed, ref, watch } from 'vue'
 import FormulaireMorceau from '@/components/repertoire/FormulaireMorceau.vue'
 import TableMorceaux from '@/components/repertoire/TableMorceaux.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAction } from '@/composables/useAction'
+import { confirmer } from '@/composables/useConfirmation'
 import { useChargement } from '@/composables/useChargement'
 import { useSuppressionDifferee, validerSuppression } from '@/composables/useSuppressionDifferee'
 import { useTempsReel } from '@/composables/useTempsReel'
@@ -99,7 +136,8 @@ const message = ref('')
 const { enCours: envoiRepertoire, lancer: lancerCreation } = useAction(erreur)
 const { enCours: envoiManuel, lancer: lancerAjout } = useAction(erreur)
 const { enCours: morceauEnEnvoi, lancer: lancerEnvoi } = useAction(erreur)
-const { enCours: dureeEnCours, lancer: lancerDuree } = useAction(erreur)
+const { enCours: modificationEnCours, lancer: lancerModification } = useAction(erreur)
+const { enCours: repertoireEnCours, lancer: lancerRepertoire } = useAction(erreur)
 const nouveauNom = ref('')
 const formulaire = ref(null)
 
@@ -125,6 +163,8 @@ const {
   },
 )
 
+watch(idRepertoire, () => (nomModifie.value = null))
+
 watch(
   () => props.idGrp,
   () => {
@@ -138,7 +178,11 @@ watch(
 useTempsReel(() => charger({ silencieux: true }), {
   idGrp: () => props.idGrp,
   occupe: () =>
-    envoiRepertoire.value || envoiManuel.value || morceauEnEnvoi.value || dureeEnCours.value,
+    envoiRepertoire.value ||
+    envoiManuel.value ||
+    morceauEnEnvoi.value ||
+    modificationEnCours.value ||
+    repertoireEnCours.value,
 })
 
 function creerRepertoire() {
@@ -236,21 +280,72 @@ function ajouterMorceau(nouveau, fichiers) {
   })
 }
 
-function changerDuree(morceau, duree) {
+function appliquerModification(morceau, champs) {
   message.value = ''
   const { id_rep: idRep } = repertoireActif.value
-  lancerDuree(async () => {
-    const maj = await repertoiresApi.changerDuree(
+  return lancerModification(async () => {
+    const maj = await repertoiresApi.modifierMorceau(
       auth.token,
       props.idGrp,
       idRep,
       morceau.id_song,
-      duree,
+      champs,
     )
-    // Un morceau peut être dans plusieurs répertoires.
+    ignorerEnCours()
+    // Un morceau peut être dans plusieurs répertoires, à une position différente.
     for (const m of repertoires.value.flatMap((r) => r.morceaux)) {
-      if (m.id_song === maj.id_song) m.duree = maj.duree
+      if (m.id_song === maj.id_song) Object.assign(m, maj, { position: m.position })
     }
+  })
+}
+
+const changerDuree = (morceau, duree) => appliquerModification(morceau, { duree })
+
+const morceauModifie = ref(null)
+
+function ouvrirModification(morceau) {
+  erreur.value = ''
+  morceauModifie.value = morceau
+}
+
+async function enregistrerMorceau(champs) {
+  if (await appliquerModification(morceauModifie.value, champs)) morceauModifie.value = null
+}
+
+const nomModifie = ref(null) // nouveau nom en cours de saisie, ou null
+
+function renommer() {
+  message.value = ''
+  const rep = repertoireActif.value
+  lancerRepertoire(async () => {
+    const maj = await repertoiresApi.renommer(
+      auth.token,
+      props.idGrp,
+      rep.id_rep,
+      nomModifie.value.trim(),
+    )
+    rep.nom_rep = maj.nom_rep
+    nomModifie.value = null
+  })
+}
+
+async function supprimerRepertoire() {
+  const rep = repertoireActif.value
+  const accord = await confirmer({
+    titre: `Supprimer le répertoire « ${rep.nom_rep} » ?`,
+    texte:
+      'Ses morceaux et leurs pièces jointes seront supprimés, et retirés des setlists, sauf ' +
+      "ceux qui sont aussi dans un autre répertoire. C'est définitif.",
+  })
+  if (!accord) return
+  message.value = ''
+  lancerRepertoire(async () => {
+    await validerSuppression()
+    await repertoiresApi.supprimer(auth.token, props.idGrp, rep.id_rep)
+    ignorerEnCours()
+    repertoires.value = repertoires.value.filter((r) => r.id_rep !== rep.id_rep)
+    idRepertoire.value = repertoires.value[0]?.id_rep ?? null
+    message.value = `Répertoire « ${rep.nom_rep} » supprimé.`
   })
 }
 
@@ -392,6 +487,60 @@ button:disabled {
   margin-bottom: 14px;
   color: var(--texte-gris);
   font-size: 0.9rem;
+}
+
+.renommer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.renommer input {
+  padding: 6px 10px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 10px;
+  background: var(--champ);
+  color: var(--texte);
+  font: inherit;
+}
+
+.renommer button,
+.fermer {
+  padding: 5px 12px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.renommer .danger {
+  border-color: var(--rouge-bord);
+  color: var(--rouge);
+}
+
+.modifier-morceau :deep(.modale) {
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.modifier-morceau :deep(.add-card) {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.fermer {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 8px;
+  font-size: 1rem;
 }
 
 .songs-count strong {

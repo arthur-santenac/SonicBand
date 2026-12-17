@@ -41,7 +41,10 @@
       hidden
       @change="photo.choisir"
     />
-    <h1>{{ groupe.nom_grp }}</h1>
+    <div class="group-titre">
+      <h1>{{ groupe.nom_grp }}</h1>
+      <p v-if="groupe.description_grp">{{ groupe.description_grp }}</p>
+    </div>
   </header>
   <BaseAlerte v-if="photo.erreur.value">{{ photo.erreur.value }}</BaseAlerte>
 </template>
@@ -141,5 +144,16 @@ button {
   .group-header h1 {
     font-size: 2rem;
   }
+}
+
+.group-titre {
+  min-width: 0;
+}
+
+.group-titre p {
+  margin: 4px 0 0;
+  color: var(--texte-doux);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 </style>
