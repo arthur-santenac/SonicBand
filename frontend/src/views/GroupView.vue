@@ -765,19 +765,6 @@ button {
   color: white;
 }
 
-.bg-blue {
-  background-color: #aecbfa;
-}
-.bg-purple {
-  background-color: #d7b4f3;
-}
-.bg-green {
-  background-color: #ceead6;
-}
-.bg-red {
-  background-color: #fad2cf;
-}
-
 @media (max-width: 1200px) {
   .event-card {
     flex-wrap: wrap;

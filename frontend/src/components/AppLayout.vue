@@ -629,20 +629,6 @@ button {
   font-size: 0.9rem;
 }
 
-/* Couleurs partagées */
-.bg-blue {
-  background-color: #aecbfa;
-}
-.bg-purple {
-  background-color: #d7b4f3;
-}
-.bg-green {
-  background-color: #ceead6;
-}
-.bg-red {
-  background-color: #fad2cf;
-}
-
 /* --- Responsivité --- */
 @media (max-width: 1024px) {
   .top-header {

@@ -383,18 +383,6 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   background: #fdf0ef;
 }
 
-.bg-blue {
-  background-color: #aecbfa;
-}
-.bg-purple {
-  background-color: #d7b4f3;
-}
-.bg-green {
-  background-color: #ceead6;
-}
-.bg-red {
-  background-color: #fad2cf;
-}
 .bg-grey {
   background-color: #e4e6eb;
 }

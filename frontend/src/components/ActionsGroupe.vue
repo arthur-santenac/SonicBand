@@ -249,19 +249,6 @@ button:disabled {
   background: #f0f2f5;
 }
 
-.bg-blue {
-  background-color: #aecbfa;
-}
-.bg-purple {
-  background-color: #d7b4f3;
-}
-.bg-green {
-  background-color: #ceead6;
-}
-.bg-red {
-  background-color: #fad2cf;
-}
-
 .btn-danger-outline {
   background: white;
   border: 1px solid #e3a6a2;

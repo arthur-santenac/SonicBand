@@ -46,3 +46,17 @@ html {
   margin: 0 auto;
   font-weight: normal;
 }
+
+/* Couleurs des pastilles (groupes et membres), choisies par couleur() dans stores/groupes.js. */
+.bg-blue {
+  background-color: #aecbfa;
+}
+.bg-purple {
+  background-color: #d7b4f3;
+}
+.bg-green {
+  background-color: #ceead6;
+}
+.bg-red {
+  background-color: #fad2cf;
+}
