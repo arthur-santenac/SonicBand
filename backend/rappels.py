@@ -8,6 +8,7 @@ Chaque rappel est enregistré une seule fois, même si l'application redémarre.
 
 import asyncio
 import logging
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -38,6 +39,7 @@ RELANCE = "relance"
 INTERVALLE = 15 * 60
 JOURS_SANS_REPONSE = 3
 HEURES_D_ENVOI = range(9, 21)  # pas de rappel la nuit
+NB_MAX_EMAILS_PAR_JOUR = 10  # au-delà, le rappel reste dans la boîte de réception
 DELAI_ENTRE_RELANCES = timedelta(hours=12)
 
 
@@ -87,15 +89,30 @@ def _enregistrer(
     return nouvelles
 
 
+def _nb_recentes(db: Session, id_user: int) -> int:
+    return db.scalar(
+        select(func.count()).where(
+            Notification.id_user == id_user,
+            Notification.date_notif > func.now() - timedelta(days=1),
+        )
+    )
+
+
 def _messages(
     db: Session, type_notif: str, nouvelles: list[tuple[int, int, int]]
 ) -> list[Message]:
     """E-mails pour les musiciens qui ont demandé à en recevoir."""
     messages = []
+    nouvelles_par_user = Counter(id_user for id_user, _, _ in nouvelles)
+    restants = {
+        id_user: NB_MAX_EMAILS_PAR_JOUR - (_nb_recentes(db, id_user) - nb)
+        for id_user, nb in nouvelles_par_user.items()
+    }
     for id_user, id_event, id_grp in nouvelles:
         user = db.get(Utilisateur, id_user)
-        if not user.rappels_email:
+        if not user.rappels_email or restants[id_user] <= 0:
             continue
+        restants[id_user] -= 1
         evenement, groupe = db.get(Evenement, id_event), db.get(Groupe, id_grp)
         quoi = f"{evenement.titre_event} ({groupe.nom_grp})"
         quand = f"le {evenement.date_event:%d/%m/%Y}"

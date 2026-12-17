@@ -19,10 +19,17 @@
     <p v-if="!options.courriel" class="aide">
       L'envoi d'e-mails n'est pas configuré sur ce serveur.
     </p>
+    <form v-if="codeEnvoye" class="rangee" @submit.prevent="activer">
+      <ChampCode id="code-rappels" v-model="code" />
+      <button type="submit" class="bouton-plein" :disabled="enCours">Activer</button>
+      <button type="button" class="bouton" :disabled="enCours" @click="fermer">Annuler</button>
+    </form>
   </section>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import ChampCode from '@/components/ChampCode.vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
 import { useOptionsServeur } from '@/composables/useOptionsServeur'
@@ -32,9 +39,29 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const options = useOptionsServeur()
 const { enCours, erreur, lancer } = useAction()
+const codeEnvoye = ref(false)
+const code = ref('')
 
+// Activer demande un code, pour vérifier que l'adresse est bien la sienne.
 const basculer = () =>
   lancer(async () => {
-    auth.user = await authApi.reglerRappels(auth.token, !auth.user.rappels_email)
+    if (auth.user.rappels_email) {
+      auth.user = await authApi.reglerRappels(auth.token, false)
+    } else if (!codeEnvoye.value) {
+      await authApi.demanderCodeRappels(auth.token)
+      codeEnvoye.value = true
+    }
   })
+
+const activer = () =>
+  lancer(async () => {
+    auth.user = await authApi.reglerRappels(auth.token, true, code.value)
+    fermer()
+  })
+
+function fermer() {
+  codeEnvoye.value = false
+  code.value = ''
+  erreur.value = ''
+}
 </script>

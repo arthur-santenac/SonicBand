@@ -20,6 +20,8 @@ def _longueur_bcrypt(v: str) -> str:
 
 MotDePasse = Annotated[str, Field(min_length=8), AfterValidator(_longueur_bcrypt)]
 Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
+# Une date extrême ferait échouer les calculs (« lendemain » du 31/12/9999).
+DateSaisie = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))]
 
 
 class RegisterIn(BaseModel):
@@ -108,6 +110,7 @@ class GoogleLierIn(GoogleIn):
 
 class RappelsIn(BaseModel):
     rappels_email: bool
+    code: Code | None = None  # demandé pour activer
 
 
 class OptionsOut(BaseModel):
@@ -247,6 +250,14 @@ class MorceauIn(BaseModel):
             return None
         return value.strip() or None
 
+    @field_validator("lien_youtube", "url_img")
+    @classmethod
+    def lien_web(cls, value: str | None) -> str | None:
+        """Refuse « javascript: », qui s'exécuterait au clic d'un autre membre."""
+        if value and not value.lower().startswith(("https://", "http://")):
+            raise ValueError("Le lien doit commencer par https://.")
+        return value
+
 
 class MorceauUpdate(BaseModel):
     """Durée d'un morceau ; null pour l'effacer."""
@@ -331,7 +342,7 @@ class _HorairesIn(BaseModel):
 class DisponibiliteIn(_HorairesIn):
     """Ajout d'une plage sur un ou plusieurs jours de la semaine affichée."""
 
-    semaine: date
+    semaine: DateSaisie
     jours: list[int] = Field(min_length=1, max_length=7)
     repeter: bool = False
 
@@ -344,7 +355,7 @@ class DisponibiliteIn(_HorairesIn):
 
 
 class DisponibiliteUpdate(_HorairesIn):
-    semaine: date
+    semaine: DateSaisie
     jour: int = Field(ge=0, le=6)
 
 
@@ -430,12 +441,12 @@ class EvenementIn(_HorairesIn):
     """
 
     type: TypeEvenement
-    date_debut: date
-    date_fin: date | None = None
+    date_debut: DateSaisie
+    date_fin: DateSaisie | None = None
     lieu: str | None = Field(default=None, max_length=255)
     titre: str | None = Field(default=None, max_length=255)
     semaines: Literal[1, 2] | None = None
-    jusqu_au: date | None = None
+    jusqu_au: DateSaisie | None = None
 
     @field_validator("lieu", "titre")
     @classmethod

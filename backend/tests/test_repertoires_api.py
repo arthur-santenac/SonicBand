@@ -128,3 +128,14 @@ def test_duree_d_un_morceau_et_de_la_setlist(ctx):
         ctx.client.patch(event, json={"duree_visee": None}).json()["duree_visee"]
         is None
     )
+
+
+def test_refuse_un_lien_qui_n_est_pas_une_page_web(ctx):
+    base = f"/api/groupes/{ctx.id_grp}/repertoires"
+    rep = ctx.client.post(base, json={"nom_rep": "Rock"}).json()
+    for champ in ("lien_youtube", "url_img"):
+        r = ctx.client.post(
+            f"{base}/{rep['id_rep']}/morceaux",
+            json={"titre_song": "Piège", champ: " JavaScript:alert(1)"},
+        )
+        assert r.status_code == 422

@@ -104,7 +104,9 @@ class CodeVerification(Base):
 
     __tablename__ = "code_verification"
     __table_args__ = (
-        CheckConstraint("usage IN ('reinitialisation', 'connexion', 'activation')"),
+        CheckConstraint(
+            "usage IN ('reinitialisation', 'connexion', 'activation', 'rappels')"
+        ),
     )
 
     id_user: Mapped[int] = mapped_column(

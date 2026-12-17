@@ -134,19 +134,16 @@ def test_e_mail_seulement_si_demande(ctx, horloge, boite):
     assert "le 09/01/2030 à 20h00" in boite[0].get_content()
 
 
-def test_reglage_des_e_mails(client_reel):
-    jeton = client_reel.post(
-        "/api/auth/register",
-        json={
-            "nom": "Paul",
-            "email": "paul@example.com",
-            "mot_de_passe": "motdepasse",
-        },
-    ).json()
-    assert jeton["utilisateur"]["rappels_email"] is False
-    r = client_reel.put(
-        "/api/auth/rappels",
-        json={"rappels_email": True},
-        headers={"Authorization": f"Bearer {jeton['access_token']}"},
-    )
-    assert r.json()["rappels_email"] is True
+def test_dix_e_mails_par_jour_au_plus(ctx, horloge, boite):
+    with Session(ctx.engine) as db:
+        db.execute(
+            update(Utilisateur)
+            .where(Utilisateur.nom_user == "Arthur")
+            .values(email_user="arthur@sonicband.fr", rappels_email=True)
+        )
+        db.commit()
+    for jours in range(40, 52):
+        url = _evenement(ctx, jours)
+        ctx.client.post(f"{url}/relance")
+    assert len(boite) == rappels.NB_MAX_EMAILS_PAR_JOUR
+    assert len(_recues(ctx, "Arthur")) == 12

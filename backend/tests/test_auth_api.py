@@ -238,3 +238,17 @@ def test_double_auth_impossible_sans_adresse_joignable(client_reel, paul, boite)
     )
     assert r.status_code == 400
     assert boite == []
+
+
+def test_rappels_par_e_mail_seulement_avec_un_code(client_reel, paul_joignable, boite):
+    entetes = {"Authorization": f"Bearer {paul_joignable['access_token']}"}
+
+    def regler(**corps):
+        return client_reel.put("/api/auth/rappels", json=corps, headers=entetes)
+
+    assert regler(rappels_email=True).status_code == 400
+    r = client_reel.post("/api/auth/rappels/code", headers=entetes)
+    assert r.status_code == 204
+    r = regler(rappels_email=True, code=code_recu(boite))
+    assert r.json()["rappels_email"] is True
+    assert regler(rappels_email=False).json()["rappels_email"] is False

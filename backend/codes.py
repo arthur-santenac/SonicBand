@@ -22,6 +22,7 @@ from backend.tentatives import maintenant
 REINITIALISATION = "reinitialisation"
 CONNEXION = "connexion"
 ACTIVATION = "activation"
+RAPPELS = "rappels"
 
 CODE_REFUSE = "Code incorrect ou expiré. Demande un autre code."
 TROP_D_ENVOIS = (
@@ -109,6 +110,7 @@ def verifier_code(db: Session, id_user: int, usage: str, code: str) -> bool:
 SUJETS = {
     CONNEXION: "Ton code de connexion",
     ACTIVATION: "Ton code pour la double authentification",
+    RAPPELS: "Ton code pour recevoir les rappels",
 }
 
 

@@ -22,7 +22,7 @@
           <td><DureeMorceau :morceau="morceau" @changer="emit('duree', morceau, $event)" /></td>
           <td>
             <a
-              v-if="morceau.lien_youtube"
+              v-if="/^https?:/i.test(morceau.lien_youtube)"
               :href="morceau.lien_youtube"
               target="_blank"
               rel="noopener noreferrer"

@@ -21,9 +21,11 @@ function extractMessage(data, status) {
     if (field === 'mot_de_passe') return 'Le mot de passe doit contenir au moins 8 caractères.'
     if (field === 'code') return 'Le code contient 6 chiffres.'
     if (field === 'nom') return 'Le nom affiché est obligatoire.'
+    if (field === 'lien_youtube') return 'Le lien doit commencer par https://.'
     if (field === 'fichiers') return 'Choisis au moins un fichier.'
     return 'Données invalides.'
   }
+  if (status === 429) return 'Trop de demandes. Réessaie dans une minute.'
   return `Erreur serveur (${status}).`
 }
 

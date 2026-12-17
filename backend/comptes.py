@@ -9,6 +9,7 @@ from backend.auth import CurrentUser, DbSession, find_by_email
 from backend.codes import (
     ACTIVATION,
     CODE_REFUSE,
+    RAPPELS,
     REINITIALISATION,
     TROP_D_ENVOIS,
     creer_code,
@@ -77,19 +78,25 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/double-auth/code", status_code=status.HTTP_204_NO_CONTENT)
-def demander_code_double_auth(
-    user: CurrentUser, db: DbSession, taches: BackgroundTasks
+def _demander_code(
+    db: Session, taches: BackgroundTasks, user: Utilisateur, usage: str
 ) -> None:
-    """Envoie le code à taper pour activer ou désactiver la double authentification."""
     courriel.exiger_courriel()
     if courriel.est_reserve(user.email_user):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             "Ce compte a une adresse d'exemple : il ne peut pas recevoir d'e-mail.",
         )
-    if not envoyer_code(db, taches, user, ACTIVATION):
+    if not envoyer_code(db, taches, user, usage):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ENVOIS)
+
+
+@router.post("/double-auth/code", status_code=status.HTTP_204_NO_CONTENT)
+def demander_code_double_auth(
+    user: CurrentUser, db: DbSession, taches: BackgroundTasks
+) -> None:
+    """Envoie le code à taper pour activer ou désactiver la double authentification."""
+    _demander_code(db, taches, user, ACTIVATION)
 
 
 @router.put("/double-auth", response_model=CompteOut)
@@ -103,9 +110,25 @@ def regler_double_auth(
     return user
 
 
+@router.post("/rappels/code", status_code=status.HTTP_204_NO_CONTENT)
+def demander_code_rappels(
+    user: CurrentUser, db: DbSession, taches: BackgroundTasks
+) -> None:
+    """Envoie le code à taper pour recevoir les rappels par e-mail."""
+    _demander_code(db, taches, user, RAPPELS)
+
+
 @router.put("/rappels", response_model=CompteOut)
 def regler_rappels(data: RappelsIn, user: CurrentUser, db: DbSession) -> Utilisateur:
-    """Recevoir aussi les rappels d'évènements par e-mail, ou non."""
+    """Recevoir aussi les rappels par e-mail, ou non.
+
+    Le code prouve que l'adresse est bien à l'utilisateur : sinon, on pourrait s'inscrire
+    avec celle d'un autre pour l'inonder de rappels. Arrêter ne demande rien.
+    """
+    if data.rappels_email and not (
+        data.code and verifier_code(db, user.id_user, RAPPELS, data.code)
+    ):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
     user.rappels_email = data.rappels_email
     db.commit()
     return user

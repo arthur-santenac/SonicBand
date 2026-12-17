@@ -40,6 +40,7 @@ describe('paramètres', () => {
   })
 
   it('active les rappels par e-mail, si le serveur peut en envoyer', async () => {
+    vi.spyOn(authApi, 'demanderCodeRappels').mockResolvedValue(null)
     vi.spyOn(authApi, 'reglerRappels').mockResolvedValue({ ...PAUL, rappels_email: true })
     page = await monterPage('/parametres')
     expect(page.racine.querySelector('#rappels-email').disabled).toBe(true)
@@ -49,7 +50,9 @@ describe('paramètres', () => {
       options: { courriel: true, google_client_id: null },
     })
     await page.cliquer(page.racine.querySelector('#rappels-email'))
-    expect(authApi.reglerRappels).toHaveBeenCalledWith('jeton', true)
+    await page.saisir('#code-rappels', '123456')
+    await page.envoyer()
+    expect(authApi.reglerRappels).toHaveBeenCalledWith('jeton', true, '123456')
     expect(page.racine.querySelector('#rappels-email').checked).toBe(true)
   })
 

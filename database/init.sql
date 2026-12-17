@@ -29,7 +29,7 @@ CREATE TABLE Tentative_Connexion (
 CREATE TABLE Code_Verification (
     id_user INT NOT NULL,
     usage VARCHAR(20) NOT NULL
-        CHECK (usage IN ('reinitialisation', 'connexion', 'activation')),
+        CHECK (usage IN ('reinitialisation', 'connexion', 'activation', 'rappels')),
     code_hash VARCHAR(64) NOT NULL,
     expire_le TIMESTAMP NOT NULL,
     nb_essais INT NOT NULL,

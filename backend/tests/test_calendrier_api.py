@@ -118,3 +118,11 @@ def test_jeton_masque_dans_les_journaux(chemin):
     assert any(
         isinstance(f, MasquerJeton) for f in logging.getLogger("uvicorn.access").filters
     )
+
+
+def test_refuse_une_date_extreme(ctx):
+    r = ctx.client.post(
+        f"/api/groupes/{ctx.id_grp}/evenements",
+        json={"type": "concert", "date_debut": "9999-12-31", "toute_journee": True},
+    )
+    assert r.status_code == 422

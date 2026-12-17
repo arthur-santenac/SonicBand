@@ -52,7 +52,15 @@ COLONNES_AJOUTEES = {
 COLONNES_FACULTATIVES = (("utilisateur", "mdp_hash"),)
 
 # Valeurs permises d'une colonne, quand la liste s'est allongée depuis sa création.
-VALEURS_PERMISES = {("participation", "reponse"): ("present", "peut_etre", "absent")}
+VALEURS_PERMISES = {
+    ("participation", "reponse"): ("present", "peut_etre", "absent"),
+    ("code_verification", "usage"): (
+        "reinitialisation",
+        "connexion",
+        "activation",
+        "rappels",
+    ),
+}
 
 ANCIENNES_INFOS = (
     ("logement_event", "Logement"),
