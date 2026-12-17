@@ -186,12 +186,8 @@ const userName = computed(() => auth.user?.nom_user ?? '')
 const userInitial = computed(() => initiale(userName.value))
 const invitations = computed(() => store.invitations)
 
-const activeGroupId = computed(() => {
-  if (['group', 'group-musicians', 'group-equipment', 'group-dispos'].includes(route.name)) {
-    return Number(route.params.id)
-  }
-  return null
-})
+// Toutes les pages d'un groupe, évènements compris, ont son identifiant dans leur adresse.
+const activeGroupId = computed(() => (route.params.id ? Number(route.params.id) : null))
 
 const handleLogout = () => {
   auth.logout()

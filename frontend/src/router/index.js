@@ -26,32 +26,32 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id/musiciens',
+      path: '/groups/:id(\\d+)/musiciens',
       name: 'group-musicians',
       component: () => import('../views/CreateGroupView.vue'),
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id',
+      path: '/groups/:id(\\d+)',
       name: 'group',
       component: () => import('../views/GroupView.vue'),
       meta: { requiresAuth: true },
     },
     {
       // Pages d'un évènement : infos pratiques, setlist et matériel.
-      path: '/groups/:id/evenements/:idEvent/:section(infos|setlist|materiel)',
+      path: '/groups/:id(\\d+)/evenements/:idEvent(\\d+)/:section(infos|setlist|materiel)',
       name: 'event',
       component: () => import('../views/EvenementView.vue'),
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id/equipment',
+      path: '/groups/:id(\\d+)/equipment',
       name: 'group-equipment',
       component: () => import('../views/EquipementView.vue'),
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id/disponibilites',
+      path: '/groups/:id(\\d+)/disponibilites',
       name: 'group-dispos',
       component: () => import('../views/DisponibilitesView.vue'),
       meta: { requiresAuth: true },
@@ -67,6 +67,12 @@ const router = createRouter({
       name: 'register',
       component: RegisterView,
       meta: { guestOnly: true },
+    },
+    {
+      path: '/:chemin(.*)*',
+      name: 'introuvable',
+      component: () => import('../views/IntrouvableView.vue'),
+      meta: { requiresAuth: true },
     },
   ],
 })
