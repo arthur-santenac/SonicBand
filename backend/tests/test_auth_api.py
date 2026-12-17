@@ -99,6 +99,7 @@ def paul_joignable(client_reel, paul, engine):
 
 def test_mot_de_passe_oublie(client_reel, paul_joignable, boite):
     ancien = {"Authorization": f"Bearer {paul_joignable['access_token']}"}
+    lien = client_reel.post("/api/auth/calendrier", headers=ancien).json()["chemin"]
     for _ in range(NB_MAX_ESSAIS):
         connexion(client_reel, "mauvais", ADRESSE)
     r = client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
@@ -111,6 +112,7 @@ def test_mot_de_passe_oublie(client_reel, paul_joignable, boite):
     assert connexion(client_reel, MOT_DE_PASSE, ADRESSE).status_code == 401
     assert connexion(client_reel, "nouveau-mot-de-passe", ADRESSE).status_code == 200
     assert client_reel.get("/api/auth/me", headers=ancien).status_code == 401
+    assert client_reel.get(lien).status_code == 404
     # Un code ne sert qu'une fois.
     assert reinitialiser(client_reel, code, "encore-un-autre").status_code == 400
 

@@ -67,6 +67,13 @@ class CompteOut(UtilisateurOut):
     google_lie: bool
     a_mot_de_passe: bool
     rappels_email: bool
+    calendrier_lie: bool
+
+
+class LienCalendrierOut(BaseModel):
+    """Adresse relative : le serveur ne connaît pas toujours son adresse publique."""
+
+    chemin: str
 
 
 class AuthOut(BaseModel):

@@ -12,6 +12,8 @@ CREATE TABLE Utilisateur (
     double_auth BOOLEAN NOT NULL DEFAULT FALSE,
     -- Recevoir aussi les rappels d'évènements par e-mail.
     rappels_email BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Jeton haché du lien d'abonnement au calendrier.
+    calendrier_hash VARCHAR(64) UNIQUE,
     date_crea_user TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

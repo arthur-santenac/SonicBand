@@ -19,6 +19,7 @@ COLONNES_AJOUTEES = {
         ("version_session", "INTEGER NOT NULL DEFAULT 0"),
         ("double_auth", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("rappels_email", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("calendrier_hash", "VARCHAR(64) UNIQUE"),
         ("google_sub", "VARCHAR(255) UNIQUE"),
     ],
     "disponibilite": [

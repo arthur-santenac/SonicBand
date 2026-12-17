@@ -5,6 +5,7 @@
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
       <ApparenceParametres />
       <RappelsParametres />
+      <CalendrierParametres />
       <DoubleAuthParametres v-if="auth.user?.a_mot_de_passe" />
       <GoogleParametres />
     </main>
@@ -14,6 +15,7 @@
 <script setup>
 import AppLayout from '@/components/AppLayout.vue'
 import ApparenceParametres from '@/components/parametres/ApparenceParametres.vue'
+import CalendrierParametres from '@/components/parametres/CalendrierParametres.vue'
 import DoubleAuthParametres from '@/components/parametres/DoubleAuthParametres.vue'
 import GoogleParametres from '@/components/parametres/GoogleParametres.vue'
 import RappelsParametres from '@/components/parametres/RappelsParametres.vue'

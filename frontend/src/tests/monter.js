@@ -18,6 +18,7 @@ export const PAUL = {
   google_lie: false,
   a_mot_de_passe: true,
   rappels_email: false,
+  calendrier_lie: false,
 }
 
 export const QUEEN = {

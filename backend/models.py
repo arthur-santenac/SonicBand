@@ -52,6 +52,8 @@ class Utilisateur(Base):
     rappels_email: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # Jeton haché du lien d'abonnement au calendrier (voir calendrier.py).
+    calendrier_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     date_crea_user: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now()
     )
@@ -59,6 +61,10 @@ class Utilisateur(Base):
     @property
     def google_lie(self) -> bool:
         return self.google_sub is not None
+
+    @property
+    def calendrier_lie(self) -> bool:
+        return self.calendrier_hash is not None
 
     @property
     def a_mot_de_passe(self) -> bool:

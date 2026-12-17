@@ -2,6 +2,9 @@ import { idClient } from '@/services/tempsReel'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
+// Adresse complète d'un chemin de l'API, à ouvrir hors de l'application.
+export const urlAbsolue = (chemin) => `${BASE_URL || location.origin}${chemin}`
+
 export class ApiError extends Error {
   constructor(message, status) {
     super(message)

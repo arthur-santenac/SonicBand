@@ -15,5 +15,6 @@ def test_utilisateur_columns():
         "double_auth",
         "google_sub",
         "rappels_email",
+        "calendrier_hash",
         "date_crea_user",
     }

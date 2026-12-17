@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.auth import router as auth_router
+from backend.calendrier import router as calendrier_router
 from backend.comptes import router as comptes_router
 from backend.config import get_settings
 from backend.disponibilites import router as disponibilites_router
@@ -62,6 +63,7 @@ app.include_router(suggestions_router)
 app.include_router(evenements_router)
 app.include_router(materiel_router)
 app.include_router(notifications_router)
+app.include_router(calendrier_router)
 app.include_router(temps_reel_router)
 
 

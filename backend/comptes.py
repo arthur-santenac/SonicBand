@@ -70,6 +70,7 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
         # code reçu par e-mail prouve à qui est l'adresse.
         user.google_sub = None
     user.mdp_hash = hash_password(data.mot_de_passe)
+    user.calendrier_hash = None  # même raison : le lien a pu être créé par un autre
     user.version_session += 1  # ferme les sessions ouvertes avec l'ancien mot de passe
     db.commit()
     oublier_essais(db, data.email)

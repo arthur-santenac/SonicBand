@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useTheme } from '@/composables/useTheme'
 import { authApi } from '@/services/auth'
+import { calendrierApi } from '@/services/calendrier'
 import { PAUL, monterPage } from '@/tests/monter'
 
 let page
@@ -50,5 +51,17 @@ describe('paramètres', () => {
     await page.cliquer(page.racine.querySelector('#rappels-email'))
     expect(authApi.reglerRappels).toHaveBeenCalledWith('jeton', true)
     expect(page.racine.querySelector('#rappels-email').checked).toBe(true)
+  })
+
+  it("crée puis supprime le lien d'abonnement au calendrier", async () => {
+    vi.spyOn(calendrierApi, 'creerLien').mockResolvedValue('http://x/api/calendrier/abc.ics')
+    vi.spyOn(calendrierApi, 'supprimerLien').mockResolvedValue(null)
+    page = await monterPage('/parametres')
+    await page.cliquer("Créer un lien d'abonnement")
+    expect(page.racine.querySelector('#lien-calendrier').value).toContain('/api/calendrier/abc')
+    expect(page.bouton('Remplacer le lien')).toBeDefined()
+    await page.cliquer('Supprimer le lien')
+    expect(calendrierApi.supprimerLien).toHaveBeenCalledWith('jeton')
+    expect(page.racine.querySelector('#lien-calendrier')).toBeNull()
   })
 })
