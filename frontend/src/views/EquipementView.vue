@@ -26,7 +26,9 @@
         </button>
       </header>
 
-      <p v-if="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+      <p v-if="errorMessage || loadError" class="error-message" role="alert">
+        {{ errorMessage || loadError }}
+      </p>
       <p v-if="loading" class="empty-state" aria-live="polite">Chargement des équipements…</p>
 
       <template v-else-if="group">
@@ -176,11 +178,13 @@ const groupEquipment = ref([])
 const myEquipment = ref([])
 const loading = ref(true)
 const busy = ref(false)
-const errorMessage = ref('')
+const loadError = ref('') // échec du dernier chargement, effacé dès qu'un chargement réussit
+const errorMessage = ref('') // échec d'une suppression
 const modalError = ref('')
 const modalType = ref(null)
 const newEquipmentName = ref('')
 let loadSequence = 0
+let loadedGroupId = null // groupe dont les listes sont affichées
 
 const group = computed(() => store.groupes.find((item) => item.id_grp === Number(route.params.id)))
 
@@ -192,38 +196,45 @@ function naviguerVersOnglet(onglet) {
   })
 }
 
-// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
-async function loadEquipment({ silencieux = false } = {}) {
+// Si les listes du groupe sont déjà affichées, elles le restent pendant le rechargement,
+// et aussi s'il échoue.
+async function loadEquipment() {
+  const groupId = route.params.id
   const sequence = ++loadSequence
   if (!store.charge) {
     loading.value = !store.erreur
-    errorMessage.value = store.erreur
+    loadError.value = store.erreur
     return
   }
   if (!group.value) {
     loading.value = false
+    loadedGroupId = null
     groupEquipment.value = []
     myEquipment.value = []
     return
   }
 
-  if (!silencieux) {
+  if (loadedGroupId !== groupId) {
+    loadedGroupId = null
     loading.value = true
+    loadError.value = ''
     errorMessage.value = ''
+    groupEquipment.value = []
+    myEquipment.value = []
   }
   try {
     const [groupItems, personalItems] = await Promise.all([
-      equipementsApi.duGroupe(auth.token, route.params.id),
+      equipementsApi.duGroupe(auth.token, groupId),
       equipementsApi.personnels(auth.token),
     ])
     if (sequence !== loadSequence) return
     groupEquipment.value = groupItems
     myEquipment.value = personalItems
+    loadedGroupId = groupId
+    loadError.value = ''
   } catch (error) {
     if (sequence !== loadSequence) return
-    groupEquipment.value = []
-    myEquipment.value = []
-    errorMessage.value = error.message
+    loadError.value = error.message
   } finally {
     if (sequence === loadSequence) loading.value = false
   }
@@ -233,7 +244,7 @@ watch([() => route.params.id, () => store.charge, () => store.erreur], () => loa
   immediate: true,
 })
 
-useTempsReel(() => loadEquipment({ silencieux: true }), {
+useTempsReel(loadEquipment, {
   idGrp: () => route.params.id,
   occupe: () => busy.value,
 })

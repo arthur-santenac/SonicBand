@@ -12,10 +12,10 @@
         ‹ Retour à l'aperçu
       </RouterLink>
 
-      <p v-if="erreur" class="load-error" role="alert">{{ erreur }}</p>
+      <p v-if="erreur" class="load-error no-print" role="alert">{{ erreur }}</p>
       <p v-else-if="!evenement" class="muted">Chargement…</p>
 
-      <template v-else>
+      <template v-if="evenement">
         <header class="ev-header">
           <div>
             <h1>
@@ -118,10 +118,18 @@ const sousTitre = computed(() => {
   return `${libelleDateLongue(ev)} · ${libelleHoraire(ev)}${morceaux}${materiel}`
 })
 
+// Si un rechargement échoue, l'évènement déjà affiché reste à l'écran sous le message
+// d'erreur, sauf s'il n'existe plus (404).
 async function recharger() {
+  const { idEvent } = route.params
   try {
-    evenement.value = await evenementsApi.detail(auth.token, idGrp.value, route.params.idEvent)
+    const data = await evenementsApi.detail(auth.token, idGrp.value, idEvent)
+    if (idEvent !== route.params.idEvent) return
+    evenement.value = data
+    erreur.value = ''
   } catch (err) {
+    if (idEvent !== route.params.idEvent) return
+    if (err.status === 404) evenement.value = null
     erreur.value = err.message
   }
 }

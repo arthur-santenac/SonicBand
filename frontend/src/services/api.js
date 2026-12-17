@@ -23,6 +23,14 @@ function extractMessage(data, status) {
   return `Erreur serveur (${status}).`
 }
 
+let rappelSessionExpiree = null
+
+// Appelle `rappel(jeton)` quand le serveur refuse un jeton (expiré, par exemple). Les services
+// ne connaissent ni les stores ni le router : c'est main.js qui déconnecte.
+export function quandSessionExpire(rappel) {
+  rappelSessionExpiree = rappel
+}
+
 async function envoyer(path, { method = 'GET', body, token } = {}) {
   const options = { method, headers: { Accept: 'application/json' } }
   if (body instanceof FormData) {
@@ -43,6 +51,7 @@ async function envoyer(path, { method = 'GET', body, token } = {}) {
     throw new ApiError('Impossible de joindre le serveur. Le backend est-il lancé ?', 0)
   }
   if (!response.ok) {
+    if (response.status === 401 && token) rappelSessionExpiree?.(token)
     const data = await response.json().catch(() => null)
     throw new ApiError(extractMessage(data, response.status), response.status)
   }
