@@ -49,11 +49,11 @@
     <div v-if="!form.touteJournee" class="row">
       <label class="field">
         <span class="field-label">Heure de début</span>
-        <input v-model="form.heureDebut" type="time" step="900" required />
+        <input v-model="form.heureDebut" type="time" required />
       </label>
       <label class="field">
         <span class="field-label">Heure de fin</span>
-        <input v-model="form.heureFin" type="time" step="900" required />
+        <input v-model="form.heureFin" type="time" required />
       </label>
     </div>
 
@@ -82,7 +82,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
 import { evenementsApi } from '@/services/evenements'
@@ -95,6 +95,8 @@ const props = defineProps({
   idGrp: { type: Number, required: true },
   // Affiche un bouton « Annuler » (formulaire ouvert dans une fenêtre).
   annulable: { type: Boolean, default: false },
+  // Date suggérée choisie par l'admin : { date, heure_debut, heure_fin }.
+  creneau: { type: Object, default: null },
 })
 const emit = defineEmits(['cree', 'annuler'])
 
@@ -125,6 +127,22 @@ const succes = ref('')
 function caler() {
   if (!form.dateFin || form.dateFin < form.dateDebut) form.dateFin = form.dateDebut
 }
+
+watch(
+  () => props.creneau,
+  (c) => {
+    if (!c) return
+    Object.assign(form, {
+      dateDebut: c.date,
+      dateFin: c.date,
+      touteJournee: false,
+      heureDebut: c.heure_debut,
+      heureFin: c.heure_fin,
+    })
+    succes.value = ''
+  },
+  { immediate: true },
+)
 
 function envoyer() {
   succes.value = ''

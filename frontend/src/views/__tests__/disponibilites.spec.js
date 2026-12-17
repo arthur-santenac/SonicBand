@@ -24,6 +24,13 @@ const occupation = {
   debut: 1200,
   fin: 1380,
 }
+const SUGGESTION = {
+  date: '2030-11-15',
+  heure_debut: '18:30',
+  heure_fin: '20:30',
+  disponibles: [{ id_user: 1, nom_user: 'Paul' }],
+  nb_membres: 2,
+}
 let page
 
 beforeEach(() => {
@@ -31,6 +38,7 @@ beforeEach(() => {
     plages: [plage],
     occupations: [occupation],
   })
+  vi.spyOn(disponibilitesApi, 'suggestions').mockResolvedValue([SUGGESTION])
   vi.spyOn(disponibilitesApi, 'duGroupe').mockResolvedValue({
     membres: [
       { id_user: 1, nom_user: 'Paul', renseigne: true },
@@ -113,5 +121,21 @@ describe('disponibilités du groupe', () => {
       groupes: [{ ...QUEEN, mon_role: 'membre' }],
     })
     expect(page.racine.querySelector('.event-form')).toBeNull()
+    expect(page.bouton('Choisir')).toBeUndefined()
+  })
+
+  it('suggère des dates ; « Choisir » remplit le formulaire', async () => {
+    page = await monterPage('/groups/1/disponibilites?vue=groupe')
+    const carte = page.racine.querySelector('.suggestions')
+    expect(carte.textContent).toContain('Vendredi 15 novembre')
+    expect(carte.textContent).toContain('1/2 libres : Paul')
+
+    await page.cliquer('Choisir')
+    const valeurs = [...page.racine.querySelectorAll('.event-form input')].map((i) => i.value)
+    expect(valeurs).toEqual(expect.arrayContaining(['2030-11-15', '18:30', '20:30']))
+    expect(page.racine.querySelector('.week-label').textContent).toContain('nov')
+
+    await page.saisir('.suggestions select', '60')
+    expect(disponibilitesApi.suggestions).toHaveBeenLastCalledWith('jeton', 1, 60)
   })
 })

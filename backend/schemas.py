@@ -476,6 +476,16 @@ class ReponseOut(MusicienOut):
     commentaire: str | None = None
 
 
+class SuggestionOut(BaseModel):
+    """Créneau proposé au groupe, avec les musiciens qui seraient libres."""
+
+    date: date
+    heure_debut: str
+    heure_fin: str
+    disponibles: list[MusicienOut]
+    nb_membres: int
+
+
 class EvenementOut(BaseModel):
     id_event: int
     titre: str

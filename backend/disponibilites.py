@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from datetime import date, time, timedelta
 from typing import Annotated
 
@@ -105,15 +106,31 @@ def _occurrences(
     return resultat
 
 
+def jours_occupes(
+    evenement: Evenement, debut: date, fin: date
+) -> Iterator[tuple[date, int, int]]:
+    """Créneaux (jour, début, fin en minutes) pris par un évènement entre deux dates.
+
+    Le premier jour compte à partir de l'heure de début, les jours du milieu en entier,
+    le dernier jusqu'à l'heure de fin.
+    """
+    premier = evenement.date_event
+    dernier = evenement.date_fin_event or premier
+    h_debut = minutes(evenement.heure_debut_event or DEBUT_JOURNEE)
+    h_fin = minutes(evenement.heure_fin_event or FIN_JOURNEE, fin=True)
+    jour = max(premier, debut)
+    while jour <= min(dernier, fin):
+        a = h_debut if jour == premier else 0
+        b = h_fin if jour == dernier else MINUTES_JOUR
+        if b > a:
+            yield jour, a, b
+        jour += timedelta(days=1)
+
+
 def occupations(
     db: Session, ids_user: list[int], debut: date
 ) -> dict[int, list[OccupationOut]]:
-    """Évènements acceptés (« Je viens ») par ces utilisateurs pendant la semaine du lundi `debut`.
-
-    Un évènement sur plusieurs jours est découpé jour par jour : le premier jour à
-    partir de l'heure de début, les jours du milieu en entier, le dernier jusqu'à
-    l'heure de fin.
-    """
+    """Évènements acceptés (« Je viens ») par ces utilisateurs, semaine du lundi `debut`."""
     fin_semaine = debut + timedelta(days=6)
     resultat: dict[int, list[OccupationOut]] = {i: [] for i in ids_user}
     if not ids_user:
@@ -144,28 +161,20 @@ def occupations(
         if (id_user, ev.id_event) in vus:
             continue
         vus.add((id_user, ev.id_event))
-        premier, dernier = ev.date_event, ev.date_fin_event or ev.date_event
-        h_debut = minutes(ev.heure_debut_event or DEBUT_JOURNEE)
-        h_fin = minutes(ev.heure_fin_event or FIN_JOURNEE, fin=True)
-        jour = max(premier, debut)
-        while jour <= min(dernier, fin_semaine):
-            a = h_debut if jour == premier else 0
-            b = h_fin if jour == dernier else MINUTES_JOUR
-            if b > a:
-                resultat[id_user].append(
-                    OccupationOut(
-                        id_event=ev.id_event,
-                        id_grp=id_grp,
-                        nom_grp=nom_grp,
-                        titre=ev.titre_event,
-                        type=ev.type or "repetition",
-                        date=jour,
-                        jour=jour.weekday(),
-                        debut=a,
-                        fin=b,
-                    )
-                )
-            jour += timedelta(days=1)
+        resultat[id_user].extend(
+            OccupationOut(
+                id_event=ev.id_event,
+                id_grp=id_grp,
+                nom_grp=nom_grp,
+                titre=ev.titre_event,
+                type=ev.type or "repetition",
+                date=jour,
+                jour=jour.weekday(),
+                debut=a,
+                fin=b,
+            )
+            for jour, a, b in jours_occupes(ev, debut, fin_semaine)
+        )
     return resultat
 
 
@@ -417,6 +426,29 @@ def creneaux_communs(
     return creneaux
 
 
+def libres_par_jour(
+    db: Session, ids: list[int], debut: date
+) -> dict[date, dict[int, list[tuple[int, int]]]]:
+    """Plages libres de chaque utilisateur pendant la semaine du lundi `debut`, sans les
+    créneaux pris par les évènements qu'il a acceptés."""
+    par_jour: dict[date, dict[int, list[tuple[int, int]]]] = {}
+    for plage, jour, retiree in _occurrences(db, ids, debut):
+        if retiree:
+            continue
+        par_jour.setdefault(jour, {}).setdefault(plage.id_user, []).append(
+            (minutes(plage.heure_debut_dispo), minutes(plage.heure_fin_dispo, fin=True))
+        )
+
+    for id_user, occs in occupations(db, ids, debut).items():
+        for occ in occs:
+            plages_jour = par_jour.get(occ.date, {})
+            if id_user in plages_jour:
+                plages_jour[id_user] = soustraire(
+                    plages_jour[id_user], [(occ.debut, occ.fin)]
+                )
+    return par_jour
+
+
 @router.get("/groupes/{id_grp}/disponibilites", response_model=DisponibilitesGroupeOut)
 def disponibilites_groupe(
     id_grp: int,
@@ -443,22 +475,7 @@ def disponibilites_groupe(
         )
     )
 
-    par_jour: dict[date, dict[int, list[tuple[int, int]]]] = {}
-    for plage, jour, retiree in _occurrences(db, ids, debut):
-        if retiree:
-            continue
-        par_jour.setdefault(jour, {}).setdefault(plage.id_user, []).append(
-            (minutes(plage.heure_debut_dispo), minutes(plage.heure_fin_dispo, fin=True))
-        )
-
-    for id_user, occs in occupations(db, ids, debut).items():
-        for occ in occs:
-            plages_jour = par_jour.get(occ.date, {})
-            if id_user in plages_jour:
-                plages_jour[id_user] = soustraire(
-                    plages_jour[id_user], [(occ.debut, occ.fin)]
-                )
-
+    par_jour = libres_par_jour(db, ids, debut)
     creneaux = [
         CreneauGroupeOut(
             date=jour, jour=jour.weekday(), debut=a, fin=b, disponibles=libres
