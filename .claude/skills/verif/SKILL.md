@@ -8,11 +8,10 @@ description: Vérification complète de SonicBand (formatage, lint, build du fro
 Lance chaque étape, continue même si une étape échoue, puis fais un bilan.
 
 1. **Python** : `ruff format --check backend` et `ruff check backend`.
-2. **API** : `cd backend && python -c "import main"` (l'app se charge sans erreur).
-3. **Tests back** : `pytest` s'il existe un dossier de tests, sinon indique « pas de tests ».
-4. **Front** (dans `frontend/SonicBandFront`) : `npx prettier --check "src/**/*.{vue,js,ts,css}"`, `npx eslint src`, `npm run build`.
-5. **Docker** : `docker compose config --quiet` (si Docker est installé).
-6. **Hygiène** : cherche `console.log`, `print(` de debug, `debugger`, `TODO` et secrets en dur (`JWT_SECRET=`, `password=`) dans le code suivi par git.
+2. **API et tests back** : `python -m pytest backend/tests -q` depuis la racine, venv activé (`source backend/venv/bin/activate`). Les tests chargent l'application : s'ils démarrent, l'API se charge.
+3. **Front** (dans `frontend`) : `npx prettier --check "src/**/*.{vue,js,ts,css}"`, `npx eslint src`, `npm run build`.
+4. **Docker** : `docker compose config --quiet` (si Docker est installé).
+5. **Hygiène** : cherche `console.log`, `print(` de debug, `debugger`, `TODO` et secrets en dur (`JWT_SECRET=`, `password=`) dans le code suivi par git.
 
 ## Bilan
 

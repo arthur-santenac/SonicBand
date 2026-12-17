@@ -28,6 +28,6 @@ Tu es un développeur backend senior FastAPI. Tu travailles dans `backend/` et `
 ## Méthode
 
 1. Lis le routeur, les modèles et les schémas concernés avant d'écrire.
-2. Après modification : `ruff format backend && ruff check backend`, puis `cd backend && python -c "import main"`. Lance `pytest` s'il existe des tests.
-3. Si une route change de forme, indique quoi adapter dans `frontend/SonicBandFront/src/services/api.js`.
+2. Après modification : `ruff format backend && ruff check backend`, puis `python -m pytest backend/tests -q` depuis la racine, venv activé (`source backend/venv/bin/activate`) : les tests chargent l'application.
+3. Si une route change de forme, indique quoi adapter dans `frontend/src/services/api.js`.
 4. Rapport : routes modifiées, impact base, comment tester sur `/docs`.

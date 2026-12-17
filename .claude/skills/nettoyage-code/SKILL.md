@@ -13,7 +13,7 @@ Objectif : supprimer ce qui ne sert à rien **sans rien casser**. Argument optio
 - On travaille uniquement sur la branche `ia` : ne crée jamais de branche. Vérifie avec `git branch --show-current` ; si ce n'est pas `ia`, arrête-toi et préviens.
 - Vérifie `git status`. S'il y a des modifications non commitées, arrête-toi et demande de committer d'abord (ce commit sert de point de retour).
 
-## 1. Détection front (`frontend/SonicBandFront`)
+## 1. Détection front (`frontend`)
 
 - `npx knip` (via `npx --yes knip` si absent) : fichiers, exports, dépendances et devDependencies inutilisés.
 - Composants jamais importés : pour chaque fichier de `src/components/`, cherche son nom dans `src/` (import, balise PascalCase et kebab-case).
@@ -25,7 +25,7 @@ Objectif : supprimer ce qui ne sert à rien **sans rien casser**. Argument optio
 
 - `ruff check backend --select F401,F811,F841,ERA001` : imports, redéfinitions, variables, code commenté.
 - `vulture backend --min-confidence 80` (`pipx install vulture` si absent).
-- Routes API jamais appelées : liste les chemins des décorateurs `@router.get/post/put/patch/delete`, cherche-les dans `frontend/SonicBandFront/src/services/` et `src/`.
+- Routes API jamais appelées : liste les chemins des décorateurs `@router.get/post/put/patch/delete`, cherche-les dans `frontend/src/services/` et `src/`.
 - Schémas Pydantic jamais utilisés, paquets de `requirements.txt` jamais importés.
 
 ## 3. Faux positifs à NE PAS supprimer
@@ -45,7 +45,7 @@ Présente un tableau : élément, fichier:ligne, preuve (« 0 référence trouv�
 ## 5. Vérification
 
 - Front : `npm run build` puis `npx eslint src`.
-- Back : `ruff check backend` puis `cd backend && python -c "import main"`.
+- Back : `ruff check backend` puis `python -m pytest backend/tests -q` depuis la racine, venv activé (`source backend/venv/bin/activate`).
 - Si quelque chose casse, restaure l'élément (`git checkout -- <fichier>`).
 
 ## 6. Bilan

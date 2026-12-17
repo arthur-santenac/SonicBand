@@ -8,7 +8,7 @@ ACTIVE=$(printf '%s' "$INPUT" | python3 -c 'import sys, json; print(json.load(sy
 [ "$ACTIVE" = "True" ] && exit 0
 
 ROOT="${CLAUDE_PROJECT_DIR:-$(pwd)}"
-FRONT="$ROOT/frontend/SonicBandFront"
+FRONT="$ROOT/frontend"
 ERREURS=""
 
 ruff_cmd() {

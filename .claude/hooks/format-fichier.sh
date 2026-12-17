@@ -3,7 +3,7 @@
 # Code 2 = erreurs renvoyées à Claude pour qu'il les corrige.
 
 ROOT="${CLAUDE_PROJECT_DIR:-$(pwd)}"
-FRONT="$ROOT/frontend/SonicBandFront"
+FRONT="$ROOT/frontend"
 
 FILE=$(python3 -c 'import sys, json; print(json.load(sys.stdin).get("tool_input", {}).get("file_path", ""))' 2>/dev/null)
 if [ -z "$FILE" ] || [ ! -f "$FILE" ]; then

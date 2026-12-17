@@ -16,9 +16,8 @@ Les commandes backend se lancent depuis la **racine du dépôt** (le paquet s'im
 docker compose up -d --build      # les trois services sur PostgreSQL ; pas de rechargement à chaud, reconstruire après un changement
 
 source backend/venv/bin/activate
-python -m pytest backend/tests                                              # tous les tests
+python -m pytest backend/tests                                              # tous les tests ; vérifie aussi que l'API se charge
 python -m pytest backend/tests/test_roles_api.py::test_le_createur_est_admin  # un seul test
-python -c "import backend.main"                                             # l'API se charge (pas `cd backend && import main`, qui échoue)
 
 # Données de démo, dans une base neuve (efface la base SQLite locale)
 rm -f db.sqlite3 && DATABASE_URL=sqlite:///./db.sqlite3 python -m backend.seed_demo
@@ -28,7 +27,7 @@ ruff format backend && ruff check backend --fix   # Ruff s'installe à part (pip
 
 Sans `DATABASE_URL`, le backend vise PostgreSQL sur localhost:5432, pas SQLite. Documentation de l'API : http://localhost:8000/docs.
 
-Frontend, depuis `frontend/` (il n'y a pas de sous-dossier de code `SonicBandFront`) :
+Frontend, depuis `frontend/` :
 
 ```bash
 npm run dev                                       # port 8080
@@ -60,7 +59,7 @@ La CI (`.github/workflows/ci.yml`) lance pytest, la vérification Prettier, oxli
 - **Noms de champs** : les colonnes portent un suffixe de table (`nom_grp`, `titre_event`, `id_user`). Les schémas sont mixtes : les entrées n'ont pas de suffixe (`nom`), les sorties peuvent le garder (`GroupeOut.nom_grp`) ou non (`EvenementOut.titre`). Vérifier `schemas.py` avant d'utiliser un champ.
 - **FastAPI** : dépendances typées avec `Annotated`, schémas Pydantic v2, `response_model` sur chaque route qui renvoie du JSON (pas sur les 204 ni les téléchargements de fichiers).
 - **Vue** : Composition API avec `<script setup>`, `defineProps` / `defineEmits` / `defineModel`. Logique réutilisable → `src/composables/` (fonctions `useXxx`). Interface répétée → composant dans `src/components/`. Jamais de `v-html` sur une donnée utilisateur.
-- **Formatage** : Ruff pour Python (`backend/ruff.toml`, lignes de 100), Prettier + oxlint + ESLint pour le front. Corriger les erreurs signalées au lieu de les contourner.
+- **Formatage** : Ruff pour Python (`backend/ruff.toml` : formatage à 88 colonnes, erreur au-delà de 100), Prettier + oxlint + ESLint pour le front. Un hook formate chaque fichier modifié et un autre vérifie `backend/` et `frontend/src` en fin de tâche. Corriger les erreurs signalées au lieu de les contourner.
 - Pas de code mort ni commenté, pas de `console.log` / `print` de debug.
 
 ## Architecture backend

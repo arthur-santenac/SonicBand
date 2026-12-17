@@ -21,6 +21,17 @@ export default defineConfig([
     },
   },
 
+  {
+    // Les fichiers de config (vite, vitest, eslint) tournent dans Node, pas dans le navigateur.
+    name: 'app/fichiers-de-config',
+    files: ['*.config.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
 
