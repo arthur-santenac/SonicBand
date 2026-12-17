@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+
 from backend.disponibilites import soustraire
 
 
@@ -12,7 +13,10 @@ def _lundi_prochain():
 
 
 def _dispo(ctx, jour, debut, fin):
-    """Plage libre ponctuelle pour l'utilisateur courant, le jour `jour` (0 = lundi) de la semaine prochaine."""
+    """Plage libre ponctuelle de l'utilisateur courant, la semaine prochaine.
+
+    `jour` : 0 = lundi.
+    """
     r = ctx.client.post(
         "/api/disponibilites",
         json={

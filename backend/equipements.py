@@ -1,12 +1,14 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.models import (
-    EvenementEquipement,
     Equipement,
+    EvenementEquipement,
     Groupe,
     GroupeEquipement,
     GroupeEvenement,

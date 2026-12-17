@@ -1,5 +1,6 @@
 from datetime import date, datetime, time
 from typing import Literal
+
 from pydantic import (
     BaseModel,
     ConfigDict,

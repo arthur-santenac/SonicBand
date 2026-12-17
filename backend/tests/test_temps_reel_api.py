@@ -1,8 +1,9 @@
 import json
+
 import pytest
-from starlette.websockets import WebSocketDisconnect
 from backend.security import create_access_token
 from backend.temps_reel import diffuseur, evenement_pour
+from starlette.websockets import WebSocketDisconnect
 
 
 def connecter(ctx, client_id="onglet-arthur", nom="Arthur"):

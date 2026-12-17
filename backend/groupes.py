@@ -1,5 +1,6 @@
 import time
 from typing import Annotated
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -12,6 +13,7 @@ from fastapi import (
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, undefer
+
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.evenements import oublier_membre, prochain_evenement, supprimer_evenements
@@ -21,8 +23,8 @@ from backend.models import (
     EvenementMorceau,
     Groupe,
     GroupeEquipement,
-    GroupePhoto,
     GroupeEvenement,
+    GroupePhoto,
     Invitation,
     Morceau,
     PieceJointe,
@@ -512,12 +514,12 @@ def inviter(
     db.add(invitation)
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as err:
         db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "Une invitation est déjà en attente pour cet e-mail.",
-        )
+        ) from err
     db.refresh(invitation)
     return InvitationEnvoyeeOut(
         id_invit=invitation.id_invit,

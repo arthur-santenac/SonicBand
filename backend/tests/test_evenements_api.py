@@ -1,7 +1,8 @@
 from datetime import date, timedelta
+
 import pytest
-from sqlalchemy.orm import Session
 from backend.models import Evenement, GroupeEvenement
+from sqlalchemy.orm import Session
 
 
 def _en(ctx, nom):
@@ -196,9 +197,8 @@ def test_seul_un_admin_supprime_un_evenement(ctx):
 
 
 def test_migration_ajoute_participation_et_date_fin(ctx):
-    from sqlalchemy import inspect, text
-
     from backend.migrations import mettre_a_jour_schema
+    from sqlalchemy import inspect, text
 
     with ctx.engine.begin() as conn:
         conn.execute(text("DROP TABLE participation"))

@@ -1,5 +1,5 @@
-from sqlalchemy import text
 from backend.migrations import mettre_a_jour_schema
+from sqlalchemy import text
 
 
 def _roles(ctx):

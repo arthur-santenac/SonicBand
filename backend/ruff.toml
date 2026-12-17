@@ -1,0 +1,17 @@
+target-version = "py312"
+# 88 : largeur avec laquelle le code existant est déjà formaté (Black)
+line-length = 88
+
+[lint]
+# E/W : style, F : erreurs (imports inutilisés…), I : tri des imports,
+# B : bugs probables, UP : syntaxe Python moderne, SIM : simplifications
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+# B008 : Depends() en valeur par défaut est le fonctionnement normal de FastAPI
+ignore = ["B008"]
+
+[lint.pycodestyle]
+# E501 : tolère les messages et commentaires que le formateur ne peut pas couper
+max-line-length = 100
+
+[format]
+quote-style = "double"

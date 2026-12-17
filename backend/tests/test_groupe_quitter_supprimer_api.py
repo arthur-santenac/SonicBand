@@ -1,6 +1,5 @@
 from datetime import date, timedelta
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+
 from backend.models import (
     Equipement,
     Evenement,
@@ -13,6 +12,8 @@ from backend.models import (
     Utilisateur,
     UtilisateurGroupe,
 )
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 
 def _membres(ctx):

@@ -1,8 +1,10 @@
 from datetime import date, time, timedelta
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
+
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.models import (
@@ -80,7 +82,7 @@ def _occurrences(
         )
     ).all()
 
-    retraits = {(l.id_dispo_type, l.date_dispo) for l in lignes if l.statut == RETIREE}
+    retraits = {(p.id_dispo_type, p.date_dispo) for p in lignes if p.statut == RETIREE}
     resultat = []
     for plage in lignes:
         if plage.statut == PONCTUELLE:
@@ -401,7 +403,7 @@ def creneaux_communs(
     """
     bornes = sorted({b for plages in intervalles.values() for p in plages for b in p})
     creneaux: list[tuple[int, int, list[int]]] = []
-    for a, b in zip(bornes, bornes[1:]):
+    for a, b in zip(bornes, bornes[1:], strict=False):
         libres = sorted(
             id_user
             for id_user, plages in intervalles.items()

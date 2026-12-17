@@ -11,12 +11,12 @@ Barcelona viennent de backend/demo_photos ; celles des autres groupes sont
 téléchargées une fois, au lancement du script (image unie si hors ligne).
 """
 
+import struct
+import zlib
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-import struct
 from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
-import zlib
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -147,7 +147,12 @@ def _image_unie(couleur: tuple[int, int, int]) -> bytes:
         for x in range(dimension):
             nuance = 1 if (x // 8 + y // 8) % 2 else 0.72
             pixels.extend(
-                (int(couleur[0] * nuance), int(couleur[1] * nuance), int(couleur[2] * nuance), 255)
+                (
+                    int(couleur[0] * nuance),
+                    int(couleur[1] * nuance),
+                    int(couleur[2] * nuance),
+                    255,
+                )
             )
     en_tete = struct.pack(">2I5B", dimension, dimension, 8, 6, 0, 0, 0)
     return (
@@ -197,66 +202,104 @@ def _recherche_youtube(texte: str) -> str:
 # Albums de Queen : (album, année, [(titre, auteur, identifiant du clip officiel)]).
 # Sans clip officiel, le lien ouvre une recherche YouTube.
 ALBUMS_QUEEN = (
-    ("Sheer Heart Attack", 1974, (
-        ("Killer Queen", "Freddie Mercury", "2ZBtPf7FOoM"),
-        ("Now I'm Here", "Brian May", None),
-        ("Stone Cold Crazy", "Queen", None),
-    )),
-    ("A Night at the Opera", 1975, (
-        ("Bohemian Rhapsody", "Freddie Mercury", "fJ9rUzIMcZQ"),
-        ("You're My Best Friend", "John Deacon", None),
-        ("'39", "Brian May", None),
-        ("Love of My Life", "Freddie Mercury", None),
-        ("I'm in Love with My Car", "Roger Taylor", None),
-    )),
-    ("A Day at the Races", 1976, (
-        ("Somebody to Love", "Freddie Mercury", "kijpcUv-b8M"),
-        ("Tie Your Mother Down", "Brian May", None),
-        ("Good Old-Fashioned Lover Boy", "Freddie Mercury", None),
-    )),
-    ("News of the World", 1977, (
-        ("We Will Rock You", "Brian May", "-tJYN-eG1zk"),
-        ("We Are the Champions", "Freddie Mercury", "04854XqcfCY"),
-        ("Spread Your Wings", "John Deacon", None),
-    )),
-    ("Jazz", 1978, (
-        ("Don't Stop Me Now", "Freddie Mercury", "HgzGwKwLmgM"),
-        ("Bicycle Race", "Freddie Mercury", None),
-        ("Fat Bottomed Girls", "Brian May", None),
-    )),
-    ("The Game", 1980, (
-        ("Another One Bites the Dust", "John Deacon", "rY0WxgSXdEE"),
-        ("Crazy Little Thing Called Love", "Freddie Mercury", "zO6D_BAuYCI"),
-        ("Play the Game", "Freddie Mercury", None),
-        ("Save Me", "Brian May", None),
-    )),
-    ("Hot Space", 1982, (
-        ("Under Pressure", "Queen & David Bowie", "a01QQZyl-_I"),
-    )),
-    ("The Works", 1984, (
-        ("Radio Ga Ga", "Roger Taylor", "azdwsXLmrHE"),
-        ("I Want to Break Free", "John Deacon", "f4Mc-NYPHaQ"),
-        ("Hammer to Fall", "Brian May", None),
-        ("It's a Hard Life", "Freddie Mercury", None),
-    )),
-    ("A Kind of Magic", 1986, (
-        ("A Kind of Magic", "Roger Taylor", "0p_1QSUsbsM"),
-        ("Who Wants to Live Forever", "Brian May", "_Jtpf8N5IDE"),
-        ("One Vision", "Queen", None),
-        ("Princes of the Universe", "Freddie Mercury", None),
-        ("Friends Will Be Friends", "Freddie Mercury & John Deacon", None),
-    )),
-    ("The Miracle", 1989, (
-        ("I Want It All", "Queen", "hFDcoX7s6rE"),
-        ("Breakthru", "Queen", None),
-        ("The Miracle", "Queen", None),
-    )),
-    ("Innuendo", 1991, (
-        ("Innuendo", "Queen", "g2N0TkfrQhY"),
-        ("The Show Must Go On", "Queen", "t99KH0TR-J4"),
-        ("These Are the Days of Our Lives", "Queen", None),
-        ("I'm Going Slightly Mad", "Queen", None),
-    )),
+    (
+        "Sheer Heart Attack",
+        1974,
+        (
+            ("Killer Queen", "Freddie Mercury", "2ZBtPf7FOoM"),
+            ("Now I'm Here", "Brian May", None),
+            ("Stone Cold Crazy", "Queen", None),
+        ),
+    ),
+    (
+        "A Night at the Opera",
+        1975,
+        (
+            ("Bohemian Rhapsody", "Freddie Mercury", "fJ9rUzIMcZQ"),
+            ("You're My Best Friend", "John Deacon", None),
+            ("'39", "Brian May", None),
+            ("Love of My Life", "Freddie Mercury", None),
+            ("I'm in Love with My Car", "Roger Taylor", None),
+        ),
+    ),
+    (
+        "A Day at the Races",
+        1976,
+        (
+            ("Somebody to Love", "Freddie Mercury", "kijpcUv-b8M"),
+            ("Tie Your Mother Down", "Brian May", None),
+            ("Good Old-Fashioned Lover Boy", "Freddie Mercury", None),
+        ),
+    ),
+    (
+        "News of the World",
+        1977,
+        (
+            ("We Will Rock You", "Brian May", "-tJYN-eG1zk"),
+            ("We Are the Champions", "Freddie Mercury", "04854XqcfCY"),
+            ("Spread Your Wings", "John Deacon", None),
+        ),
+    ),
+    (
+        "Jazz",
+        1978,
+        (
+            ("Don't Stop Me Now", "Freddie Mercury", "HgzGwKwLmgM"),
+            ("Bicycle Race", "Freddie Mercury", None),
+            ("Fat Bottomed Girls", "Brian May", None),
+        ),
+    ),
+    (
+        "The Game",
+        1980,
+        (
+            ("Another One Bites the Dust", "John Deacon", "rY0WxgSXdEE"),
+            ("Crazy Little Thing Called Love", "Freddie Mercury", "zO6D_BAuYCI"),
+            ("Play the Game", "Freddie Mercury", None),
+            ("Save Me", "Brian May", None),
+        ),
+    ),
+    ("Hot Space", 1982, (("Under Pressure", "Queen & David Bowie", "a01QQZyl-_I"),)),
+    (
+        "The Works",
+        1984,
+        (
+            ("Radio Ga Ga", "Roger Taylor", "azdwsXLmrHE"),
+            ("I Want to Break Free", "John Deacon", "f4Mc-NYPHaQ"),
+            ("Hammer to Fall", "Brian May", None),
+            ("It's a Hard Life", "Freddie Mercury", None),
+        ),
+    ),
+    (
+        "A Kind of Magic",
+        1986,
+        (
+            ("A Kind of Magic", "Roger Taylor", "0p_1QSUsbsM"),
+            ("Who Wants to Live Forever", "Brian May", "_Jtpf8N5IDE"),
+            ("One Vision", "Queen", None),
+            ("Princes of the Universe", "Freddie Mercury", None),
+            ("Friends Will Be Friends", "Freddie Mercury & John Deacon", None),
+        ),
+    ),
+    (
+        "The Miracle",
+        1989,
+        (
+            ("I Want It All", "Queen", "hFDcoX7s6rE"),
+            ("Breakthru", "Queen", None),
+            ("The Miracle", "Queen", None),
+        ),
+    ),
+    (
+        "Innuendo",
+        1991,
+        (
+            ("Innuendo", "Queen", "g2N0TkfrQhY"),
+            ("The Show Must Go On", "Queen", "t99KH0TR-J4"),
+            ("These Are the Days of Our Lives", "Queen", None),
+            ("I'm Going Slightly Mad", "Queen", None),
+        ),
+    ),
 )
 
 SET_LIVE_AID = (
@@ -270,24 +313,36 @@ SET_LIVE_AID = (
 
 # Autres groupes : un répertoire, chaque morceau avec la pochette de son album.
 REPERTOIRES_AUTRES = {
-    "Barcelona": ("Barcelona (1988)", "Freddie Mercury & Montserrat Caballé", (
-        ("Barcelona", "Freddie Mercury & Mike Moran", "Barcelona"),
-        ("How Can I Go On", "Freddie Mercury & Mike Moran", "Barcelona"),
-        ("Guide Me Home", "Freddie Mercury & Mike Moran", "Barcelona"),
-        ("The Golden Boy", "Freddie Mercury & Mike Moran", "Barcelona"),
-        ("La Japonaise", "Freddie Mercury & Mike Moran", "Barcelona"),
-    )),
-    "Shaka Ponk": ("Set principal", "Shaka Ponk", (
-        ("My Name Is Stain", "Shaka Ponk", "The Geeks and the Jerkin' Socks"),
-        ("I'm Picky", "Shaka Ponk", "The Geeks and the Jerkin' Socks"),
-        ("Wanna Get Free", "Shaka Ponk", "The White Pixel Ape"),
-    )),
-    "Justice": ("† (2007)", "Justice", (
-        ("Genesis", "Gaspard Augé & Xavier de Rosnay", "†"),
-        ("D.A.N.C.E.", "Gaspard Augé & Xavier de Rosnay", "†"),
-        ("DVNO", "Gaspard Augé & Xavier de Rosnay", "†"),
-        ("Phantom", "Gaspard Augé & Xavier de Rosnay", "†"),
-    )),
+    "Barcelona": (
+        "Barcelona (1988)",
+        "Freddie Mercury & Montserrat Caballé",
+        (
+            ("Barcelona", "Freddie Mercury & Mike Moran", "Barcelona"),
+            ("How Can I Go On", "Freddie Mercury & Mike Moran", "Barcelona"),
+            ("Guide Me Home", "Freddie Mercury & Mike Moran", "Barcelona"),
+            ("The Golden Boy", "Freddie Mercury & Mike Moran", "Barcelona"),
+            ("La Japonaise", "Freddie Mercury & Mike Moran", "Barcelona"),
+        ),
+    ),
+    "Shaka Ponk": (
+        "Set principal",
+        "Shaka Ponk",
+        (
+            ("My Name Is Stain", "Shaka Ponk", "The Geeks and the Jerkin' Socks"),
+            ("I'm Picky", "Shaka Ponk", "The Geeks and the Jerkin' Socks"),
+            ("Wanna Get Free", "Shaka Ponk", "The White Pixel Ape"),
+        ),
+    ),
+    "Justice": (
+        "† (2007)",
+        "Justice",
+        (
+            ("Genesis", "Gaspard Augé & Xavier de Rosnay", "†"),
+            ("D.A.N.C.E.", "Gaspard Augé & Xavier de Rosnay", "†"),
+            ("DVNO", "Gaspard Augé & Xavier de Rosnay", "†"),
+            ("Phantom", "Gaspard Augé & Xavier de Rosnay", "†"),
+        ),
+    ),
 }
 
 # Notes de répétition jointes à quelques morceaux (texte écrit pour la démo).
@@ -332,21 +387,37 @@ NOTES = {
 # retiree : (indice de la plage hebdo, semaine : 0 = celle-ci, 1 = la suivante).
 PLANNINGS = {
     "Freddie Mercury": {
-        "hebdo": ((0, "18:00", "22:00"), (2, "18:00", "22:00"),
-                  (4, "18:00", "23:00"), (5, "10:00", "16:00")),
-        "ponctuelle": ((3, "14:00", "18:00"), (6, "00:00", "23:59"),
-                       (8, "20:00", "23:00"), (10, "14:00", "18:00")),
+        "hebdo": (
+            (0, "18:00", "22:00"),
+            (2, "18:00", "22:00"),
+            (4, "18:00", "23:00"),
+            (5, "10:00", "16:00"),
+        ),
+        "ponctuelle": (
+            (3, "14:00", "18:00"),
+            (6, "00:00", "23:59"),
+            (8, "20:00", "23:00"),
+            (10, "14:00", "18:00"),
+        ),
         "retiree": ((1, 0), (0, 1)),
     },
     "Brian May": {
-        "hebdo": ((0, "19:00", "23:00"), (2, "17:00", "22:00"),
-                  (4, "18:00", "23:00"), (6, "14:00", "20:00")),
+        "hebdo": (
+            (0, "19:00", "23:00"),
+            (2, "17:00", "22:00"),
+            (4, "18:00", "23:00"),
+            (6, "14:00", "20:00"),
+        ),
         "ponctuelle": ((3, "15:00", "19:00"), (9, "18:00", "22:00")),
         "retiree": ((3, 0),),
     },
     "Roger Taylor": {
-        "hebdo": ((0, "18:00", "21:30"), (1, "19:00", "23:00"),
-                  (4, "19:00", "23:00"), (5, "09:00", "13:00")),
+        "hebdo": (
+            (0, "18:00", "21:30"),
+            (1, "19:00", "23:00"),
+            (4, "19:00", "23:00"),
+            (5, "09:00", "13:00"),
+        ),
         "ponctuelle": ((2, "20:00", "23:00"), (3, "16:00", "20:00")),
         "retiree": ((1, 1),),
     },
@@ -387,48 +458,148 @@ PLANNINGS = {
 #  réponses {membre: "present" | "absent"}, setlist)
 TOUS_QUEEN = ("Freddie Mercury", "Brian May", "Roger Taylor", "John Deacon")
 EVENEMENTS = (
-    ("Queen", "concert", "Concert à l'Olympia", -10, "20:30", "23:00", "L'Olympia",
-     "28 boulevard des Capucines, 75009 Paris",
-     {nom: "present" for nom in TOUS_QUEEN}, SET_LIVE_AID),
-    ("Queen", "repetition", "Répétition du set Live Aid", 4, "19:00", "22:00",
-     "Studio La Fabrique", "12 rue de la Musique, 75011 Paris",
-     {"Freddie Mercury": "present", "Brian May": "present",
-      "John Deacon": "present", "Roger Taylor": "absent"}, SET_LIVE_AID),
-    ("Queen", "repetition", "Répétition acoustique", 9, "18:30", "21:30",
-     "Studio La Fabrique", "12 rue de la Musique, 75011 Paris",
-     {"Freddie Mercury": "present", "Brian May": "present"},
-     ("Love of My Life", "'39", "Crazy Little Thing Called Love",
-      "Who Wants to Live Forever")),
-    ("Queen", "autre", "Séance photo pochette", 12, "14:00", "17:00",
-     "Studio photo Lumière", "5 passage du Désir, 75010 Paris",
-     {"Brian May": "present", "Roger Taylor": "present"}, ()),
-    ("Queen", "concert", "Concert au Zénith de Paris", 19, "20:30", "23:00",
-     "Zénith de Paris", "211 avenue Jean Jaurès, 75019 Paris",
-     {nom: "present" for nom in TOUS_QUEEN},
-     SET_LIVE_AID + ("Don't Stop Me Now", "The Show Must Go On")),
-    ("Barcelona", "repetition", "Répétition avec l'orchestre", 5, "13:00", "16:00",
-     "Conservatoire, salle Debussy", "14 rue de Madrid, 75008 Paris",
-     {"Freddie Mercury": "present", "Montserrat Caballé": "present"},
-     ("Barcelona", "Guide Me Home", "How Can I Go On")),
-    ("Barcelona", "concert", "Concert au Théâtre du Châtelet", 24, "20:00", "22:30",
-     "Théâtre du Châtelet", "1 place du Châtelet, 75001 Paris",
-     {"Freddie Mercury": "present"},
-     ("Barcelona", "La Japonaise", "The Golden Boy", "How Can I Go On")),
-    ("Shaka Ponk", "repetition", "Répétition", 3, "18:00", "21:00",
-     "Studio Shaka", "8 rue Oberkampf, 75011 Paris",
-     {"Frah": "present", "Samaha Sam": "present"},
-     ("My Name Is Stain", "I'm Picky", "Wanna Get Free")),
-    ("Shaka Ponk", "concert", "Concert au Bataclan", 16, "20:00", "23:00",
-     "Le Bataclan", "50 boulevard Voltaire, 75011 Paris",
-     {"Frah": "present"}, ("I'm Picky", "My Name Is Stain", "Wanna Get Free")),
-    ("Justice", "repetition", "Calage lumières", 1, "15:00", "19:00",
-     "Studio Ed Banger", "3 rue du Faubourg, 75010 Paris",
-     {"Gaspard Augé": "present", "Xavier de Rosnay": "present"},
-     ("Genesis", "D.A.N.C.E.")),
-    ("Justice", "concert", "Concert au Zénith de Lille", 11, "20:00", "22:30",
-     "Zénith de Lille", "1 boulevard des Cités Unies, 59777 Lille",
-     {"Gaspard Augé": "present", "Xavier de Rosnay": "absent"},
-     ("Genesis", "D.A.N.C.E.", "DVNO", "Phantom")),
+    (
+        "Queen",
+        "concert",
+        "Concert à l'Olympia",
+        -10,
+        "20:30",
+        "23:00",
+        "L'Olympia",
+        "28 boulevard des Capucines, 75009 Paris",
+        {nom: "present" for nom in TOUS_QUEEN},
+        SET_LIVE_AID,
+    ),
+    (
+        "Queen",
+        "repetition",
+        "Répétition du set Live Aid",
+        4,
+        "19:00",
+        "22:00",
+        "Studio La Fabrique",
+        "12 rue de la Musique, 75011 Paris",
+        {
+            "Freddie Mercury": "present",
+            "Brian May": "present",
+            "John Deacon": "present",
+            "Roger Taylor": "absent",
+        },
+        SET_LIVE_AID,
+    ),
+    (
+        "Queen",
+        "repetition",
+        "Répétition acoustique",
+        9,
+        "18:30",
+        "21:30",
+        "Studio La Fabrique",
+        "12 rue de la Musique, 75011 Paris",
+        {"Freddie Mercury": "present", "Brian May": "present"},
+        (
+            "Love of My Life",
+            "'39",
+            "Crazy Little Thing Called Love",
+            "Who Wants to Live Forever",
+        ),
+    ),
+    (
+        "Queen",
+        "autre",
+        "Séance photo pochette",
+        12,
+        "14:00",
+        "17:00",
+        "Studio photo Lumière",
+        "5 passage du Désir, 75010 Paris",
+        {"Brian May": "present", "Roger Taylor": "present"},
+        (),
+    ),
+    (
+        "Queen",
+        "concert",
+        "Concert au Zénith de Paris",
+        19,
+        "20:30",
+        "23:00",
+        "Zénith de Paris",
+        "211 avenue Jean Jaurès, 75019 Paris",
+        {nom: "present" for nom in TOUS_QUEEN},
+        SET_LIVE_AID + ("Don't Stop Me Now", "The Show Must Go On"),
+    ),
+    (
+        "Barcelona",
+        "repetition",
+        "Répétition avec l'orchestre",
+        5,
+        "13:00",
+        "16:00",
+        "Conservatoire, salle Debussy",
+        "14 rue de Madrid, 75008 Paris",
+        {"Freddie Mercury": "present", "Montserrat Caballé": "present"},
+        ("Barcelona", "Guide Me Home", "How Can I Go On"),
+    ),
+    (
+        "Barcelona",
+        "concert",
+        "Concert au Théâtre du Châtelet",
+        24,
+        "20:00",
+        "22:30",
+        "Théâtre du Châtelet",
+        "1 place du Châtelet, 75001 Paris",
+        {"Freddie Mercury": "present"},
+        ("Barcelona", "La Japonaise", "The Golden Boy", "How Can I Go On"),
+    ),
+    (
+        "Shaka Ponk",
+        "repetition",
+        "Répétition",
+        3,
+        "18:00",
+        "21:00",
+        "Studio Shaka",
+        "8 rue Oberkampf, 75011 Paris",
+        {"Frah": "present", "Samaha Sam": "present"},
+        ("My Name Is Stain", "I'm Picky", "Wanna Get Free"),
+    ),
+    (
+        "Shaka Ponk",
+        "concert",
+        "Concert au Bataclan",
+        16,
+        "20:00",
+        "23:00",
+        "Le Bataclan",
+        "50 boulevard Voltaire, 75011 Paris",
+        {"Frah": "present"},
+        ("I'm Picky", "My Name Is Stain", "Wanna Get Free"),
+    ),
+    (
+        "Justice",
+        "repetition",
+        "Calage lumières",
+        1,
+        "15:00",
+        "19:00",
+        "Studio Ed Banger",
+        "3 rue du Faubourg, 75010 Paris",
+        {"Gaspard Augé": "present", "Xavier de Rosnay": "present"},
+        ("Genesis", "D.A.N.C.E."),
+    ),
+    (
+        "Justice",
+        "concert",
+        "Concert au Zénith de Lille",
+        11,
+        "20:00",
+        "22:30",
+        "Zénith de Lille",
+        "1 boulevard des Cités Unies, 59777 Lille",
+        {"Gaspard Augé": "present", "Xavier de Rosnay": "absent"},
+        ("Genesis", "D.A.N.C.E.", "DVNO", "Phantom"),
+    ),
 )
 
 # --- Matériel -------------------------------------------------------------------
@@ -461,7 +632,11 @@ EQUIPEMENTS_GROUPES = {
 }
 
 EQUIPEMENTS_PERSONNELS = {
-    "Freddie Mercury": ("Micro Shure SM58", "Pied de micro coupé", "Piano numérique de voyage"),
+    "Freddie Mercury": (
+        "Micro Shure SM58",
+        "Pied de micro coupé",
+        "Piano numérique de voyage",
+    ),
     "Brian May": ("Guitare Red Special", "Ampli Vox AC30", "Pédale Treble Booster"),
     "Roger Taylor": ("Cymbales Zildjian", "Caisse claire Ludwig", "Baguettes"),
     "John Deacon": ("Basse Fender Precision", "Ampli basse"),
@@ -504,9 +679,7 @@ def _heure(texte: str) -> time:
     return time(heures, minutes)
 
 
-def _ajouter_disponibilites(
-    db: Session, utilisateur: Utilisateur, lundi: date
-) -> None:
+def _ajouter_disponibilites(db: Session, utilisateur: Utilisateur, lundi: date) -> None:
     planning = PLANNINGS[utilisateur.nom_user]
     debut_planning_type = lundi - timedelta(weeks=4)
     hebdos = [
@@ -568,9 +741,7 @@ def _ajouter_morceau(
     return morceau
 
 
-def _ajouter_repertoires(
-    db: Session, groupes: dict[str, Groupe]
-) -> dict[str, Morceau]:
+def _ajouter_repertoires(db: Session, groupes: dict[str, Groupe]) -> dict[str, Morceau]:
     morceaux: dict[str, Morceau] = {}
 
     # Queen : le set du concert en premier (répertoire ouvert par défaut), puis un
@@ -636,9 +807,7 @@ def seed_demo_data() -> bool:
     with Session(engine) as db:
         emails = list(DEMO_USERS.values())
         users_existants = list(
-            db.scalars(
-                select(Utilisateur).where(Utilisateur.email_user.in_(emails))
-            )
+            db.scalars(select(Utilisateur).where(Utilisateur.email_user.in_(emails)))
         )
         if users_existants:
             if len(users_existants) == len(DEMO_USERS):
@@ -687,7 +856,9 @@ def seed_demo_data() -> bool:
         for nom, groupe in groupes.items():
             type_mime, contenu = _photo_groupe(nom)
             groupe.url_photo = f"/api/groupes/{groupe.id_grp}/photo?v={version}"
-            db.add(GroupePhoto(id_grp=groupe.id_grp, type_mime=type_mime, contenu=contenu))
+            db.add(
+                GroupePhoto(id_grp=groupe.id_grp, type_mime=type_mime, contenu=contenu)
+            )
 
         membres = {
             "Queen": (
@@ -753,7 +924,16 @@ def seed_demo_data() -> bool:
         morceaux = _ajouter_repertoires(db, groupes)
 
         for (
-            nom_groupe, type_event, titre, jour, debut, fin, lieu, adresse, reponses, setlist
+            nom_groupe,
+            type_event,
+            titre,
+            jour,
+            debut,
+            fin,
+            lieu,
+            adresse,
+            reponses,
+            setlist,
         ) in EVENEMENTS:
             date_event = lundi + timedelta(days=jour)
             heure_debut = _heure(debut)

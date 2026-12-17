@@ -1,7 +1,9 @@
 from typing import Annotated
+
 from fastapi import Depends, HTTPException, Path, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.models import UtilisateurGroupe

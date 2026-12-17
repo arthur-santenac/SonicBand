@@ -1,5 +1,6 @@
 from typing import Annotated
 from urllib.parse import quote
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -11,6 +12,7 @@ from fastapi import (
 )
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload, undefer
+
 from backend.database import get_db
 from backend.models import (
     EvenementMorceau,

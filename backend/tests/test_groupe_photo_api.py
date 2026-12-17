@@ -1,8 +1,8 @@
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 import backend.main
 from backend.auth import get_current_user
 from backend.models import GroupePhoto, Utilisateur
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32

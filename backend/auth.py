@@ -1,9 +1,11 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
 from backend.database import get_db
 from backend.models import Invitation, Utilisateur
 from backend.schemas import AuthOut, LoginIn, RegisterIn, UtilisateurOut
@@ -71,11 +73,11 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
             .values(id_user=user.id_user)
         )
         db.commit()
-    except IntegrityError:
+    except IntegrityError as err:
         db.rollback()
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
-        )
+        ) from err
     db.refresh(user)
     return AuthOut(
         access_token=create_access_token(user.id_user),

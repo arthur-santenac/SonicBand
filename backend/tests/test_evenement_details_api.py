@@ -1,6 +1,5 @@
 from datetime import date, timedelta
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+
 from backend.models import (
     Equipement,
     EvenementEquipement,
@@ -8,6 +7,8 @@ from backend.models import (
     EvenementMorceau,
     Utilisateur,
 )
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 
 def _en(ctx, nom):
@@ -372,9 +373,8 @@ def test_supprimer_le_groupe_vide_setlists_materiel_et_infos(ctx):
 
 
 def test_migration_ajoute_setlist_et_infos(ctx):
-    from sqlalchemy import inspect, text
-
     from backend.migrations import mettre_a_jour_schema
+    from sqlalchemy import inspect, text
 
     with ctx.engine.begin() as conn:
         conn.execute(text("DROP TABLE evenement_morceau"))
@@ -392,9 +392,8 @@ def test_migration_ajoute_setlist_et_infos(ctx):
 
 
 def test_migration_transforme_les_anciennes_infos_en_infos_libres(ctx):
-    from sqlalchemy import inspect, text
-
     from backend.migrations import mettre_a_jour_schema
+    from sqlalchemy import inspect, text
 
     ev = _creer(ctx)
     with ctx.engine.begin() as conn:

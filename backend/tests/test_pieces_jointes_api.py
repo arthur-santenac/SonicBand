@@ -1,16 +1,17 @@
 from types import SimpleNamespace
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
-from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
+
 import backend.database
 import backend.main
 import backend.repertoires
+import pytest
 from backend.auth import get_current_user
 from backend.config import Settings
 from backend.database import get_db
 from backend.models import Base, PieceJointe, Utilisateur
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 
 @pytest.fixture

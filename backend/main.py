@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from backend.auth import router as auth_router
 from backend.config import get_settings
 from backend.disponibilites import router as disponibilites_router

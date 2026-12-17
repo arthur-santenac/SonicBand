@@ -1,7 +1,10 @@
 import asyncio
 import json
 import re
+from contextlib import suppress
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+
 from backend.security import decode_access_token
 
 router = APIRouter(prefix="/api", tags=["temps réel"])
@@ -64,10 +67,8 @@ async def temps_reel(ws: WebSocket) -> None:
     except (TimeoutError, ValueError, AttributeError, WebSocketDisconnect):
         id_user = None
     if id_user is None:
-        try:
+        with suppress(RuntimeError):
             await ws.close(code=status.WS_1008_POLICY_VIOLATION)
-        except RuntimeError:
-            pass
         return
 
     diffuseur.ajouter(ws, client)

@@ -1,8 +1,10 @@
 from datetime import date, time
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
+
 from backend.database import get_db
 from backend.models import (
     Equipement,
