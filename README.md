@@ -22,6 +22,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 - **Paramètres** : nom affiché, thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur), rappels, calendrier, double authentification et compte Google.
 - **Rappels** : trois jours avant un évènement pour ceux qui n'ont pas répondu, la veille pour ceux qui viennent. Ils arrivent dans la boîte de réception, et par e-mail si on le demande dans les paramètres (un code vérifie l'adresse, dix e-mails par jour au plus). Un admin peut aussi relancer ceux qui n'ont pas répondu.
 - **Calendrier** : dans les paramètres, fichier `.ics` à télécharger ou lien d'abonnement pour Google Agenda et Apple Calendrier, avec les évènements de ses groupes sauf ceux refusés. L'abonnement demande une application en ligne : Google ne peut pas lire `localhost`.
+- **Suppressions** : une fenêtre de confirmation pour les plus graves ; pour un morceau, une pièce jointe, une info ou un équipement, un bouton « Annuler » pendant 6 secondes.
 - **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.
 
 ## Lancer le projet

@@ -59,6 +59,7 @@ import CarteEvenement from '@/components/groupe/CarteEvenement.vue'
 import SupprimerSerie from '@/components/groupe/SupprimerSerie.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
 import { useAction } from '@/composables/useAction'
+import { confirmer } from '@/composables/useConfirmation'
 import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
@@ -132,11 +133,16 @@ function relancer(event) {
 
 const serieASupprimer = ref(null)
 
-function demanderSuppression(event) {
-  if (event.id_serie) serieASupprimer.value = event
-  else if (window.confirm(`Supprimer « ${event.titre} » (${libelleJours(event)}) ?`)) {
-    supprimer(event)
+async function demanderSuppression(event) {
+  if (event.id_serie) {
+    serieASupprimer.value = event
+    return
   }
+  const accord = await confirmer({
+    titre: `Supprimer « ${event.titre} » ?`,
+    texte: `${libelleJours(event)}. Les réponses, la setlist et les infos seront perdues.`,
+  })
+  if (accord) supprimer(event)
 }
 
 function supprimerSerie(suivants) {

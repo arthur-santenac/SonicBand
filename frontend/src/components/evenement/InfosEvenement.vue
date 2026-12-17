@@ -35,10 +35,7 @@
           peuvent les voir.
         </p>
 
-        <p
-          v-if="evenement.infos.length === 0 && !(evenement.heure_arrivee && !estAdmin)"
-          class="muted vide"
-        >
+        <p v-if="infos.length === 0 && !(evenement.heure_arrivee && !estAdmin)" class="muted vide">
           {{
             estAdmin
               ? 'Aucune info pour l’instant. Ajoute-en une ci-dessous.'
@@ -46,19 +43,19 @@
           }}
         </p>
 
-        <dl v-if="!estAdmin && (evenement.heure_arrivee || evenement.infos.length)" class="infos">
+        <dl v-if="!estAdmin && (evenement.heure_arrivee || infos.length)" class="infos">
           <template v-if="evenement.heure_arrivee">
             <dt>Heure d'arrivée</dt>
             <dd>{{ libelleHeure(evenement.heure_arrivee) }}</dd>
           </template>
-          <template v-for="info in evenement.infos" :key="info.id_info">
+          <template v-for="info in infos" :key="info.id_info">
             <dt>{{ info.titre }}</dt>
             <dd>{{ info.description || '—' }}</dd>
           </template>
         </dl>
 
-        <ul v-if="estAdmin && evenement.infos.length" class="liste-infos">
-          <li v-for="info in evenement.infos" :key="info.id_info" class="info">
+        <ul v-if="estAdmin && infos.length" class="liste-infos">
+          <li v-for="info in infos" :key="info.id_info" class="info">
             <form
               v-if="edition && edition.id_info === info.id_info"
               class="info-edition"
@@ -175,10 +172,11 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
+import { useSuppressionDifferee } from '@/composables/useSuppressionDifferee'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
@@ -249,6 +247,9 @@ function enregistrer() {
 
 // --- Infos libres : titre + description ---------------------------------------------
 
+const { masque, supprimerPlusTard } = useSuppressionDifferee()
+const infos = computed(() => props.evenement.infos.filter((i) => !masque(`info-${i.id_info}`)))
+
 const nouvelle = reactive({ titre: '', description: '' })
 const edition = ref(null) // { id_info, titre, description } en cours de modification
 const { enCours: envoiInfo, erreur: erreurInfo, lancer: lancerInfo } = useAction()
@@ -281,11 +282,19 @@ async function enregistrerInfo() {
   if (ok) edition.value = null
 }
 
-async function retirer(info) {
-  if (!window.confirm(`Retirer l'info « ${info.titre} » ?`)) return
-  await appelInfo(() =>
-    evenementsApi.supprimerInfo(auth.token, props.idGrp, props.evenement.id_event, info.id_info),
-  )
+function retirer(info) {
+  const { token } = auth
+  const { idGrp } = props
+  const idEvent = props.evenement.id_event
+  let maj
+  supprimerPlusTard({
+    cle: `info-${info.id_info}`,
+    texte: `Info « ${info.titre} » retirée.`,
+    envoyer: async (options) => {
+      maj = await evenementsApi.supprimerInfo(token, idGrp, idEvent, info.id_info, options)
+    },
+    apres: () => props.evenement.id_event === idEvent && emit('maj', maj),
+  })
 }
 </script>
 

@@ -18,8 +18,8 @@
         </button>
       </header>
 
-      <p v-if="errorMessage || loadError" class="error-message" role="alert">
-        {{ errorMessage || loadError }}
+      <p v-if="loadError" class="error-message" role="alert">
+        {{ loadError }}
       </p>
       <p v-if="loading" class="empty-state" aria-live="polite">Chargement des équipements…</p>
 
@@ -33,7 +33,11 @@
           </div>
 
           <div class="equipment-list">
-            <div class="equipment-item" v-for="item in groupEquipment" :key="item.id_equipement">
+            <div
+              class="equipment-item"
+              v-for="item in visibleGroupEquipment"
+              :key="item.id_equipement"
+            >
               <span class="item-name">{{ item.nom_equipement }}</span>
               <span class="item-owner">{{ item.proprietaire }}</span>
               <button
@@ -41,12 +45,12 @@
                 type="button"
                 class="btn-text-danger"
                 :disabled="busy"
-                @click="removeGroupEquipment(item.id_equipement)"
+                @click="removeGroupEquipment(item)"
               >
                 Supprimer
               </button>
             </div>
-            <p v-if="groupEquipment.length === 0" class="empty-state">
+            <p v-if="visibleGroupEquipment.length === 0" class="empty-state">
               Aucun équipement enregistré pour ce groupe.
             </p>
           </div>
@@ -61,18 +65,22 @@
           </header>
 
           <div class="equipment-list">
-            <div class="equipment-item" v-for="item in myEquipment" :key="item.id_equipement">
+            <div
+              class="equipment-item"
+              v-for="item in visibleMyEquipment"
+              :key="item.id_equipement"
+            >
               <span class="item-name">{{ item.nom_equipement }}</span>
               <button
                 type="button"
                 class="btn-text-danger"
                 :disabled="busy"
-                @click="removeMyEquipment(item.id_equipement)"
+                @click="removeMyEquipment(item)"
               >
                 Supprimer
               </button>
             </div>
-            <p v-if="myEquipment.length === 0" class="empty-state">
+            <p v-if="visibleMyEquipment.length === 0" class="empty-state">
               Tu n'as pas encore ajouté d'équipement personnel.
             </p>
           </div>
@@ -114,6 +122,7 @@ import AjoutEquipement from '@/components/AjoutEquipement.vue'
 import PageGroupe from '@/components/PageGroupe.vue'
 import { useAction } from '@/composables/useAction'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
+import { useSuppressionDifferee } from '@/composables/useSuppressionDifferee'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { useAuthStore } from '@/stores/auth'
@@ -126,10 +135,17 @@ const groupEquipment = ref([])
 const myEquipment = ref([])
 const loading = ref(true)
 const loadError = ref('') // échec du dernier chargement, effacé dès qu'un chargement réussit
-const { enCours: suppression, erreur: errorMessage, lancer: lancerSuppression } = useAction()
-const { enCours: ajout, erreur: modalError, lancer: lancerAjout } = useAction()
-const busy = computed(() => suppression.value || ajout.value)
+const { masque, supprimerPlusTard } = useSuppressionDifferee()
+const { enCours: busy, erreur: modalError, lancer: lancerAjout } = useAction()
 const modalType = ref(null)
+const cle = (item) =>
+  item.est_equipement_groupe
+    ? `materiel-${idGrp.value}-${item.id_equipement}`
+    : `mon-materiel-${item.id_equipement}`
+const visibleGroupEquipment = computed(() => groupEquipment.value.filter((e) => !masque(cle(e))))
+const visibleMyEquipment = computed(() =>
+  myEquipment.value.filter((e) => !masque(`mon-materiel-${e.id_equipement}`)),
+)
 let loadSequence = 0
 let loadedGroupId = null // groupe dont les listes sont affichées
 
@@ -155,7 +171,6 @@ async function loadEquipment() {
     loadedGroupId = null
     loading.value = true
     loadError.value = ''
-    errorMessage.value = ''
     groupEquipment.value = []
     myEquipment.value = []
   }
@@ -203,17 +218,25 @@ function addEquipment(name) {
   })
 }
 
-function removeGroupEquipment(idEquipement) {
-  lancerSuppression(async () => {
-    await equipementsApi.retirerDuGroupe(auth.token, idGrp.value, idEquipement)
-    await loadEquipment()
+function removeGroupEquipment(item) {
+  const { token } = auth
+  const groupId = idGrp.value
+  supprimerPlusTard({
+    cle: cle(item),
+    texte: `« ${item.nom_equipement} » supprimé.`,
+    envoyer: (options) =>
+      equipementsApi.retirerDuGroupe(token, groupId, item.id_equipement, options),
+    apres: loadEquipment,
   })
 }
 
-function removeMyEquipment(idEquipement) {
-  lancerSuppression(async () => {
-    await equipementsApi.retirerPersonnel(auth.token, idEquipement)
-    await loadEquipment()
+function removeMyEquipment(item) {
+  const { token } = auth
+  supprimerPlusTard({
+    cle: `mon-materiel-${item.id_equipement}`,
+    texte: `« ${item.nom_equipement} » supprimé.`,
+    envoyer: (options) => equipementsApi.retirerPersonnel(token, item.id_equipement, options),
+    apres: loadEquipment,
   })
 }
 </script>

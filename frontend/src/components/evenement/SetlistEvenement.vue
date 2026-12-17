@@ -187,6 +187,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import DureeSetlist from '@/components/evenement/DureeSetlist.vue'
 import { useAction } from '@/composables/useAction'
+import { confirmer } from '@/composables/useConfirmation'
 import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
@@ -260,8 +261,13 @@ function ajouterRepertoire(r) {
   )
 }
 
-function vider() {
-  if (!window.confirm('Retirer tous les morceaux de la setlist ?')) return
+async function vider() {
+  const accord = await confirmer({
+    titre: 'Vider la setlist ?',
+    texte: 'Tous ses morceaux seront retirés. Ils restent dans les répertoires.',
+    bouton: 'Tout retirer',
+  })
+  if (!accord) return
   action(() => evenementsApi.viderSetlist(auth.token, props.idGrp, props.evenement.id_event))
 }
 

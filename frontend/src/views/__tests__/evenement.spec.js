@@ -168,6 +168,8 @@ describe('équipement du groupe', () => {
     expect(page.racine.querySelector('#equipment-name')).toBeNull()
 
     await page.cliquer(page.racine.querySelector('.my-equipment-section .btn-text-danger'))
-    expect(equipementsApi.retirerPersonnel).toHaveBeenCalledWith('jeton', 1)
+    expect(equipementsApi.retirerPersonnel).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('pagehide'))
+    expect(equipementsApi.retirerPersonnel).toHaveBeenCalledWith('jeton', 1, { keepalive: true })
   })
 })

@@ -32,8 +32,8 @@ export const evenementsApi = {
     apiFetch(url(idGrp, idEvent, '/infos'), { method: 'POST', body: info, token }),
   modifierInfo: (token, idGrp, idEvent, idInfo, info) =>
     apiFetch(url(idGrp, idEvent, `/infos/${idInfo}`), { method: 'PUT', body: info, token }),
-  supprimerInfo: (token, idGrp, idEvent, idInfo) =>
-    apiFetch(url(idGrp, idEvent, `/infos/${idInfo}`), { method: 'DELETE', token }),
+  supprimerInfo: (token, idGrp, idEvent, idInfo, options) =>
+    apiFetch(url(idGrp, idEvent, `/infos/${idInfo}`), { ...options, method: 'DELETE', token }),
 
   setlist: (token, idGrp, idEvent) => apiFetch(url(idGrp, idEvent, '/setlist'), { token }),
   ajouterMorceau: (token, idGrp, idEvent, idSong) =>

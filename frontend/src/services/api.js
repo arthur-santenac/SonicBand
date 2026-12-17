@@ -37,8 +37,9 @@ export function quandSessionExpire(rappel) {
   rappelSessionExpiree = rappel
 }
 
-async function envoyer(path, { method = 'GET', body, token } = {}) {
-  const options = { method, headers: { Accept: 'application/json' } }
+// `keepalive` : la requête aboutit même si la page se ferme.
+async function envoyer(path, { method = 'GET', body, token, keepalive = false } = {}) {
+  const options = { method, keepalive, headers: { Accept: 'application/json' } }
   if (body instanceof FormData) {
     // Envoi de fichiers : le navigateur fixe lui-même l'en-tête multipart.
     options.body = body

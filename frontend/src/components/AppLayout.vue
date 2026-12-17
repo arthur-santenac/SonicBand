@@ -71,6 +71,9 @@
       <!-- Contenu spécifique à chaque page -->
       <slot></slot>
     </div>
+
+    <ConfirmationModale />
+    <BarreAnnuler />
   </div>
 </template>
 
@@ -80,6 +83,8 @@ import { RouterLink, useRoute } from 'vue-router'
 import BoiteReception from '@/components/BoiteReception.vue'
 import MenuProfil from '@/components/MenuProfil.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import BarreAnnuler from '@/components/ui/BarreAnnuler.vue'
+import ConfirmationModale from '@/components/ui/ConfirmationModale.vue'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 
 const route = useRoute()

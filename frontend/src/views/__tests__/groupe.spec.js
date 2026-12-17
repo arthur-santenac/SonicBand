@@ -66,11 +66,12 @@ describe('aperçu du groupe', () => {
   })
 
   it('supprime un évènement après confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(evenementsApi, 'supprimer').mockResolvedValue(null)
     page = await monterPage('/groups/1')
     evenementsApi.aVenir.mockResolvedValue([])
     await page.cliquer(page.racine.querySelector('[aria-label="Supprimer Concert à La Cave"]'))
+    expect(evenementsApi.supprimer).not.toHaveBeenCalled()
+    await page.cliquer(page.racine.querySelector('.confirmation-modale .danger'))
 
     expect(evenementsApi.supprimer.mock.calls[0].slice(0, 3)).toEqual(['jeton', 1, 5])
     expect(page.texte()).toContain('Aucun événement prévu')
@@ -199,13 +200,20 @@ describe('onglet Répertoires', () => {
     vi.spyOn(repertoiresApi, 'creer').mockResolvedValue({ id_rep: 3, nom_rep: 'Pop', morceaux: [] })
     page = await monterPage('/groups/1?tab=repertoires')
     await page.cliquer(page.racine.querySelector('.song-actions button'))
-    expect(repertoiresApi.retirerMorceau).toHaveBeenCalledWith('jeton', 1, 1, 1)
+    expect(page.texte()).toContain('Aucun morceau pour le moment')
+    await page.cliquer('Annuler')
+    expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo')
+    expect(repertoiresApi.retirerMorceau).not.toHaveBeenCalled()
+
+    await page.cliquer(page.racine.querySelector('.song-actions button'))
     expect(page.texte()).toContain('Innuendo retiré du répertoire.')
 
     await page.saisir('#nouveau-repertoire', 'Pop')
     await page.envoyer('.create-repertoire')
     expect(page.racine.querySelector('select').value).toBe('3')
     expect(page.texte()).toContain('Répertoire créé.')
+    page.demonter()
+    expect(repertoiresApi.retirerMorceau.mock.calls[0].slice(0, 4)).toEqual(['jeton', 1, 1, 1])
   })
 })
 
@@ -223,7 +231,6 @@ describe('onglet Membres', () => {
   })
 
   it('invite, nomme admin et retire un musicien', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(groupesApi, 'inviter').mockResolvedValue({
       id_invit: 8,
       email_invit: 'bob@example.test',
@@ -242,6 +249,10 @@ describe('onglet Membres', () => {
     expect(groupesApi.changerRole).toHaveBeenCalledWith('jeton', 1, 2, 'admin')
 
     await page.cliquer(page.racine.querySelectorAll('.member-row .btn-remove')[0])
+    await page.cliquer(page.racine.querySelector('.confirmation-modale button')) // Annuler
+    expect(groupesApi.retirerMembre).not.toHaveBeenCalled()
+    await page.cliquer(page.racine.querySelectorAll('.member-row .btn-remove')[0])
+    await page.cliquer(page.racine.querySelector('.confirmation-modale .danger'))
     expect(groupesApi.retirerMembre).toHaveBeenCalledWith('jeton', 1, 2)
   })
 

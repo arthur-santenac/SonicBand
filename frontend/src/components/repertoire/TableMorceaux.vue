@@ -32,8 +32,8 @@
             <span v-else class="no-link">—</span>
           </td>
           <td class="song-files">
-            <ul v-if="morceau.pieces_jointes?.length" class="file-list">
-              <li v-for="pj in morceau.pieces_jointes" :key="pj.id_pj" class="file-chip">
+            <ul v-if="fichiers(morceau).length" class="file-list">
+              <li v-for="pj in fichiers(morceau)" :key="pj.id_pj" class="file-chip">
                 <button
                   type="button"
                   class="file-open"
@@ -66,13 +66,8 @@
             </label>
           </td>
           <td class="song-actions">
-            <button
-              type="button"
-              class="btn-delete"
-              :disabled="suppression === morceau.id_song"
-              @click="emit('retirer', morceau)"
-            >
-              {{ suppression === morceau.id_song ? 'Suppression…' : 'Supprimer' }}
+            <button type="button" class="btn-delete" @click="emit('retirer', morceau)">
+              Supprimer
             </button>
           </td>
         </tr>
@@ -83,16 +78,19 @@
 
 <script setup>
 import DureeMorceau from '@/components/repertoire/DureeMorceau.vue'
+import { masque } from '@/composables/useSuppressionDifferee'
 import { iconeFichier, tailleLisible } from '@/utils/fichiers'
 
 defineProps({
   morceaux: { type: Array, required: true },
   // id du morceau dont on envoie les fichiers, ou false
   envoi: { type: [Number, Boolean], default: false },
-  // id du morceau en cours de suppression, ou false
-  suppression: { type: [Number, Boolean], default: false },
 })
 const emit = defineEmits(['duree', 'joindre', 'telecharger', 'supprimer-fichier', 'retirer'])
+
+// Sans les fichiers dont la suppression peut encore être annulée.
+const fichiers = (morceau) =>
+  (morceau.pieces_jointes ?? []).filter((pj) => !masque(`pj-${pj.id_pj}`))
 
 function joindre(morceau, event) {
   const fichiers = [...event.target.files]

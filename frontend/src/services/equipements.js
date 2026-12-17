@@ -8,8 +8,9 @@ export const equipementsApi = {
       body: { nom_equipement: nomEquipement },
       token,
     }),
-  retirerDuGroupe: (token, idGrp, idEquipement) =>
+  retirerDuGroupe: (token, idGrp, idEquipement, options) =>
     apiFetch(`/api/groupes/${idGrp}/equipements/${idEquipement}`, {
+      ...options,
       method: 'DELETE',
       token,
     }),
@@ -20,8 +21,9 @@ export const equipementsApi = {
       body: { nom_equipement: nomEquipement },
       token,
     }),
-  retirerPersonnel: (token, idEquipement) =>
+  retirerPersonnel: (token, idEquipement, options) =>
     apiFetch(`/api/equipements/personnels/${idEquipement}`, {
+      ...options,
       method: 'DELETE',
       token,
     }),

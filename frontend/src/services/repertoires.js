@@ -20,8 +20,9 @@ export const repertoiresApi = {
   // `duree` en secondes, ou null.
   changerDuree: (token, idGrp, idRep, idSong, duree) =>
     apiFetch(morceauUrl(idGrp, idRep, idSong), { method: 'PATCH', body: { duree }, token }),
-  retirerMorceau: (token, idGrp, idRep, idSong) =>
-    apiFetch(`/api/groupes/${idGrp}/repertoires/${idRep}/morceaux/${idSong}`, {
+  retirerMorceau: (token, idGrp, idRep, idSong, options) =>
+    apiFetch(morceauUrl(idGrp, idRep, idSong), {
+      ...options,
       method: 'DELETE',
       token,
     }),
@@ -36,8 +37,9 @@ export const repertoiresApi = {
   },
   telechargerPieceJointe: (token, idGrp, idRep, idSong, idPj) =>
     apiBlob(`${morceauUrl(idGrp, idRep, idSong)}/pieces-jointes/${idPj}`, { token }),
-  supprimerPieceJointe: (token, idGrp, idRep, idSong, idPj) =>
+  supprimerPieceJointe: (token, idGrp, idRep, idSong, idPj, options) =>
     apiFetch(`${morceauUrl(idGrp, idRep, idSong)}/pieces-jointes/${idPj}`, {
+      ...options,
       method: 'DELETE',
       token,
     }),

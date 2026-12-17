@@ -75,6 +75,7 @@ import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 import { groupesApi } from '@/services/groupes'
 import { useAction } from '@/composables/useAction'
+import { confirmer } from '@/composables/useConfirmation'
 import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 
@@ -121,10 +122,18 @@ function peutChangerRole(m) {
   return true
 }
 
-function changerRole(m) {
+async function changerRole(m) {
   const role = m.role === 'admin' ? 'membre' : 'admin'
   const moi = m.id_user === monId.value
-  if (moi && !window.confirm('Tu ne seras plus admin de ce groupe. Continuer ?')) return
+  if (
+    moi &&
+    !(await confirmer({
+      titre: 'Ne plus être admin ?',
+      texte: 'Seul un autre admin pourra te redonner ce rôle.',
+      bouton: 'Continuer',
+    }))
+  )
+    return
   lancer(async () => {
     const maj = await groupesApi.changerRole(auth.token, props.idGrp, m.id_user, role)
     m.role = maj.role
@@ -166,24 +175,30 @@ async function envoyerInvitation() {
 }
 
 async function retirerMembre(m) {
-  if (!window.confirm(`Retirer ${m.nom_user} du groupe ?`)) return
-  try {
+  const accord = await confirmer({
+    titre: `Retirer ${m.nom_user} du groupe ?`,
+    texte: 'Ses réponses aux événements du groupe seront effacées.',
+    bouton: 'Retirer',
+  })
+  if (!accord) return
+  lancer(async () => {
     await groupesApi.retirerMembre(auth.token, props.idGrp, m.id_user)
     membres.value = membres.value.filter((x) => x.id_user !== m.id_user)
     store.rafraichirGroupe(props.idGrp).catch(() => {})
-  } catch (err) {
-    window.alert(err.message)
-  }
+  })
 }
 
 async function annuler(inv) {
-  if (!window.confirm(`Annuler l'invitation envoyée à ${inv.email_invit} ?`)) return
-  try {
+  const accord = await confirmer({
+    titre: "Retirer l'invitation ?",
+    texte: `${inv.email_invit} ne pourra plus rejoindre le groupe.`,
+    bouton: 'Retirer',
+  })
+  if (!accord) return
+  lancer(async () => {
     await groupesApi.annulerInvitation(auth.token, props.idGrp, inv.id_invit)
     invitations.value = invitations.value.filter((x) => x.id_invit !== inv.id_invit)
-  } catch (err) {
-    window.alert(err.message)
-  }
+  })
 }
 
 onMounted(() => charger())

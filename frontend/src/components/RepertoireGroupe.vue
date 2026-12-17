@@ -17,7 +17,7 @@
         <span>Répertoire du groupe</span>
         <select v-model="idRepertoire" :disabled="chargement || repertoires.length === 0">
           <option v-for="rep in repertoires" :key="rep.id_rep" :value="rep.id_rep">
-            {{ rep.nom_rep }} ({{ rep.morceaux.length }})
+            {{ rep.nom_rep }} ({{ visibles(rep).length }})
           </option>
         </select>
       </label>
@@ -40,18 +40,17 @@
     <div v-else-if="repertoireActif" class="repertoire-grid">
       <section class="songs-card" :aria-label="`Morceaux de ${repertoireActif.nom_rep}`">
         <div class="songs-count">
-          <strong>{{ repertoireActif.morceaux.length }} morceaux</strong>
+          <strong>{{ nbMorceauxTexte(visibles(repertoireActif).length) }}</strong>
           <span>{{ repertoireActif.nom_rep }}</span>
         </div>
 
-        <p v-if="repertoireActif.morceaux.length === 0" class="empty-state">
+        <p v-if="visibles(repertoireActif).length === 0" class="empty-state">
           Aucun morceau pour le moment. Ajoute le premier depuis le panneau à droite.
         </p>
         <TableMorceaux
           v-else
-          :morceaux="repertoireActif.morceaux"
+          :morceaux="visibles(repertoireActif)"
           :envoi="morceauEnEnvoi"
-          :suppression="morceauEnSuppression"
           @duree="changerDuree"
           @joindre="ajouterAuMorceau"
           @telecharger="telecharger"
@@ -77,9 +76,11 @@ import FormulaireMorceau from '@/components/repertoire/FormulaireMorceau.vue'
 import TableMorceaux from '@/components/repertoire/TableMorceaux.vue'
 import { useAction } from '@/composables/useAction'
 import { useChargement } from '@/composables/useChargement'
+import { useSuppressionDifferee, validerSuppression } from '@/composables/useSuppressionDifferee'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
+import { nbMorceauxTexte } from '@/utils/evenements'
 import { enregistrerFichier, verifierFichiers } from '@/utils/fichiers'
 
 const props = defineProps({
@@ -97,11 +98,15 @@ const message = ref('')
 // Un verrou par type d'envoi (ils peuvent se chevaucher), mais un seul message d'erreur.
 const { enCours: envoiRepertoire, lancer: lancerCreation } = useAction(erreur)
 const { enCours: envoiManuel, lancer: lancerAjout } = useAction(erreur)
-const { enCours: morceauEnSuppression, lancer: lancerSuppression } = useAction(erreur)
 const { enCours: morceauEnEnvoi, lancer: lancerEnvoi } = useAction(erreur)
 const { enCours: dureeEnCours, lancer: lancerDuree } = useAction(erreur)
 const nouveauNom = ref('')
 const formulaire = ref(null)
+
+const { masque, supprimerPlusTard } = useSuppressionDifferee()
+
+// Morceaux d'un répertoire, sans ceux dont la suppression peut encore être annulée.
+const visibles = (rep) => rep.morceaux.filter((m) => !masque(`morceau-${rep.id_rep}-${m.id_song}`))
 
 const repertoireActif = computed(
   () => repertoires.value.find((repertoire) => repertoire.id_rep === idRepertoire.value) ?? null,
@@ -111,6 +116,7 @@ const {
   chargement,
   erreur: erreurChargement,
   charger,
+  ignorerEnCours,
 } = useChargement(
   () => repertoiresApi.lister(auth.token, props.idGrp),
   (data) => {
@@ -132,11 +138,7 @@ watch(
 useTempsReel(() => charger({ silencieux: true }), {
   idGrp: () => props.idGrp,
   occupe: () =>
-    envoiRepertoire.value ||
-    envoiManuel.value ||
-    morceauEnSuppression.value ||
-    morceauEnEnvoi.value ||
-    dureeEnCours.value,
+    envoiRepertoire.value || envoiManuel.value || morceauEnEnvoi.value || dureeEnCours.value,
 })
 
 function creerRepertoire() {
@@ -162,8 +164,9 @@ async function envoyerPiecesJointes(morceau, fichiers) {
   morceau.pieces_jointes = [...(morceau.pieces_jointes ?? []), ...ajoutees]
 }
 
-function ajouterAuMorceau(morceau, fichiers) {
+async function ajouterAuMorceau(morceau, fichiers) {
   message.value = ''
+  await validerSuppression() // le serveur compte encore le fichier en attente
   erreur.value = verifierFichiers(fichiers, morceau.pieces_jointes?.length ?? 0)
   if (erreur.value) return
   lancerEnvoi(async () => {
@@ -191,23 +194,24 @@ async function telecharger(morceau, pj) {
   }
 }
 
-async function supprimerPieceJointe(morceau, pj) {
-  if (!window.confirm(`Supprimer la pièce jointe « ${pj.nom_fichier} » ?`)) return
-  erreur.value = ''
+function supprimerPieceJointe(morceau, pj) {
+  const { token } = auth
+  const { idGrp } = props
+  const idRep = repertoireActif.value.id_rep
   message.value = ''
-  try {
-    await repertoiresApi.supprimerPieceJointe(
-      auth.token,
-      props.idGrp,
-      repertoireActif.value.id_rep,
-      morceau.id_song,
-      pj.id_pj,
-    )
-    morceau.pieces_jointes = morceau.pieces_jointes.filter((x) => x.id_pj !== pj.id_pj)
-    message.value = `${pj.nom_fichier} supprimé.`
-  } catch (err) {
-    erreur.value = err.message
-  }
+  supprimerPlusTard({
+    cle: `pj-${pj.id_pj}`,
+    texte: `${pj.nom_fichier} supprimé.`,
+    envoyer: (options) =>
+      repertoiresApi.supprimerPieceJointe(token, idGrp, idRep, morceau.id_song, pj.id_pj, options),
+    apres: () => {
+      ignorerEnCours()
+      for (const m of repertoires.value.flatMap((r) => r.morceaux)) {
+        if (m.id_song === morceau.id_song)
+          m.pieces_jointes = m.pieces_jointes.filter((x) => x.id_pj !== pj.id_pj)
+      }
+    },
+  })
 }
 
 function ajouterMorceau(nouveau, fichiers) {
@@ -251,19 +255,21 @@ function changerDuree(morceau, duree) {
 }
 
 function retirerMorceau(morceau) {
+  const { token } = auth
+  const { idGrp } = props
+  const idRep = repertoireActif.value.id_rep
   message.value = ''
-  lancerSuppression(async () => {
-    await repertoiresApi.retirerMorceau(
-      auth.token,
-      props.idGrp,
-      repertoireActif.value.id_rep,
-      morceau.id_song,
-    )
-    repertoireActif.value.morceaux = repertoireActif.value.morceaux.filter(
-      (item) => item.id_song !== morceau.id_song,
-    )
-    message.value = `${morceau.titre_song} retiré du répertoire.`
-  }, morceau.id_song)
+  supprimerPlusTard({
+    cle: `morceau-${idRep}-${morceau.id_song}`,
+    texte: `${morceau.titre_song} retiré du répertoire.`,
+    envoyer: (options) =>
+      repertoiresApi.retirerMorceau(token, idGrp, idRep, morceau.id_song, options),
+    apres: () => {
+      ignorerEnCours()
+      const rep = repertoires.value.find((r) => r.id_rep === idRep)
+      if (rep) rep.morceaux = rep.morceaux.filter((m) => m.id_song !== morceau.id_song)
+    },
+  })
 }
 </script>
 
