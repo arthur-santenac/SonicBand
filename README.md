@@ -64,6 +64,38 @@ docker compose -f docker-compose.prod.yml exec backend python -m backend.seed_de
 
 L'application est sur http://localhost:8080. Si le mode développement tourne en même temps, choisis un autre port avec `DEMO_PORT` dans `.env`. Tous les réglages sont décrits dans `.env.example`.
 
+### Sauvegardes
+
+En mode démo, le service `sauvegarde` copie la base au démarrage puis chaque jour dans `sauvegardes/` (ignoré par Git), et garde les 7 dernières (`SAUVEGARDES_GARDEES`). Ces fichiers contiennent les e-mails et les mots de passe hachés : ils ne sont lisibles que par `root`.
+
+```bash
+# Sauvegarder tout de suite
+docker compose -f docker-compose.prod.yml exec sauvegarde sh /sauvegarde.sh une-fois
+# Restaurer une sauvegarde : remplace le contenu de la base
+docker compose -f docker-compose.prod.yml exec sauvegarde sh -c \
+  'pg_restore --clean --if-exists --no-owner -d "$PGDATABASE" /sauvegardes/sonicband-AAAAMMJJ-HHMMSS.dump'
+docker compose -f docker-compose.prod.yml restart backend
+```
+
+Une sauvegarde gardée sur le même disque disparaît avec lui : copie régulièrement le dossier ailleurs, par exemple avec `sudo rsync -a sauvegardes/ autre-machine:sonicband/`.
+
+### Mettre en ligne en HTTPS
+
+Il faut un serveur (une petite machine virtuelle Linux suffit), Docker et un nom de domaine.
+
+1. Chez ton fournisseur de domaine, crée un enregistrement DNS `A` (et `AAAA` en IPv6) qui pointe le domaine, par exemple `sonicband.example.fr`, vers l'adresse IP du serveur. Attends qu'il réponde (`ping sonicband.example.fr`).
+2. Ouvre les ports **80 et 443** du pare-feu du serveur, et seulement eux (avec SSH).
+3. Sur le serveur, clone le dépôt et crée `.env` comme pour le mode démo, avec `DOMAINE=sonicband.example.fr` en plus.
+4. Lance :
+
+   ```bash
+   docker compose -f docker-compose.prod.yml -f docker-compose.https.yml up -d --build
+   ```
+
+Caddy obtient le certificat de Let's Encrypt au premier démarrage puis le renouvelle tout seul. HTTP est redirigé vers HTTPS et les navigateurs sont priés de rester en HTTPS (HSTS). nginx n'est plus publié : seul Caddy le joint. Pour la connexion avec Google, ajoute `https://sonicband.example.fr` aux origines autorisées (voir plus bas).
+
+En cas de problème, `docker compose -f docker-compose.prod.yml -f docker-compose.https.yml logs caddy` donne la raison (souvent un DNS pas encore à jour ou un port fermé).
+
 ### Envoyer de vrais e-mails
 
 Facultatif, dans les deux modes. Sans ces réglages, l'application marche, mais les fonctions par e-mail affichent « L'envoi d'e-mails n'est pas configuré ». Avec un compte Gmail :
@@ -148,7 +180,9 @@ backend/            API FastAPI
   tests/            tests pytest (fixture commune dans conftest.py)
 database/init.sql   schéma PostgreSQL
 docker-compose.yml       mode développement et tests
-docker-compose.prod.yml  mode démo (frontend compilé, nginx)
+docker-compose.prod.yml  mode démo (frontend compilé, nginx) et sauvegardes
+docker-compose.https.yml ajout au mode démo : HTTPS avec Caddy
+deploiement/             script de sauvegarde, Caddyfile, réglage nginx derrière Caddy
 frontend/           application Vue (Vite)
   src/views/        pages (accueil, groupe, évènement, disponibilités…)
   src/components/   composants (formulaires, listes, pages d'un évènement…)

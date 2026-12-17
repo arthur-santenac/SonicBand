@@ -1,0 +1,8 @@
+# Caddy (mode HTTPS, docker-compose.https.yml) : obtient et renouvelle le certificat de
+# {$DOMAINE}, redirige HTTP vers HTTPS et relaie tout vers nginx.
+# Pas de journal des requêtes : le lien d'abonnement au calendrier contient un jeton.
+
+{$DOMAINE} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:80
+}

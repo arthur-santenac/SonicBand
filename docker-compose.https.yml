@@ -1,0 +1,35 @@
+# Mode démo en HTTPS, sur un serveur avec un nom de domaine (voir le README) :
+#   docker compose -f docker-compose.prod.yml -f docker-compose.https.yml up -d --build
+# DOMAINE est obligatoire (voir .env.example). Les ports 80 et 443 doivent être libres et
+# ouverts sur Internet : Caddy en a besoin pour obtenir le certificat.
+
+services:
+  backend:
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://${DOMAINE}}
+
+  # nginx n'est plus publié : seul Caddy le joint.
+  frontend:
+    ports: !reset []
+    volumes:
+      - ./deploiement/nginx-real-ip.conf:/etc/nginx/conf.d/real-ip.conf:ro
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      DOMAINE: ${DOMAINE:?DOMAINE manquant, voir .env.example}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploiement/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

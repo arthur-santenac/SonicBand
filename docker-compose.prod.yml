@@ -55,5 +55,23 @@ services:
     ports:
       - "${DEMO_PORT:-8080}:80"
 
+  # Une sauvegarde au démarrage puis chaque jour dans ./sauvegardes (voir le README).
+  sauvegarde:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["sh", "/sauvegarde.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-sonicband}
+      PGUSER: ${POSTGRES_USER:-sonicband}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      SAUVEGARDES_GARDEES: ${SAUVEGARDES_GARDEES:-7}
+    volumes:
+      - ./deploiement/sauvegarde.sh:/sauvegarde.sh:ro
+      - ./sauvegardes:/sauvegardes
+
 volumes:
   postgres_data:
