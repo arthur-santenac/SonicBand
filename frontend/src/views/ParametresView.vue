@@ -3,6 +3,7 @@
     <main class="main-content">
       <h1>Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
+      <NomParametres />
       <ApparenceParametres />
       <RappelsParametres />
       <CalendrierParametres />
@@ -18,6 +19,7 @@ import ApparenceParametres from '@/components/parametres/ApparenceParametres.vue
 import CalendrierParametres from '@/components/parametres/CalendrierParametres.vue'
 import DoubleAuthParametres from '@/components/parametres/DoubleAuthParametres.vue'
 import GoogleParametres from '@/components/parametres/GoogleParametres.vue'
+import NomParametres from '@/components/parametres/NomParametres.vue'
 import RappelsParametres from '@/components/parametres/RappelsParametres.vue'
 import { useAuthStore } from '@/stores/auth'
 import '@/assets/parametres.css'

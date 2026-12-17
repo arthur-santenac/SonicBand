@@ -20,6 +20,7 @@ from backend.models import Utilisateur
 from backend.schemas import (
     CompteOut,
     DoubleAuthIn,
+    NomIn,
     OubliIn,
     RappelsIn,
     ReinitialisationIn,
@@ -76,6 +77,13 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
     db.commit()
     oublier_essais(db, data.email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/nom", response_model=CompteOut)
+def changer_nom(data: NomIn, user: CurrentUser, db: DbSession) -> Utilisateur:
+    user.nom_user = data.nom
+    db.commit()
+    return user
 
 
 def _demander_code(

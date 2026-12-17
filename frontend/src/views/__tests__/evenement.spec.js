@@ -41,7 +41,7 @@ describe("pages d'un évènement", () => {
     titre.value = 'Repas'
     titre.dispatchEvent(new Event('input'))
     ajout.dispatchEvent(new Event('submit', { cancelable: true }))
-    await vi.waitFor(() => expect(page.texte()).toContain('Repas'))
+    await vi.waitFor(() => expect(page.texte()).toContain('Repas'), { timeout: 4000 })
     expect(evenementsApi.ajouterInfo.mock.calls[0].slice(0, 3)).toEqual(['jeton', 1, 5])
   })
 

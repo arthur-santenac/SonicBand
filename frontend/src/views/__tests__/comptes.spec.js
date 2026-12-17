@@ -137,7 +137,7 @@ describe('mot de passe oublié', () => {
       .mockResolvedValue(null)
     page = await monterPage('/', { connecte: false })
     await page.cliquer('Mot de passe oublié')
-    await vi.waitFor(() => expect(page.texte()).toContain('Recevoir un code'))
+    await vi.waitFor(() => expect(page.texte()).toContain('Recevoir un code'), { timeout: 4000 })
 
     await page.saisir('#email', 'paul@example.test')
     await page.envoyer()

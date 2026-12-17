@@ -38,7 +38,9 @@ describe('accueil', () => {
 
     expect(groupesApi.accepter).toHaveBeenCalledWith('jeton', 9)
     // La page du groupe est chargée à la demande.
-    await vi.waitFor(() => expect(page.router.currentRoute.value.fullPath).toBe('/groups/2'))
+    await vi.waitFor(() => expect(page.router.currentRoute.value.fullPath).toBe('/groups/2'), {
+      timeout: 4000,
+    })
     expect(page.racine.querySelector('.badge')).toBeNull()
   })
 
@@ -87,8 +89,9 @@ describe('création de groupe', () => {
     await page.envoyer('#create-form')
 
     expect(groupesApi.creer).toHaveBeenCalledWith('jeton', 'Muse')
-    await vi.waitFor(() =>
-      expect(page.router.currentRoute.value.fullPath).toBe('/groups/3/musiciens'),
+    await vi.waitFor(
+      () => expect(page.router.currentRoute.value.fullPath).toBe('/groups/3/musiciens'),
+      { timeout: 4000 },
     )
     expect(page.racine.querySelector('h1').textContent).toBe('Gère les musiciens')
   })

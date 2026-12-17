@@ -24,10 +24,10 @@ Code = Annotated[str, Field(pattern=r"^[0-9]{6}$")]
 DateSaisie = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))]
 
 
-class RegisterIn(BaseModel):
+class NomIn(BaseModel):
+    """Nom affiché aux autres membres."""
+
     nom: str = Field(min_length=1, max_length=255)
-    email: EmailStr
-    mot_de_passe: MotDePasse
 
     @field_validator("nom")
     @classmethod
@@ -36,6 +36,11 @@ class RegisterIn(BaseModel):
         if not v:
             raise ValueError("Le nom ne peut pas être vide.")
         return v
+
+
+class RegisterIn(NomIn):
+    email: EmailStr
+    mot_de_passe: MotDePasse
 
 
 class LoginIn(BaseModel):

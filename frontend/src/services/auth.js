@@ -34,6 +34,7 @@ export const authApi = {
     apiFetch('/api/auth/double-auth/code', { method: 'POST', token }),
   reglerDoubleAuth: (token, active, code) =>
     apiFetch('/api/auth/double-auth', { method: 'PUT', token, body: { active, code } }),
+  changerNom: (token, nom) => apiFetch('/api/auth/nom', { method: 'PUT', token, body: { nom } }),
   demanderCodeRappels: (token) => apiFetch('/api/auth/rappels/code', { method: 'POST', token }),
   // `code` : demandé seulement pour activer.
   reglerRappels: (token, rappelsEmail, code = null) =>

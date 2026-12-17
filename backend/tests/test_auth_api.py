@@ -252,3 +252,21 @@ def test_rappels_par_e_mail_seulement_avec_un_code(client_reel, paul_joignable, 
     r = regler(rappels_email=True, code=code_recu(boite))
     assert r.json()["rappels_email"] is True
     assert regler(rappels_email=False).json()["rappels_email"] is False
+
+
+def test_changer_son_nom_affiche(client_reel, paul):
+    entetes = {"Authorization": f"Bearer {paul['access_token']}"}
+
+    def changer(nom, **options):
+        return client_reel.put("/api/auth/nom", json={"nom": nom}, **options)
+
+    with client_reel.websocket_connect("/api/temps-reel") as ws:
+        ws.send_json({"token": paul["access_token"], "client": "autre-onglet"})
+        assert ws.receive_json() == {"type": "pret"}
+        assert changer("  Polo ", headers=entetes).json()["nom_user"] == "Polo"
+        assert ws.receive_json() == {"type": "maj", "id_grp": None}
+    moi = client_reel.get("/api/auth/me", headers=entetes).json()
+    assert moi["nom_user"] == "Polo"
+    for refuse in ("", "   ", "x" * 256):
+        assert changer(refuse, headers=entetes).status_code == 422
+    assert changer("Intrus").status_code == 401
