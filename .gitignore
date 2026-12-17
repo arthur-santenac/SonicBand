@@ -219,3 +219,6 @@ __marimo__/
 
 # Playwright MCP
 .playwright-mcp/
+
+# Notes personnelles
+notes-perso.md
