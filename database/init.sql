@@ -132,7 +132,11 @@ CREATE TABLE Evenement (
     heure_arrivee TIME,
     -- Dates d'un évènement récurrent : toutes portent l'id de la première. Ce n'est pas une
     -- clé étrangère, car la première date peut être supprimée sans les autres.
-    id_serie INT
+    id_serie INT,
+    -- Avancement d'un concert ; NULL = non précisé.
+    etat_event VARCHAR(20) CHECK (etat_event IN (
+        'idee', 'salle_non_reservee', 'salle_reservee', 'planifie', 'en_preparation', 'assure'
+    ))
 );
 
 CREATE TABLE Groupe_Evenement (

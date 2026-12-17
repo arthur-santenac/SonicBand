@@ -15,6 +15,18 @@ export const TYPES_EVENEMENT = [
   { id: 'autre', libelle: 'Autre' },
 ]
 
+// Avancement d'un concert, de l'idée au concert passé.
+export const ETATS_CONCERT = [
+  { id: 'idee', libelle: 'Idée de date' },
+  { id: 'salle_non_reservee', libelle: 'Salle non réservée' },
+  { id: 'salle_reservee', libelle: 'Salle réservée' },
+  { id: 'planifie', libelle: 'Planifié' },
+  { id: 'en_preparation', libelle: 'En préparation' },
+  { id: 'assure', libelle: 'Assuré' },
+]
+
+export const libelleEtat = (id) => ETATS_CONCERT.find((e) => e.id === id)?.libelle ?? ''
+
 // Libellé du type : pour un évènement « autre », c'est le nom choisi par l'admin.
 export function libelleType(type, titre) {
   if (type === 'concert') return 'Concert'

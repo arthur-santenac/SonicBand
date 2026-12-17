@@ -14,6 +14,7 @@
         {{ libelleType(event.type, event.titre) }}
       </span>
       <span class="event-place">{{ event.lieu || 'Lieu à préciser' }}</span>
+      <EtatConcert :etat="event.etat" />
       <span v-if="event.id_serie" class="event-serie">↻ Se répète</span>
     </div>
 
@@ -95,6 +96,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import EtatConcert from '@/components/evenement/EtatConcert.vue'
 import CommentairesEvenement from '@/components/groupe/CommentairesEvenement.vue'
 import {
   libelleHeure,

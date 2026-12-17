@@ -45,6 +45,20 @@ describe("pages d'un évènement", () => {
     expect(evenementsApi.ajouterInfo.mock.calls[0].slice(0, 3)).toEqual(['jeton', 1, 5])
   })
 
+  it("un admin change l'état d'un concert, un membre le voit", async () => {
+    vi.spyOn(evenementsApi, 'modifier').mockResolvedValue(concert({ etat: 'salle_reservee' }))
+    page = await monterPage('/groups/1/evenements/5/infos')
+    await page.saisir('.etat select', 'salle_reservee')
+    expect(evenementsApi.modifier).toHaveBeenCalledWith('jeton', 1, 5, { etat: 'salle_reservee' })
+    expect(page.racine.querySelector('.etat select').value).toBe('salle_reservee')
+    page.demonter()
+
+    evenementsApi.detail.mockResolvedValue(concert({ etat: 'salle_reservee' }))
+    page = await monterPage('/groups/1/evenements/5/infos', { groupes: MEMBRE })
+    expect(page.racine.querySelector('.etat').textContent).toBe('Salle réservée')
+    expect(page.racine.querySelector('.etat select')).toBeNull()
+  })
+
   it('infos : un membre consulte sans formulaire', async () => {
     page = await monterPage('/groups/1/evenements/5/infos', { groupes: MEMBRE })
     expect(page.texte()).toContain('Hôtel')

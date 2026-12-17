@@ -31,6 +31,11 @@ COLONNES_AJOUTEES = {
         ("date_fin_event", "DATE"),
         ("heure_arrivee", "TIME"),
         ("id_serie", "INTEGER"),
+        (
+            "etat_event",
+            "VARCHAR(20) CHECK (etat_event IN ('idee', 'salle_non_reservee', "
+            "'salle_reservee', 'planifie', 'en_preparation', 'assure'))",
+        ),
     ],
 }
 

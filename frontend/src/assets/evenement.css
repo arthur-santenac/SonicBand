@@ -40,6 +40,10 @@
   font-size: 0.95rem;
 }
 
+.ev-page .ev-header .etat {
+  margin-top: 10px;
+}
+
 .ev-page .ev-header-actions {
   display: flex;
   align-items: center;

@@ -17,6 +17,14 @@
               {{ titreEvenement(evenement) }}
             </h1>
             <p class="subtitle">{{ sousTitre }}</p>
+            <EtatConcert
+              v-if="evenement.type === 'concert'"
+              class="no-print"
+              :etat="evenement.etat"
+              :modifiable="estAdmin"
+              :occupe="enCours"
+              @changer="changerEtat"
+            />
           </div>
           <div class="ev-header-actions no-print">
             <nav class="toggle" aria-label="Préparer l'événement">
@@ -36,6 +44,7 @@
           </div>
         </header>
 
+        <BaseAlerte v-if="erreurEtat" class="no-print">{{ erreurEtat }}</BaseAlerte>
         <SetlistEvenement
           v-if="section === 'setlist'"
           :id-grp="idGrp"
@@ -67,9 +76,11 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import PageGroupe from '@/components/PageGroupe.vue'
+import EtatConcert from '@/components/evenement/EtatConcert.vue'
 import SetlistEvenement from '@/components/evenement/SetlistEvenement.vue'
 import MaterielEvenement from '@/components/evenement/MaterielEvenement.vue'
 import InfosEvenement from '@/components/evenement/InfosEvenement.vue'
+import { useAction } from '@/composables/useAction'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
@@ -135,6 +146,14 @@ watch(
 
 // Temps réel : titre, horaires, présences et infos suivent les changements des autres.
 useTempsReel(recharger, { idGrp })
+
+const { enCours, erreur: erreurEtat, lancer } = useAction()
+const changerEtat = (etat) =>
+  lancer(async () => {
+    const { id_event } = evenement.value
+    const maj = await evenementsApi.modifier(auth.token, idGrp.value, id_event, { etat })
+    if (evenement.value?.id_event === id_event) evenement.value = maj
+  })
 
 function imprimer() {
   window.print()

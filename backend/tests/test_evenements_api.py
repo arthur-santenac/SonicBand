@@ -240,6 +240,25 @@ def test_repetitions_refusees(ctx, repetition):
     assert _liste(ctx) == []
 
 
+def test_etat_d_un_concert(ctx):
+    concert = _creer(ctx, type="concert").json()
+    assert concert["etat"] is None
+    url = f"/api/groupes/{ctx.id_grp}/evenements/{concert['id_event']}"
+    for etat in ("idee", "salle_reservee", "assure", None):
+        assert ctx.client.patch(url, json={"etat": etat}).json()["etat"] == etat
+    ctx.client.patch(url, json={"etat": "planifie"})
+    assert ctx.client.patch(url, json={"lieu": "X"}).json()["etat"] == "planifie"
+    assert ctx.client.patch(url, json={"etat": "annule"}).status_code == 422
+
+    repetition = _creer(ctx).json()["id_event"]
+    r = ctx.client.patch(
+        f"/api/groupes/{ctx.id_grp}/evenements/{repetition}", json={"etat": "idee"}
+    )
+    assert r.status_code == 422
+    _en(ctx, "Arthur")
+    assert ctx.client.patch(url, json={"etat": "idee"}).status_code == 403
+
+
 def test_peut_etre_et_commentaire(ctx):
     url = f"/api/groupes/{ctx.id_grp}/evenements/{_creer(ctx).json()['id_event']}"
     _en(ctx, "Arthur")

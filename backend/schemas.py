@@ -379,6 +379,14 @@ class DisponibilitesGroupeOut(BaseModel):
 
 
 TypeEvenement = Literal["repetition", "concert", "autre"]
+EtatConcert = Literal[
+    "idee",
+    "salle_non_reservee",
+    "salle_reservee",
+    "planifie",
+    "en_preparation",
+    "assure",
+]
 Reponse = Literal["present", "peut_etre", "absent"]
 
 
@@ -457,6 +465,7 @@ class EvenementUpdate(BaseModel):
     toute_journee: bool | None = None
     heure_debut: time | None = None
     heure_fin: time | None = None
+    etat: EtatConcert | None = None
 
     @field_validator("titre", "lieu")
     @classmethod
@@ -534,6 +543,7 @@ class EvenementOut(BaseModel):
     nb_morceaux: int = 0
     nb_equipements: int = 0
     id_serie: int | None = None
+    etat: str | None = None
 
 
 class ParticipationIn(BaseModel):

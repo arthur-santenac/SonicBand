@@ -147,6 +147,7 @@ def _evenement_out(
         nb_morceaux=nb_morceaux,
         nb_equipements=nb_equipements,
         id_serie=evenement.id_serie,
+        etat=evenement.etat_event,
     )
 
 
@@ -334,6 +335,11 @@ def modifier_evenement(
 
     if "heure_arrivee" in envoyes:
         evenement.heure_arrivee = data.heure_arrivee
+
+    if "etat" in envoyes:
+        if evenement.type != CONCERT:
+            raise HTTPException(422, "Seul un concert a un état d'avancement.")
+        evenement.etat_event = data.etat
 
     if "lieu" in envoyes:
         evenement.lieu_event = data.lieu

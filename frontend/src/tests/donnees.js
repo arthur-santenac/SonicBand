@@ -23,6 +23,7 @@ export const concert = (champs = {}) => ({
   nb_morceaux: 0,
   nb_equipements: 0,
   id_serie: null,
+  etat: null,
   ...champs,
 })
 

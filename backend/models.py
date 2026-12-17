@@ -336,6 +336,12 @@ class Repertoire(Base):
 
 class Evenement(Base):
     __tablename__ = "evenement"
+    __table_args__ = (
+        CheckConstraint(
+            "etat_event IN ('idee', 'salle_non_reservee', 'salle_reservee', "
+            "'planifie', 'en_preparation', 'assure')"
+        ),
+    )
 
     id_event: Mapped[int] = mapped_column(Integer, primary_key=True)
     titre_event: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -349,6 +355,8 @@ class Evenement(Base):
     # Dates d'un évènement récurrent : toutes portent l'id de la première. Ce n'est pas
     # une clé étrangère, car la première date peut être supprimée sans les autres.
     id_serie: Mapped[int | None] = mapped_column(Integer)
+    # Avancement d'un concert ; vide = non précisé.
+    etat_event: Mapped[str | None] = mapped_column(String(20))
 
     groupes_associes: Mapped[list["GroupeEvenement"]] = relationship(
         back_populates="evenement", passive_deletes=True
