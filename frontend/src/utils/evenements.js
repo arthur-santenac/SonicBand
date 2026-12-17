@@ -101,7 +101,7 @@ export function listeNoms(musiciens) {
 
 // Nombre de musiciens concernés par un évènement, qu'ils aient répondu ou non.
 export function nbMusiciens(ev) {
-  return ev.presents.length + ev.absents.length + ev.sans_reponse.length
+  return ev.presents.length + ev.peut_etre.length + ev.absents.length + ev.sans_reponse.length
 }
 
 // Vérifie le formulaire « Fixer une date » avant l'envoi. Renvoie un message, ou '' si tout va bien.

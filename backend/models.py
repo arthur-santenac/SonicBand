@@ -382,10 +382,10 @@ class EvenementInfo(Base):
 
 
 class Participation(Base):
-    """Réponse d'un musicien à un évènement : « present » (Je viens) ou « absent »."""
+    """Réponse d'un musicien à un évènement : « present », « peut_etre » ou « absent »."""
 
     __tablename__ = "participation"
-    __table_args__ = (CheckConstraint("reponse IN ('present', 'absent')"),)
+    __table_args__ = (CheckConstraint("reponse IN ('present', 'peut_etre', 'absent')"),)
 
     id_user: Mapped[int] = mapped_column(
         ForeignKey("utilisateur.id_user", ondelete="CASCADE"), primary_key=True
@@ -394,6 +394,7 @@ class Participation(Base):
         ForeignKey("evenement.id_event", ondelete="CASCADE"), primary_key=True
     )
     reponse: Mapped[str] = mapped_column(String(20), nullable=False)
+    commentaire: Mapped[str | None] = mapped_column(String(300))
     date_reponse: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now()
     )

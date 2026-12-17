@@ -127,6 +127,13 @@ def test_le_membre_qui_vient_n_est_plus_libre_pour_le_groupe(ctx):
     ]
 
 
+def test_peut_etre_ne_bloque_pas_les_disponibilites(ctx):
+    _en(ctx, "Arthur")
+    ev = _evenement(ctx)
+    _repondre(ctx, ev, "peut_etre")
+    assert _semaine(ctx)["occupations"] == []
+
+
 def test_un_absent_ou_un_ancien_membre_reste_libre(ctx):
     _en(ctx, "Arthur")
     _dispo(ctx, 2, "18:00", "23:00")

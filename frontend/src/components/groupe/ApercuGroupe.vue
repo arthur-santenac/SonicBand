@@ -25,7 +25,7 @@
         :event="event"
         :est-admin="estAdmin"
         :occupe="enCours === event.id_event"
-        @repondre="repondre(event, $event)"
+        @repondre="(reponse, commentaire) => repondre(event, reponse, commentaire)"
         @supprimer="supprimer(event)"
       />
     </ul>
@@ -91,10 +91,16 @@ function remplacer(maj) {
   if (i !== -1) evenements.value[i] = maj
 }
 
-function repondre(event, reponse) {
+function repondre(event, reponse, commentaire) {
   lancer(async () => {
     remplacer(
-      await evenementsApi.repondre(auth.token, props.groupe.id_grp, event.id_event, reponse),
+      await evenementsApi.repondre(
+        auth.token,
+        props.groupe.id_grp,
+        event.id_event,
+        reponse,
+        commentaire,
+      ),
     )
   }, event.id_event)
 }
@@ -167,8 +173,6 @@ button {
 .btn-dark:hover {
   background: var(--bouton-survol);
 }
-
-/* Infobulle : le nom des musiciens qui ont donné cette réponse */
 
 /* Le formulaire apporte déjà son fond blanc et ses marges. */
 .fixer-date :deep(.modale) {

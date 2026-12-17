@@ -38,6 +38,7 @@ from backend.schemas import (
     MusicienOut,
     ParticipationIn,
     ProchainEvenementOut,
+    ReponseOut,
     SetlistAjoutIn,
     SetlistMorceauOut,
     SetlistOrdreIn,
@@ -101,14 +102,23 @@ def _hhmm(valeur: time | None, defaut: time) -> str:
 def _evenement_out(
     evenement: Evenement,
     membres: list[MusicienOut],
-    reponses: dict[int, str],
+    reponses: dict[int, Participation],
     moi: int,
     nb_morceaux: int = 0,
     nb_equipements: int = 0,
     infos: list[InfoEvenementOut] | None = None,
 ) -> EvenementOut:
-    presents = [m for m in membres if reponses.get(m.id_user) == "present"]
-    absents = [m for m in membres if reponses.get(m.id_user) == "absent"]
+
+    def ont_repondu(reponse: str) -> list[ReponseOut]:
+        return [
+            ReponseOut(
+                id_user=m.id_user, nom_user=m.nom_user, commentaire=p.commentaire
+            )
+            for m in membres
+            if (p := reponses.get(m.id_user)) is not None and p.reponse == reponse
+        ]
+
+    la_mienne = reponses.get(moi)
     sans_reponse = [m for m in membres if m.id_user not in reponses]
     debut = evenement.heure_debut_event or DEBUT_JOURNEE
     fin = evenement.heure_fin_event or FIN_JOURNEE
@@ -122,10 +132,12 @@ def _evenement_out(
         heure_fin=_hhmm(fin, FIN_JOURNEE),
         toute_journee=debut == DEBUT_JOURNEE and fin == FIN_JOURNEE,
         lieu=evenement.lieu_event,
-        presents=presents,
-        absents=absents,
+        presents=ont_repondu("present"),
+        peut_etre=ont_repondu("peut_etre"),
+        absents=ont_repondu("absent"),
         sans_reponse=sans_reponse,
-        ma_reponse=reponses.get(moi),
+        ma_reponse=la_mienne.reponse if la_mienne else None,
+        mon_commentaire=la_mienne.commentaire if la_mienne else None,
         heure_arrivee=(
             evenement.heure_arrivee.strftime("%H:%M")
             if evenement.heure_arrivee
@@ -147,13 +159,13 @@ def _membres(db: Session, id_grp: int) -> list[MusicienOut]:
     return [MusicienOut(id_user=i, nom_user=n) for i, n in rows]
 
 
-def _reponses(db: Session, ids_event: list[int]) -> dict[int, dict[int, str]]:
-    par_event: dict[int, dict[int, str]] = {i: {} for i in ids_event}
+def _reponses(db: Session, ids_event: list[int]) -> dict[int, dict[int, Participation]]:
+    par_event: dict[int, dict[int, Participation]] = {i: {} for i in ids_event}
     if ids_event:
         for p in db.scalars(
             select(Participation).where(Participation.id_event.in_(ids_event))
         ):
-            par_event[p.id_event][p.id_user] = p.reponse
+            par_event[p.id_event][p.id_user] = p
     return par_event
 
 
@@ -388,13 +400,12 @@ def repondre(
     evenement = _get_evenement(db, id_grp, id_event)
     participation = db.get(Participation, (membership.id_user, id_event))
     if participation is None:
-        db.add(
-            Participation(
-                id_user=membership.id_user, id_event=id_event, reponse=data.reponse
-            )
-        )
-    else:
-        participation.reponse = data.reponse
+        participation = Participation(id_user=membership.id_user, id_event=id_event)
+        db.add(participation)
+    # Le commentaire explique une réponse : il ne survit pas à un changement de réponse.
+    if "commentaire" in data.model_fields_set or participation.reponse != data.reponse:
+        participation.commentaire = data.commentaire
+    participation.reponse = data.reponse
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 

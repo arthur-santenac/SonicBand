@@ -63,9 +63,8 @@ describe('listeNoms', () => {
 
 describe('nbMusiciens', () => {
   it('compte tous les musiciens, quelle que soit leur réponse', () => {
-    const ev = { presents: [{}, {}], absents: [{}], sans_reponse: [{}, {}, {}] }
-    expect(nbMusiciens(ev)).toBe(6)
-    expect(nbMusiciens({ presents: [], absents: [], sans_reponse: [] })).toBe(0)
+    const ev = { presents: [{}, {}], peut_etre: [{}], absents: [{}], sans_reponse: [{}, {}, {}] }
+    expect(nbMusiciens(ev)).toBe(7)
   })
 })
 

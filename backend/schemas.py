@@ -379,7 +379,7 @@ class DisponibilitesGroupeOut(BaseModel):
 
 
 TypeEvenement = Literal["repetition", "concert", "autre"]
-Reponse = Literal["present", "absent"]
+Reponse = Literal["present", "peut_etre", "absent"]
 
 
 def _texte(value: str | None) -> str | None:
@@ -472,6 +472,10 @@ class MusicienOut(BaseModel):
     nom_user: str
 
 
+class ReponseOut(MusicienOut):
+    commentaire: str | None = None
+
+
 class EvenementOut(BaseModel):
     id_event: int
     titre: str
@@ -482,10 +486,12 @@ class EvenementOut(BaseModel):
     heure_fin: str
     toute_journee: bool
     lieu: str | None = None
-    presents: list[MusicienOut]
-    absents: list[MusicienOut]
+    presents: list[ReponseOut]
+    peut_etre: list[ReponseOut]
+    absents: list[ReponseOut]
     sans_reponse: list[MusicienOut]
     ma_reponse: str | None = None
+    mon_commentaire: str | None = None
     heure_arrivee: str | None = None
     infos: list[InfoEvenementOut] = []
     nb_morceaux: int = 0
@@ -493,7 +499,15 @@ class EvenementOut(BaseModel):
 
 
 class ParticipationIn(BaseModel):
+    """Sans `commentaire`, celui d'une réponse inchangée est gardé."""
+
     reponse: Reponse
+    commentaire: str | None = Field(default=None, max_length=300)
+
+    @field_validator("commentaire")
+    @classmethod
+    def commentaire_nettoye(cls, value: str | None) -> str | None:
+        return _texte(value)
 
 
 class ProchainEvenementOut(BaseModel):

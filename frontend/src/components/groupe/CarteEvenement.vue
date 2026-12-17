@@ -46,24 +46,16 @@
 
     <div class="event-actions">
       <button
+        v-for="r in REPONSES"
+        :key="r.id"
         type="button"
         class="btn-answer"
-        :class="{ selected: event.ma_reponse === 'present' }"
-        :aria-pressed="event.ma_reponse === 'present'"
+        :class="{ selected: event.ma_reponse === r.id }"
+        :aria-pressed="event.ma_reponse === r.id"
         :disabled="occupe"
-        @click="repondre('present')"
+        @click="repondre(r.id)"
       >
-        Je viens
-      </button>
-      <button
-        type="button"
-        class="btn-answer"
-        :class="{ selected: event.ma_reponse === 'absent' }"
-        :aria-pressed="event.ma_reponse === 'absent'"
-        :disabled="occupe"
-        @click="repondre('absent')"
-      >
-        Je ne peux pas
+        {{ r.libelle }}
       </button>
       <button
         v-if="estAdmin"
@@ -90,12 +82,19 @@
         </svg>
       </button>
     </div>
+
+    <CommentairesEvenement
+      :event="event"
+      :occupe="occupe"
+      @commenter="emit('repondre', event.ma_reponse, $event)"
+    />
   </li>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import CommentairesEvenement from '@/components/groupe/CommentairesEvenement.vue'
 import {
   libelleHeure,
   libelleHoraire,
@@ -120,8 +119,15 @@ const LIENS_EVENEMENT = [
   { section: 'materiel', libelle: 'Matériel' },
 ]
 
+const REPONSES = [
+  { id: 'present', libelle: 'Je viens' },
+  { id: 'peut_etre', libelle: 'Peut-être' },
+  { id: 'absent', libelle: 'Je ne peux pas' },
+]
+
 const compteurs = computed(() => [
   { cle: 'present', libelle: 'Présents', musiciens: props.event.presents },
+  { cle: 'peut_etre', libelle: 'Peut-être', musiciens: props.event.peut_etre },
   { cle: 'absent', libelle: 'Absents', musiciens: props.event.absents },
   { cle: 'none', libelle: 'Sans rép.', musiciens: props.event.sans_reponse },
 ])
@@ -142,8 +148,9 @@ button {
   border-radius: 20px;
   padding: 14px 16px 14px 24px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 12px 16px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
 
@@ -290,24 +297,6 @@ button {
   font-size: 0.95rem;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.dot-present {
-  background-color: var(--bleu-vif);
-}
-
-.dot-absent {
-  background-color: #c0322b;
-}
-
-.dot-none {
-  background-color: #8a8d93;
-}
-
 .event-actions {
   display: flex;
   gap: 8px;
@@ -354,18 +343,13 @@ button {
   background: var(--rouge-pale);
 }
 
-/* Le formulaire apporte déjà son fond blanc et ses marges. */
-
 .btn-answer.selected {
   background-color: var(--bouton);
   border-color: var(--bouton);
   color: var(--sur-bouton);
 }
 
-@media (max-width: 1200px) {
-  .event-card {
-    flex-wrap: wrap;
-  }
+@media (max-width: 1500px) {
   .event-links,
   .event-stats {
     order: 1;
@@ -391,5 +375,30 @@ button {
   .btn-answer {
     flex: 1;
   }
+}
+</style>
+
+<!-- Pastilles des réponses, aussi dans CommentairesEvenement. -->
+<style>
+.event-card .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.event-card .dot-present {
+  background-color: var(--bleu-vif);
+}
+
+.event-card .dot-peut_etre {
+  background-color: #d98a1f;
+}
+
+.event-card .dot-absent {
+  background-color: #c0322b;
+}
+
+.event-card .dot-none {
+  background-color: #8a8d93;
 }
 </style>

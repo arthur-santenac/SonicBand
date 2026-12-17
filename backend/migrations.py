@@ -1,5 +1,5 @@
 from sqlalchemy import inspect, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 TABLES_AJOUTEES = (
     "invitation",
@@ -26,11 +26,15 @@ COLONNES_AJOUTEES = {
             "INTEGER REFERENCES disponibilite(id_dispo) ON DELETE CASCADE",
         ),
     ],
+    "participation": [("commentaire", "VARCHAR(300)")],
     "evenement": [("date_fin_event", "DATE"), ("heure_arrivee", "TIME")],
 }
 
 # Colonnes devenues facultatives.
 COLONNES_FACULTATIVES = (("utilisateur", "mdp_hash"),)
+
+# Valeurs permises d'une colonne, quand la liste s'est allongée depuis sa création.
+VALEURS_PERMISES = {("participation", "reponse"): ("present", "peut_etre", "absent")}
 
 ANCIENNES_INFOS = (
     ("logement_event", "Logement"),
@@ -39,6 +43,20 @@ ANCIENNES_INFOS = (
     ("contact_event", "Contact sur place"),
     ("remarques_event", "Autres infos"),
 )
+
+
+def _elargir_valeurs(conn: Connection, table: str, colonne: str, valeurs) -> None:
+    """Remplace la contrainte CHECK d'une colonne s'il y manque une valeur."""
+    for contrainte in inspect(conn).get_check_constraints(table):
+        definition = contrainte["sqltext"]
+        if colonne in definition and any(f"'{v}'" not in definition for v in valeurs):
+            liste = ", ".join(f"'{v}'" for v in valeurs)
+            conn.execute(
+                text(f"ALTER TABLE {table} DROP CONSTRAINT {contrainte['name']}")
+            )
+            conn.execute(
+                text(f"ALTER TABLE {table} ADD CHECK ({colonne} IN ({liste}))")
+            )
 
 
 def mettre_a_jour_schema(engine: Engine) -> None:
@@ -76,6 +94,9 @@ def mettre_a_jour_schema(engine: Engine) -> None:
                 conn.execute(
                     text(f"ALTER TABLE {table} ALTER COLUMN {nom} DROP NOT NULL")
                 )
+        for (table, colonne), valeurs in VALEURS_PERMISES.items():
+            if table in tables:
+                _elargir_valeurs(conn, table, colonne, valeurs)
         anciennes = [
             (col, titre)
             for col, titre in ANCIENNES_INFOS

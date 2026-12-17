@@ -39,6 +39,32 @@ describe('aperçu du groupe', () => {
     expect(page.racine.querySelector('.event-stats').textContent).toContain('1/2')
   })
 
+  it('répond « Peut-être » avec un commentaire', async () => {
+    const moi = { id_user: 1, nom_user: 'Paul' }
+    const reponse = { sans_reponse: [], ma_reponse: 'peut_etre' }
+    vi.spyOn(evenementsApi, 'repondre')
+      .mockResolvedValueOnce(concert({ ...reponse, peut_etre: [moi] }))
+      .mockResolvedValue(
+        concert({ ...reponse, peut_etre: [{ ...moi, commentaire: 'Je finis tard' }] }),
+      )
+    page = await monterPage('/groups/1')
+    expect(page.bouton('+ Ajouter un commentaire')).toBeUndefined()
+    await page.cliquer('Peut-être')
+    await page.cliquer('+ Ajouter un commentaire')
+    await page.saisir('.saisie input', 'Je finis tard')
+    await page.envoyer('.saisie')
+
+    expect(evenementsApi.repondre).toHaveBeenLastCalledWith(
+      'jeton',
+      1,
+      5,
+      'peut_etre',
+      'Je finis tard',
+    )
+    expect(page.racine.querySelector('.commentaires li').textContent).toContain('Paul')
+    expect(page.racine.querySelector('.event-stats').textContent).toContain('1/1')
+  })
+
   it('supprime un évènement après confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(evenementsApi, 'supprimer').mockResolvedValue(null)

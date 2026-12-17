@@ -13,10 +13,11 @@ export const evenementsApi = {
   modifier: (token, idGrp, idEvent, champs) =>
     apiFetch(url(idGrp, idEvent), { method: 'PATCH', body: champs, token }),
   supprimer: (token, idGrp, idEvent) => apiFetch(url(idGrp, idEvent), { method: 'DELETE', token }),
-  repondre: (token, idGrp, idEvent, reponse) =>
+  // `reponse` : present, peut_etre ou absent. Sans commentaire, le serveur garde l'ancien.
+  repondre: (token, idGrp, idEvent, reponse, commentaire) =>
     apiFetch(url(idGrp, idEvent, '/participation'), {
       method: 'PUT',
-      body: { reponse },
+      body: { reponse, commentaire },
       token,
     }),
 
