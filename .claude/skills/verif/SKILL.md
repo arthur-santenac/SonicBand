@@ -5,6 +5,8 @@ description: Vérification complète de SonicBand (formatage, lint, build du fro
 
 # Vérification complète
 
+**N'utilise jamais Playwright MCP** (ni Chrome ou un autre navigateur piloté) sauf si l'utilisateur le demande explicitement dans son message. Pour vérifier le travail : uniquement les tests (backend et front), le build, ESLint et `/verif`.
+
 Lance chaque étape, continue même si une étape échoue, puis fais un bilan.
 
 1. **Python** : `ruff format --check backend` et `ruff check backend`.

@@ -44,6 +44,8 @@ Présente un tableau : élément, fichier:ligne, preuve (« 0 référence trouv�
 
 ## 5. Vérification
 
+**N'utilise jamais Playwright MCP** (ni Chrome ou un autre navigateur piloté) sauf si l'utilisateur le demande explicitement dans son message. Pour vérifier le travail : uniquement les tests (backend et front), le build, ESLint et `/verif`.
+
 - Front : `npm run build` puis `npx eslint src`.
 - Back : `ruff check backend` puis `docker compose run --rm tests`.
 - Si quelque chose casse, restaure l'élément (`git checkout -- <fichier>`).

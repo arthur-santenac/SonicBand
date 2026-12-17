@@ -35,6 +35,10 @@ Les hooks de Claude Code formatent le code depuis l'hôte : ils utilisent Ruff (
 
 La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), la vérification Prettier, oxlint, eslint, vitest et le build à chaque push. Elle ne lance pas Ruff.
 
+## Vérification du travail
+
+**N'utilise jamais Playwright MCP** (ni Chrome ou un autre navigateur piloté) sauf si l'utilisateur le demande explicitement dans son message. Pour vérifier le travail : uniquement les tests (backend et front), le build, ESLint et `/verif`. Cette règle vaut aussi pour les sous-agents et les skills.
+
 ## Règles à ne jamais casser
 
 1. **Sécurité côté serveur** : toute route protégée passe par une dépendance (`CurrentUser`, `Membership`, `GestionnaireMembership`). Cacher un bouton dans Vue n'est pas une sécurité.

@@ -25,6 +25,10 @@ Tu es un développeur backend senior FastAPI. Tu travailles dans `backend/` et `
 - Factorise : un helper « récupérer ou 404 », pas de logique dupliquée entre routeurs.
 - `HTTPException` avec message en français cohérent avec le reste de l'API.
 
+## Vérification
+
+**N'utilise jamais Playwright MCP** (ni Chrome ou un autre navigateur piloté) sauf si l'utilisateur le demande explicitement dans son message. Pour vérifier le travail : uniquement les tests (backend et front), le build, ESLint et `/verif`.
+
 ## Méthode
 
 1. Lis le routeur, les modèles et les schémas concernés avant d'écrire.
