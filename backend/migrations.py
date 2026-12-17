@@ -16,6 +16,7 @@ COLONNES_AJOUTEES = {
     "utilisateur": [
         ("version_session", "INTEGER NOT NULL DEFAULT 0"),
         ("double_auth", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("google_sub", "VARCHAR(255) UNIQUE"),
     ],
     "disponibilite": [
         ("date_fin_repet", "DATE"),
@@ -26,6 +27,9 @@ COLONNES_AJOUTEES = {
     ],
     "evenement": [("date_fin_event", "DATE"), ("heure_arrivee", "TIME")],
 }
+
+# Colonnes devenues facultatives.
+COLONNES_FACULTATIVES = (("utilisateur", "mdp_hash"),)
 
 ANCIENNES_INFOS = (
     ("logement_event", "Logement"),
@@ -47,6 +51,14 @@ def mettre_a_jour_schema(engine: Engine) -> None:
         if table in tables
     }
 
+    obligatoires = {
+        (table, c["name"])
+        for table, _ in COLONNES_FACULTATIVES
+        if table in tables
+        for c in inspecteur.get_columns(table)
+        if not c["nullable"]
+    }
+
     for nom in TABLES_AJOUTEES:
         if nom not in tables:
             Base.metadata.tables[nom].create(engine, checkfirst=True)
@@ -58,6 +70,11 @@ def mettre_a_jour_schema(engine: Engine) -> None:
                     conn.execute(
                         text(f"ALTER TABLE {table} ADD COLUMN {nom} {definition}")
                     )
+        for table, nom in COLONNES_FACULTATIVES:
+            if (table, nom) in obligatoires:
+                conn.execute(
+                    text(f"ALTER TABLE {table} ALTER COLUMN {nom} DROP NOT NULL")
+                )
         anciennes = [
             (col, titre)
             for col, titre in ANCIENNES_INFOS

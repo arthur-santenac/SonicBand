@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""
 
+    # Identifiant client Web de Google. Vide : le bouton Google est masqué.
+    google_client_id: str = ""
+
     @property
     def expediteur(self) -> str:
         return self.smtp_from or self.smtp_user

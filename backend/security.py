@@ -17,7 +17,10 @@ def depenser_temps(password: str) -> None:
     verify_password(password, _HACHE_FACTICE)
 
 
-def verify_password(password: str, password_hash: str) -> bool:
+def verify_password(password: str, password_hash: str | None) -> bool:
+    if password_hash is None:  # compte créé avec Google
+        depenser_temps(password)
+        return False
     try:
         return bcrypt.checkpw(password.encode("utf-8"), password_hash.encode("utf-8"))
     except ValueError:

@@ -2,7 +2,10 @@ CREATE TABLE Utilisateur (
     id_user SERIAL PRIMARY KEY,
     nom_user VARCHAR(255) NOT NULL,
     email_user VARCHAR(255) UNIQUE NOT NULL,
-    mdp_hash VARCHAR(255) NOT NULL,
+    -- Vide pour un compte créé avec Google, tant qu'il n'a pas choisi de mot de passe.
+    mdp_hash VARCHAR(255),
+    -- Identifiant permanent du compte Google relié.
+    google_sub VARCHAR(255) UNIQUE,
     -- Incluse dans les jetons : l'augmenter ferme toutes les sessions ouvertes.
     version_session INT NOT NULL DEFAULT 0,
     -- Demander un code envoyé par e-mail en plus du mot de passe.

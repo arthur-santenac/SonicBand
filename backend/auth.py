@@ -14,6 +14,7 @@ from backend.codes import (
     envoyer_code,
     verifier_code,
 )
+from backend.config import get_settings
 from backend.database import get_db
 from backend.models import Invitation, Utilisateur
 from backend.schemas import (
@@ -23,6 +24,7 @@ from backend.schemas import (
     ConnexionCodeIn,
     JetonCodeIn,
     LoginIn,
+    OptionsOut,
     RegisterIn,
 )
 from backend.security import (
@@ -88,18 +90,16 @@ def ouvrir_session(user: Utilisateur) -> AuthOut:
     )
 
 
-@router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
-def register(data: RegisterIn, db: DbSession) -> AuthOut:
-    email = data.email.lower()
-    if find_by_email(db, email) is not None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
-        )
-
+def creer_compte(
+    db: Session,
+    nom: str,
+    email: str,
+    mdp_hash: str | None = None,
+    google_sub: str | None = None,
+) -> Utilisateur:
+    """Crée le compte et lui rattache les invitations déjà envoyées à cet e-mail."""
     user = Utilisateur(
-        nom_user=data.nom,
-        email_user=email,
-        mdp_hash=hash_password(data.mot_de_passe),
+        nom_user=nom, email_user=email, mdp_hash=mdp_hash, google_sub=google_sub
     )
     db.add(user)
     try:
@@ -116,7 +116,27 @@ def register(data: RegisterIn, db: DbSession) -> AuthOut:
             status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
         ) from err
     db.refresh(user)
-    return ouvrir_session(user)
+    return user
+
+
+@router.get("/options", response_model=OptionsOut)
+def options() -> OptionsOut:
+    reglages = get_settings()
+    return OptionsOut(
+        courriel=reglages.courriel_configure,
+        google_client_id=reglages.google_client_id or None,
+    )
+
+
+@router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
+def register(data: RegisterIn, db: DbSession) -> AuthOut:
+    email = data.email.lower()
+    if find_by_email(db, email) is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
+        )
+    mdp_hash = hash_password(data.mot_de_passe)
+    return ouvrir_session(creer_compte(db, data.nom, email, mdp_hash))
 
 
 @router.post("/login", response_model=AuthOut | CodeRequisOut)

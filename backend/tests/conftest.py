@@ -76,9 +76,9 @@ def api(engine):
 
 @pytest.fixture(autouse=True)
 def reglages_par_defaut(monkeypatch):
-    """Les tests n'utilisent jamais les réglages d'e-mail de la machine."""
+    """Les tests n'utilisent jamais les réglages e-mail et Google de la machine."""
     for nom, champ in get_settings().model_fields.items():
-        if nom.startswith("smtp_"):
+        if nom.startswith(("smtp_", "google_")):
             monkeypatch.setattr(get_settings(), nom, champ.default)
 
 

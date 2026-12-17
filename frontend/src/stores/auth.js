@@ -52,6 +52,10 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(await authApi.connecterAvecCode(jetonCode, code))
   }
 
+  async function loginGoogle(jeton) {
+    setSession(await authApi.connecterGoogle(jeton))
+  }
+
   async function fetchMe() {
     if (!token.value) return null
     try {
@@ -84,6 +88,7 @@ export const useAuthStore = defineStore('auth', () => {
     register,
     login,
     loginAvecCode,
+    loginGoogle,
     fetchMe,
     logout,
     expirer,

@@ -64,6 +64,8 @@ class CompteOut(UtilisateurOut):
     """Son propre compte : contient des réglages que les autres ne voient pas."""
 
     double_auth: bool
+    google_lie: bool
+    a_mot_de_passe: bool
 
 
 class AuthOut(BaseModel):
@@ -84,6 +86,23 @@ class JetonCodeIn(BaseModel):
 
 class ConnexionCodeIn(JetonCodeIn):
     code: Code
+
+
+class GoogleIn(BaseModel):
+    """Jeton signé remis par le bouton Google."""
+
+    credential: str = Field(min_length=1, max_length=5000)
+
+
+class GoogleLierIn(GoogleIn):
+    mot_de_passe: str = Field(min_length=1)
+
+
+class OptionsOut(BaseModel):
+    """Fonctions facultatives configurées sur ce serveur."""
+
+    courriel: bool
+    google_client_id: str | None
 
 
 class DoubleAuthIn(BaseModel):

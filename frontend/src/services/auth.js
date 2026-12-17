@@ -10,6 +10,16 @@ export const authApi = {
     }),
   connecter: (email, motDePasse) =>
     apiFetch('/api/auth/login', { method: 'POST', body: { email, mot_de_passe: motDePasse } }),
+  options: () => apiFetch('/api/auth/options'),
+  connecterGoogle: (credential) =>
+    apiFetch('/api/auth/google', { method: 'POST', body: { credential } }),
+  lierGoogle: (token, credential, motDePasse) =>
+    apiFetch('/api/auth/google/lier', {
+      method: 'POST',
+      token,
+      body: { credential, mot_de_passe: motDePasse },
+    }),
+  delierGoogle: (token) => apiFetch('/api/auth/google', { method: 'DELETE', token }),
   connecterAvecCode: (jetonCode, code) =>
     apiFetch('/api/auth/login/code', {
       method: 'POST',

@@ -34,7 +34,10 @@ class Utilisateur(Base):
     id_user: Mapped[int] = mapped_column(Integer, primary_key=True)
     nom_user: Mapped[str] = mapped_column(String(255), nullable=False)
     email_user: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    mdp_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Vide pour un compte créé avec Google, tant qu'il n'a pas choisi de mot de passe.
+    mdp_hash: Mapped[str | None] = mapped_column(String(255))
+    # Identifiant permanent du compte Google relié.
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
     # Incluse dans les jetons : l'augmenter ferme toutes les sessions ouvertes.
     version_session: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
@@ -46,6 +49,14 @@ class Utilisateur(Base):
     date_crea_user: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now()
     )
+
+    @property
+    def google_lie(self) -> bool:
+        return self.google_sub is not None
+
+    @property
+    def a_mot_de_passe(self) -> bool:
+        return self.mdp_hash is not None
 
     disponibilites: Mapped[list["Disponibilite"]] = relationship(
         back_populates="utilisateur", passive_deletes=True

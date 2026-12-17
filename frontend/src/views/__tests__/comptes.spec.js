@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/api'
 import { authApi } from '@/services/auth'
-import { PAUL, monterPage } from '@/tests/monter'
+import * as serviceGoogle from '@/services/google'
+import { PAUL, attendre, monterPage } from '@/tests/monter'
 
 const SESSION = { access_token: 'nouveau', utilisateur: PAUL }
 let page
@@ -62,6 +63,53 @@ describe('page de connexion', () => {
     page.demonter()
     page = await monterPage('/')
     expect(page.router.currentRoute.value.name).toBe('home')
+  })
+})
+
+describe('connexion avec Google', () => {
+  // Faux script de Google : `choisir` simule le choix d'un compte dans sa fenêtre.
+  function fauxGoogle() {
+    const id = { renderButton: vi.fn() }
+    id.initialize = vi.fn(({ callback }) => {
+      id.choisir = () => callback({ credential: 'jeton-google' })
+    })
+    vi.spyOn(serviceGoogle, 'chargerGoogle').mockResolvedValue(id)
+    return id
+  }
+  const options = { courriel: false, google_client_id: 'client' }
+
+  it('est masquée si le serveur ne la propose pas', async () => {
+    const google = fauxGoogle()
+    page = await monterPage('/', { connecte: false })
+    expect(google.renderButton).not.toHaveBeenCalled()
+  })
+
+  it("affiche l'erreur du serveur, puis connecte", async () => {
+    const google = fauxGoogle()
+    vi.spyOn(authApi, 'connecterGoogle')
+      .mockRejectedValueOnce(new ApiError('Un compte existe déjà avec cet e-mail.', 409))
+      .mockResolvedValue(SESSION)
+    page = await monterPage('/', { connecte: false, options })
+    expect(google.renderButton).toHaveBeenCalledOnce()
+    google.choisir()
+    await attendre()
+    expect(page.racine.querySelector('[role="alert"]').textContent).toContain('existe déjà')
+    google.choisir()
+    await attendre()
+    expect(authApi.connecterGoogle).toHaveBeenCalledWith('jeton-google')
+    expect(page.router.currentRoute.value.name).toBe('home')
+  })
+
+  it('se relie dans les paramètres après le mot de passe', async () => {
+    const google = fauxGoogle()
+    vi.spyOn(authApi, 'lierGoogle').mockResolvedValue({ ...PAUL, google_lie: true })
+    page = await monterPage('/parametres', { options })
+    expect(google.renderButton).not.toHaveBeenCalled()
+    await page.saisir('#mdp-google', 'secret')
+    google.choisir()
+    await attendre()
+    expect(authApi.lierGoogle).toHaveBeenCalledWith('jeton', 'jeton-google', 'secret')
+    expect(page.texte()).toContain('Ne plus utiliser Google')
   })
 })
 

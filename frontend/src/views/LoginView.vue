@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CadreAuth from '@/components/CadreAuth.vue'
 import ChampCode from '@/components/ChampCode.vue'
+import ConnexionGoogle from '@/components/ConnexionGoogle.vue'
 import { useAction } from '@/composables/useAction'
 import { authApi } from '@/services/auth'
 import { useAuthStore } from '@/stores/auth'
@@ -110,6 +111,8 @@ const goToRegister = () => {
         {{ loading ? 'Connexion…' : 'Se connecter' }}
       </button>
     </form>
+
+    <ConnexionGoogle />
 
     <hr class="auth-divider" />
 

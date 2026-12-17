@@ -4,7 +4,8 @@
       <h1>Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
       <ApparenceParametres />
-      <DoubleAuthParametres />
+      <DoubleAuthParametres v-if="auth.user?.a_mot_de_passe" />
+      <GoogleParametres />
     </main>
   </AppLayout>
 </template>
@@ -13,6 +14,7 @@
 import AppLayout from '@/components/AppLayout.vue'
 import ApparenceParametres from '@/components/parametres/ApparenceParametres.vue'
 import DoubleAuthParametres from '@/components/parametres/DoubleAuthParametres.vue'
+import GoogleParametres from '@/components/parametres/GoogleParametres.vue'
 import { useAuthStore } from '@/stores/auth'
 import '@/assets/parametres.css'
 

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CadreAuth from '@/components/CadreAuth.vue'
+import ConnexionGoogle from '@/components/ConnexionGoogle.vue'
 import { useAction } from '@/composables/useAction'
 import { useAuthStore } from '@/stores/auth'
 
@@ -69,6 +70,8 @@ const goToLogin = () => {
         {{ loading ? 'Création…' : 'Créer mon compte' }}
       </button>
     </form>
+
+    <ConnexionGoogle texte="signup_with" />
 
     <div class="auth-footer">
       <a href="#" class="link" @click.prevent="goToLogin">Déjà un compte ? Se connecter</a>

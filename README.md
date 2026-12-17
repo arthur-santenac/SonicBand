@@ -7,7 +7,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 
 ## Fonctionnalités
 
-- **Comptes** : inscription, connexion (jeton JWT). Après 5 échecs de connexion, l'e-mail est bloqué pendant 1 heure. Mot de passe oublié : un code à 6 chiffres est envoyé par e-mail (voir « Envoyer de vrais e-mails »). Double authentification facultative : un code par e-mail en plus du mot de passe, à activer dans les paramètres.
+- **Comptes** : inscription, connexion (jeton JWT). Après 5 échecs de connexion, l'e-mail est bloqué pendant 1 heure. Mot de passe oublié : un code à 6 chiffres est envoyé par e-mail (voir « Envoyer de vrais e-mails »). Double authentification facultative : un code par e-mail en plus du mot de passe, à activer dans les paramètres. Connexion avec Google, si elle est configurée.
 - **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Un admin peut supprimer le groupe. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin. Un admin peut ajouter une photo au groupe : elle remplace l'initiale partout où le groupe apparaît.
 - **Disponibilités** : chaque musicien saisit ses plages libres (ponctuelles ou chaque semaine). La heat map du groupe montre quand tout le monde est libre. Quand un musicien répond « Je viens » à un évènement, ce créneau devient « occupé » dans ses disponibilités et il n'est plus compté libre pour ses groupes.
 - **Évènements** : les admins fixent une date. Il y a trois types d'évènements : répétition, concert, ou « autre » avec un nom libre (enregistrement, séance photo…). Dans l'Aperçu, chacun répond « Je viens » ou « Je ne peux pas ».
@@ -75,6 +75,17 @@ Facultatif, dans les deux modes. Sans ces réglages, l'application marche, mais 
 
 Les comptes de démonstration ont des adresses en `example.com` : l'application ne leur écrit jamais.
 
+### Activer la connexion avec Google
+
+Facultatif, dans les deux modes. Sans ce réglage, le bouton Google est masqué.
+
+1. Sur https://console.cloud.google.com, crée un projet « SonicBand ».
+2. Menu **API et services > Écran de consentement OAuth** : type **Externe**, nom de l'application et ton adresse e-mail. Aucune autorisation particulière n'est nécessaire. Tant que l'application est en mode « Test », ajoute les adresses des personnes qui l'essaieront dans **Utilisateurs de test**, ou publie l'application.
+3. Menu **API et services > Identifiants > Créer des identifiants > ID client OAuth**, type **Application Web**. Dans **Origines JavaScript autorisées**, ajoute `http://localhost` et `http://localhost:8080` (et l'adresse `https://` du site s'il est en ligne). Aucune URI de redirection.
+4. Copie l'identifiant client (`….apps.googleusercontent.com`) dans `.env` : `GOOGLE_CLIENT_ID=…`, puis relance la commande de démarrage. Le code secret proposé par Google ne sert pas.
+
+Ouvre l'application sur `http://localhost:8080` et non `http://127.0.0.1:8080`, que Google refuse. Si un compte existe déjà avec ton adresse, connecte-toi d'abord avec ton mot de passe, puis relie Google dans les paramètres.
+
 ## Base de données
 
 - À la première création de la base, `database/init.sql` crée les tables. Les suppressions en cascade (`ON DELETE CASCADE`) sont faites par PostgreSQL.
@@ -104,6 +115,7 @@ backend/            API FastAPI
   main.py           point d'entrée (routes, démarrage)
   auth.py           inscription, connexion, utilisateur courant
   comptes.py        mot de passe oublié, double authentification
+  google.py         connexion avec Google
   tentatives.py     blocage après 5 échecs de connexion
   codes.py          codes à 6 chiffres envoyés par e-mail
   courriel.py       envoi d'e-mails (SMTP)

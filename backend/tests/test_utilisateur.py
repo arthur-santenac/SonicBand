@@ -13,5 +13,6 @@ def test_utilisateur_columns():
         "mdp_hash",
         "version_session",
         "double_auth",
+        "google_sub",
         "date_crea_user",
     }

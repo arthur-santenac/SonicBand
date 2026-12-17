@@ -59,6 +59,10 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
             status.HTTP_400_BAD_REQUEST,
             CODE_REFUSE,
         )
+    if user.mdp_hash is not None:
+        # Le compte a pu être ouvert, puis relié à Google, par quelqu'un d'autre : seul le
+        # code reçu par e-mail prouve à qui est l'adresse.
+        user.google_sub = None
     user.mdp_hash = hash_password(data.mot_de_passe)
     user.version_session += 1  # ferme les sessions ouvertes avec l'ancien mot de passe
     db.commit()

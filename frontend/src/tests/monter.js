@@ -9,7 +9,14 @@ import { authApi } from '@/services/auth'
 import { groupesApi } from '@/services/groupes'
 import { useAuthStore } from '@/stores/auth'
 
-export const PAUL = { id_user: 1, nom_user: 'Paul', email_user: 'paul@example.test' }
+export const PAUL = {
+  id_user: 1,
+  nom_user: 'Paul',
+  email_user: 'paul@example.test',
+  double_auth: false,
+  google_lie: false,
+  a_mot_de_passe: true,
+}
 
 export const QUEEN = {
   id_grp: 1,
@@ -20,6 +27,9 @@ export const QUEEN = {
   mon_role: 'admin',
   prochain_evenement: null,
 }
+
+// Serveur sans e-mail ni Google.
+const SANS_OPTION = { courriel: false, google_client_id: null }
 
 // Laisse se terminer les promesses en attente (réponses simulées, navigation, affichage).
 export async function attendre() {
@@ -32,10 +42,11 @@ export async function attendre() {
  */
 export async function monterPage(
   adresse,
-  { connecte = true, groupes = [QUEEN], invitations = [] } = {},
+  { connecte = true, groupes = [QUEEN], invitations = [], options = SANS_OPTION } = {},
 ) {
   localStorage.clear()
   vi.spyOn(authApi, 'moi').mockResolvedValue(PAUL)
+  vi.spyOn(authApi, 'options').mockResolvedValue(options)
   vi.spyOn(groupesApi, 'mesGroupes').mockResolvedValue(structuredClone(groupes))
   vi.spyOn(groupesApi, 'mesInvitations').mockResolvedValue(structuredClone(invitations))
 
