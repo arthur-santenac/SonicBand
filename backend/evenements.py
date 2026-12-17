@@ -7,6 +7,7 @@ from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.horloge import aujourd_hui
 from backend.models import (
     Evenement,
     EvenementEquipement,
@@ -60,11 +61,11 @@ def fin_evenement(evenement: Evenement) -> date:
     return evenement.date_fin_event or evenement.date_event
 
 
-def _filtre_a_venir(aujourd_hui: date):
+def _filtre_a_venir():
     """Évènements qui ne sont pas encore terminés (ceux du jour restent affichés)."""
     return or_(
-        Evenement.date_fin_event >= aujourd_hui,
-        (Evenement.date_fin_event.is_(None)) & (Evenement.date_event >= aujourd_hui),
+        Evenement.date_fin_event >= aujourd_hui(),
+        (Evenement.date_fin_event.is_(None)) & (Evenement.date_event >= aujourd_hui()),
     )
 
 
@@ -78,9 +79,7 @@ def _requete_evenements(id_grp: int):
 
 
 def prochain_evenement(db: Session, id_grp: int) -> ProchainEvenementOut | None:
-    evenement = db.scalar(
-        _requete_evenements(id_grp).where(_filtre_a_venir(date.today())).limit(1)
-    )
+    evenement = db.scalar(_requete_evenements(id_grp).where(_filtre_a_venir()).limit(1))
     if evenement is None:
         return None
     return ProchainEvenementOut(
@@ -278,7 +277,7 @@ def lister_evenements(
 ) -> list[EvenementOut]:
     requete = _requete_evenements(id_grp)
     if not tous:
-        requete = requete.where(_filtre_a_venir(date.today()))
+        requete = requete.where(_filtre_a_venir())
     evenements = list(db.scalars(requete))
     return _sortie(db, id_grp, evenements, membership.id_user)
 
@@ -289,7 +288,7 @@ def lister_evenements(
 def creer_evenement(
     id_grp: int, data: EvenementIn, membership: GestionnaireMembership, db: DbSession
 ) -> EvenementOut:
-    if (data.date_fin or data.date_debut) < date.today():
+    if (data.date_fin or data.date_debut) < aujourd_hui():
         raise HTTPException(422, "Cette date est déjà passée.")
     titre = (
         data.titre

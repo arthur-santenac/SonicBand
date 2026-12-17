@@ -63,7 +63,7 @@ La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), 
 
 ## Architecture backend
 
-Un module par domaine (`groupes`, `evenements`, `disponibilites`, `repertoires`, `equipements`, `auth`), chacun avec son routeur, ses requêtes et sa logique métier. Il n'y a pas de couche service. Les schémas Pydantic sont tous dans `schemas.py`.
+Un module par domaine (`groupes`, `fonctions`, `evenements`, `materiel`, `disponibilites`, `suggestions`, `repertoires`, `equipements`, `notifications`, `calendrier`, `auth`, `comptes`, `google`), chacun avec son routeur, ses requêtes et sa logique métier. Il n'y a pas de couche service. Les schémas Pydantic sont tous dans `schemas.py`.
 
 **Autorisations** : elles passent par les dépendances de `permissions.py`. Les routes sous `/api/groupes/{id_grp}` prennent `Membership` (tout membre) ou `GestionnaireMembership` (admins seulement). Il faut aussi vérifier qu'un objet imbriqué appartient bien au groupe : c'est le rôle des fonctions `_get_*`.
 
@@ -76,6 +76,8 @@ Un module par domaine (`groupes`, `evenements`, `disponibilites`, `repertoires`,
 **Suppressions** : supprimer un groupe, un évènement ou un morceau suffit, la base supprime en cascade les lignes liées. Le code ne gère que ce que la cascade ne sait pas faire : les évènements, morceaux et équipements peuvent être partagés entre groupes, donc on supprime ensuite ceux qui ne servent plus (`_supprimer_groupe` dans `groupes.py`, `_supprimer_si_orphelin` dans `equipements.py`, `retirer_morceau` dans `repertoires.py`). Quand un musicien quitte un groupe, `oublier_membre` (`evenements.py`) efface ses réponses et son matériel des évènements du groupe.
 
 **Disponibilités** (`disponibilites.py`) : une ligne `Disponibilite` est `ponctuelle` (une date), `hebdo` (chaque semaine à partir de `date_dispo`, jusqu'à `date_fin_repet` si renseignée) ou `retiree` (annule une occurrence de la ligne `hebdo` désignée par `id_dispo_type`). Une heure de fin à 23:59 signifie minuit. Les créneaux « occupés » ne sont jamais stockés : ils sont calculés à partir des évènements auxquels l'utilisateur a répondu `present`, tous groupes confondus, et retirés des créneaux libres.
+
+**Dates et heures** : saisies en heure française, alors que les conteneurs sont en UTC. Utiliser `aujourd_hui()` et `maintenant_local()` (`horloge.py`), jamais `date.today()`.
 
 **Fichiers** (pièces jointes des morceaux, photos de groupe) : stockés en binaire dans la base.
 

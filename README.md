@@ -19,7 +19,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
   - **Matériel** : matériel du groupe et des membres à emporter. Chaque membre coche ce qui est chargé et peut dire « Je l'apporte » ; un admin désigne qui apporte quoi.
 - **Répertoires** : un répertoire par style, avec des morceaux, leur durée, des liens d'écoute et des pièces jointes (partitions, tablatures…).
 - **Équipement** : le matériel de chaque membre et celui du groupe.
-- **Paramètres** : thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur).
+- **Paramètres** : thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur), rappels, calendrier, double authentification et compte Google.
 - **Rappels** : trois jours avant un évènement pour ceux qui n'ont pas répondu, la veille pour ceux qui viennent. Ils arrivent dans la boîte de réception, et par e-mail si on le demande dans les paramètres. Un admin peut aussi relancer ceux qui n'ont pas répondu.
 - **Calendrier** : dans les paramètres, fichier `.ics` à télécharger ou lien d'abonnement pour Google Agenda et Apple Calendrier, avec les évènements de ses groupes sauf ceux refusés. L'abonnement demande une application en ligne : Google ne peut pas lire `localhost`.
 - **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.
@@ -118,7 +118,7 @@ La CI GitHub (`.github/workflows/ci.yml`) lance tout cela à chaque push.
 backend/            API FastAPI
   main.py           point d'entrée (routes, démarrage)
   auth.py           inscription, connexion, utilisateur courant
-  comptes.py        mot de passe oublié, double authentification
+  comptes.py        mot de passe oublié, double authentification, réglages
   google.py         connexion avec Google
   tentatives.py     blocage après 5 échecs de connexion
   notifications.py  boîte de réception des rappels, relance par un admin
@@ -128,7 +128,7 @@ backend/            API FastAPI
   codes.py          codes à 6 chiffres envoyés par e-mail
   courriel.py       envoi d'e-mails (SMTP)
   groupes.py        groupes, photo, membres, rôles, invitations, quitter / supprimer
-  evenements.py     évènements, réponses, infos pratiques, setlist, matériel
+  evenements.py     évènements, réponses, infos pratiques, setlist
   disponibilites.py disponibilités et heat map du groupe
   suggestions.py    meilleures dates pour le groupe
   repertoires.py    répertoires, morceaux, pièces jointes

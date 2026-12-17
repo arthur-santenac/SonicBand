@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import engine
+from backend.horloge import aujourd_hui
 from backend.migrations import mettre_a_jour_schema
 from backend.models import (
     Disponibilite,
@@ -323,6 +324,59 @@ SET_LIVE_AID = (
     "We Are the Champions",
 )
 
+# Durées approximatives. « '39 » n'en a pas, pour montrer le morceau signalé.
+DUREES = {
+    "Killer Queen": "3:00",
+    "Now I'm Here": "4:10",
+    "Stone Cold Crazy": "2:12",
+    "Bohemian Rhapsody": "5:55",
+    "You're My Best Friend": "2:52",
+    "Love of My Life": "3:39",
+    "I'm in Love with My Car": "3:05",
+    "Somebody to Love": "4:56",
+    "Tie Your Mother Down": "4:48",
+    "Good Old-Fashioned Lover Boy": "2:54",
+    "We Will Rock You": "2:02",
+    "We Are the Champions": "2:59",
+    "Spread Your Wings": "4:34",
+    "Don't Stop Me Now": "3:29",
+    "Bicycle Race": "3:01",
+    "Fat Bottomed Girls": "4:16",
+    "Another One Bites the Dust": "3:35",
+    "Crazy Little Thing Called Love": "2:42",
+    "Play the Game": "3:30",
+    "Save Me": "3:48",
+    "Under Pressure": "4:04",
+    "Radio Ga Ga": "5:48",
+    "I Want to Break Free": "3:20",
+    "Hammer to Fall": "4:28",
+    "It's a Hard Life": "4:08",
+    "A Kind of Magic": "4:24",
+    "Who Wants to Live Forever": "5:15",
+    "One Vision": "5:10",
+    "Princes of the Universe": "3:32",
+    "Friends Will Be Friends": "4:07",
+    "I Want It All": "4:41",
+    "Breakthru": "4:08",
+    "The Miracle": "5:02",
+    "Innuendo": "6:30",
+    "The Show Must Go On": "4:35",
+    "These Are the Days of Our Lives": "4:15",
+    "I'm Going Slightly Mad": "4:22",
+    "Barcelona": "5:37",
+    "How Can I Go On": "3:51",
+    "Guide Me Home": "2:49",
+    "The Golden Boy": "6:04",
+    "La Japonaise": "4:50",
+    "My Name Is Stain": "3:10",
+    "I'm Picky": "3:20",
+    "Wanna Get Free": "3:40",
+    "Genesis": "3:54",
+    "D.A.N.C.E.": "4:02",
+    "DVNO": "3:56",
+    "Phantom": "4:22",
+}
+
 # Autres groupes : un répertoire, chaque morceau avec la pochette de son album.
 REPERTOIRES_AUTRES = {
     "Barcelona": (
@@ -467,7 +521,7 @@ PLANNINGS = {
 
 # --- Évènements ---------------------------------------------------------------
 # (groupe, type, titre, jour depuis le lundi, début, fin, lieu, adresse,
-#  réponses {membre: "present" | "absent"}, setlist)
+#  réponses {membre: "present" | "peut_etre" | "absent"}, setlist)
 TOUS_QUEEN = ("Freddie Mercury", "Brian May", "Roger Taylor", "John Deacon")
 EVENEMENTS = (
     (
@@ -525,7 +579,7 @@ EVENEMENTS = (
         "17:00",
         "Studio photo Lumière",
         "5 passage du Désir, 75010 Paris",
-        {"Brian May": "present", "Roger Taylor": "present"},
+        {"Brian May": "present", "Roger Taylor": "peut_etre"},
         (),
     ),
     (
@@ -537,7 +591,7 @@ EVENEMENTS = (
         "23:00",
         "Zénith de Paris",
         "211 avenue Jean Jaurès, 75019 Paris",
-        {nom: "present" for nom in TOUS_QUEEN},
+        {**{nom: "present" for nom in TOUS_QUEEN}, "John Deacon": "peut_etre"},
         SET_LIVE_AID + ("Don't Stop Me Now", "The Show Must Go On"),
     ),
     (
@@ -614,6 +668,33 @@ EVENEMENTS = (
     ),
 )
 
+# Commentaires joints aux réponses : (titre de l'évènement, membre) -> texte.
+COMMENTAIRES = {
+    ("Répétition du set Live Aid", "Roger Taylor"): "En studio toute la soirée.",
+    ("Séance photo pochette", "Roger Taylor"): "J'arrive peut-être vers 15 h.",
+    ("Concert au Zénith de Paris", "John Deacon"): "Je confirme la semaine prochaine.",
+}
+
+# Suivi des concerts, et durée visée de la setlist en minutes.
+ETATS = {
+    "Concert à l'Olympia": "assure",
+    "Concert au Zénith de Paris": "en_preparation",
+    "Concert au Théâtre du Châtelet": "salle_reservee",
+    "Concert au Bataclan": "planifie",
+    "Concert au Zénith de Lille": "salle_non_reservee",
+}
+DUREES_VISEES = {"Concert au Zénith de Paris": 30, "Concert à l'Olympia": 25}
+
+# Évènement récurrent : une répétition de Queen chaque semaine, quatre fois.
+REPETITION_HEBDO = (
+    "Répétition du jeudi",
+    10,
+    "19:00",
+    "21:30",
+    "Studio La Fabrique",
+    4,
+)
+
 # --- Matériel -------------------------------------------------------------------
 # Comme dans l'application, chaque équipement appartient soit à un groupe, soit à un
 # musicien. La page Matériel d'un groupe montre les deux : le matériel du groupe et
@@ -667,6 +748,14 @@ EQUIPEMENT_EVENEMENT = {
     "Justice": ("Croix lumineuse", "Mur d'amplis Marshall"),
 }
 
+# Qui apporte quoi, et ce qui est déjà chargé : (évènement, matériel, membre, chargé).
+CHECKLIST = (
+    ("Concert au Zénith de Paris", "Sono façade", "Roger Taylor", True),
+    ("Concert au Zénith de Paris", "Retours de scène", "John Deacon", False),
+    ("Répétition du set Live Aid", "Sono façade", "Brian May", False),
+    ("Concert au Bataclan", "Écran géant et projecteur", "Frah", True),
+)
+
 # (membre, groupe:titre, note sur 5)
 VOTES = (
     ("Freddie Mercury", "Queen:Bohemian Rhapsody", 5),
@@ -689,6 +778,31 @@ VOTES = (
 def _heure(texte: str) -> time:
     heures, minutes = map(int, texte.split(":"))
     return time(heures, minutes)
+
+
+def _secondes(texte: str) -> int:
+    minutes, secondes = map(int, texte.split(":"))
+    return minutes * 60 + secondes
+
+
+def _ajouter_repetition_hebdo(db: Session, groupe: Groupe, lundi: date) -> None:
+    titre, jour, debut, fin, lieu, nb = REPETITION_HEBDO
+    dates = [
+        Evenement(
+            titre_event=titre,
+            type="repetition",
+            date_event=lundi + timedelta(days=jour, weeks=semaine),
+            heure_debut_event=_heure(debut),
+            heure_fin_event=_heure(fin),
+            lieu_event=lieu,
+        )
+        for semaine in range(nb)
+    ]
+    db.add_all(dates)
+    db.flush()
+    for evenement in dates:
+        evenement.id_serie = dates[0].id_event
+        db.add(GroupeEvenement(id_grp=groupe.id_grp, id_event=evenement.id_event))
 
 
 def _ajouter_disponibilites(db: Session, utilisateur: Utilisateur, lundi: date) -> None:
@@ -741,7 +855,11 @@ def _ajouter_morceau(
     lien: str,
 ) -> Morceau:
     morceau = Morceau(
-        titre_song=titre, compositeur=auteur, url_img=url_img, lien_youtube=lien
+        titre_song=titre,
+        compositeur=auteur,
+        url_img=url_img,
+        lien_youtube=lien,
+        duree_song=_secondes(DUREES[titre]) if titre in DUREES else None,
     )
     db.add(morceau)
     db.flush()
@@ -812,8 +930,8 @@ def _ajouter_repertoires(db: Session, groupes: dict[str, Groupe]) -> dict[str, M
 
 def seed_demo_data() -> bool:
     mettre_a_jour_schema(engine)
-    aujourd_hui = date.today()
-    lundi = aujourd_hui - timedelta(days=aujourd_hui.weekday())
+    jour = aujourd_hui()
+    lundi = jour - timedelta(days=jour.weekday())
 
     with Session(engine) as db:
         emails = list(DEMO_USERS.values())
@@ -942,6 +1060,8 @@ def seed_demo_data() -> bool:
                 )
 
         morceaux = _ajouter_repertoires(db, groupes)
+        _ajouter_repetition_hebdo(db, groupes["Queen"], lundi)
+        checklist = {(e, m): (qui, charge) for e, m, qui, charge in CHECKLIST}
 
         for (
             nom_groupe,
@@ -968,6 +1088,8 @@ def seed_demo_data() -> bool:
                     - timedelta(minutes=90 if type_event == "concert" else 15)
                 ).time(),
                 lieu_event=lieu,
+                etat_event=ETATS.get(titre),
+                duree_visee=DUREES_VISEES.get(titre),
             )
             db.add(evenement)
             db.flush()
@@ -996,10 +1118,13 @@ def seed_demo_data() -> bool:
                 ]
             )
             for nom in EQUIPEMENT_EVENEMENT[nom_groupe]:
+                porteur, charge = checklist.get((titre, nom), (None, False))
                 db.add(
                     EvenementEquipement(
                         id_event=evenement.id_event,
                         id_equipement=equipements[nom_groupe][nom].id_equipement,
+                        apporte_par=porteur and utilisateurs[porteur].id_user,
+                        charge=charge,
                     )
                 )
             for position, titre_morceau in enumerate(setlist, start=1):
@@ -1016,6 +1141,7 @@ def seed_demo_data() -> bool:
                         id_user=utilisateurs[nom_user].id_user,
                         id_event=evenement.id_event,
                         reponse=reponse,
+                        commentaire=COMMENTAIRES.get((titre, nom_user)),
                     )
                 )
 
