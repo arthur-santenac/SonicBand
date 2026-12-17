@@ -1,8 +1,8 @@
 // Photo d'un groupe : vérification du fichier choisi et réduction avant l'envoi.
 
-export const TYPES_PHOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-export const TAILLE_MAX_PHOTO = 20 * 1024 * 1024 // avant réduction
-export const COTE_PHOTO = 512
+const TYPES_PHOTO = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const TAILLE_MAX_PHOTO = 20 * 1024 * 1024 // avant réduction
+const COTE_PHOTO = 512
 
 // Message d'erreur à afficher, ou '' si le fichier convient.
 export function verifierPhoto(fichier) {

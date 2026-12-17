@@ -374,43 +374,6 @@ button {
   font-family: inherit;
 }
 
-.group-tabs {
-  display: flex;
-  gap: 4px;
-  background-color: #e4e6eb;
-  border-radius: 30px;
-  padding: 5px;
-}
-
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: none;
-  background: transparent;
-  border-radius: 30px;
-  padding: 10px 18px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: #65676b;
-  white-space: nowrap;
-}
-
-.tab:not(:disabled) {
-  cursor: pointer;
-}
-
-.tab:disabled {
-  cursor: default;
-}
-
-.tab.active {
-  background: white;
-  color: #1c1e21;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
 .main-content {
   flex: 1;
   min-width: 0;
