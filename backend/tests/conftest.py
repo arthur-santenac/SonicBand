@@ -73,6 +73,13 @@ def api(engine):
 
 
 @pytest.fixture
+def client_reel(engine, api):
+    """Client avec la vraie authentification : il faut envoyer un jeton valide."""
+    del backend.main.app.dependency_overrides[get_current_user]
+    return api.client
+
+
+@pytest.fixture
 def ctx(engine, api):
     with Session(engine) as db:
         users = [
