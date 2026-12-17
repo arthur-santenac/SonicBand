@@ -15,9 +15,9 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 - **Suivi des concerts** : idée de date, salle non réservée, salle réservée, planifié, en préparation ou assuré. Un admin le change sur la page du concert ; tout le groupe le voit.
 - Chaque évènement a trois pages, que tous les membres consultent et que seuls les admins modifient :
   - **Infos pratiques** : heure d'arrivée et lieu, plus autant d'infos que voulu, chacune avec un titre et une description (logement, repas, contact sur place…) ;
-  - **Setlist** : on ajoute un répertoire entier d'un coup (ou des morceaux un par un), puis on règle l'ordre. Elle s'exporte en PDF ;
+  - **Setlist** : on ajoute un répertoire entier d'un coup (ou des morceaux un par un), puis on règle l'ordre. La durée totale s'affiche, comparée si besoin à une durée visée. Elle s'exporte en PDF ;
   - **Matériel** : matériel du groupe et des membres à emporter.
-- **Répertoires** : un répertoire par style, avec des morceaux, des liens d'écoute et des pièces jointes (partitions, tablatures…).
+- **Répertoires** : un répertoire par style, avec des morceaux, leur durée, des liens d'écoute et des pièces jointes (partitions, tablatures…).
 - **Équipement** : le matériel de chaque membre et celui du groupe.
 - **Paramètres** : thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur).
 - **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.

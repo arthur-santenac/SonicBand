@@ -24,6 +24,7 @@ export const concert = (champs = {}) => ({
   nb_equipements: 0,
   id_serie: null,
   etat: null,
+  duree_visee: null,
   ...champs,
 })
 
@@ -37,6 +38,7 @@ export const repertoire = (champs = {}) => ({
       compositeur: 'Queen',
       lien_youtube: 'https://youtu.be/x',
       url_img: null,
+      duree: 390,
       position: 1,
       pieces_jointes: [
         { id_pj: 3, nom_fichier: 'partition.pdf', type_mime: 'application/pdf', taille: 2048 },

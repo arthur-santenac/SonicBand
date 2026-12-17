@@ -24,6 +24,7 @@ from backend.permissions import Membership
 from backend.schemas import (
     MorceauIn,
     MorceauOut,
+    MorceauUpdate,
     PieceJointeOut,
     RepertoireIn,
     RepertoireOut,
@@ -76,6 +77,7 @@ def _morceau_out(morceau: Morceau, position: int | None) -> MorceauOut:
         compositeur=morceau.compositeur,
         lien_youtube=morceau.lien_youtube,
         url_img=morceau.url_img,
+        duree=morceau.duree_song,
         position=position,
         pieces_jointes=[
             PieceJointeOut.model_validate(pj) for pj in morceau.pieces_jointes
@@ -153,6 +155,7 @@ def ajouter_morceau(
         compositeur=data.compositeur,
         lien_youtube=data.lien_youtube,
         url_img=data.url_img,
+        duree_song=data.duree,
     )
     db.add(morceau)
     db.flush()
@@ -173,6 +176,22 @@ def ajouter_morceau(
     )
     db.commit()
     db.refresh(morceau)
+    return _morceau_out(morceau, position)
+
+
+@router.patch("/repertoires/{id_rep}/morceaux/{id_song}", response_model=MorceauOut)
+def modifier_morceau(
+    id_grp: int,
+    id_rep: int,
+    id_song: int,
+    data: MorceauUpdate,
+    _membership: Membership,
+    db: DbSession,
+) -> MorceauOut:
+    morceau = _get_morceau(db, id_grp, id_rep, id_song)
+    morceau.duree_song = data.duree
+    db.commit()
+    position = db.get(RepertoireMorceau, (id_rep, id_song)).position
     return _morceau_out(morceau, position)
 
 

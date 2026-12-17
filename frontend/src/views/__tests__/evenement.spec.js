@@ -76,6 +76,27 @@ describe("pages d'un évènement", () => {
 
     expect(evenementsApi.ajouterRepertoire).toHaveBeenCalledWith('jeton', 1, 5, 1)
     expect(page.racine.querySelector('.setlist-item strong').textContent).toBe('Innuendo')
+    expect(page.racine.querySelector('.bilan').textContent).toContain('1 morceau sans durée')
+  })
+
+  it('setlist : compare la durée totale à la durée visée', async () => {
+    vi.spyOn(repertoiresApi, 'lister').mockResolvedValue([])
+    vi.spyOn(evenementsApi, 'setlist').mockResolvedValue(
+      [1, 2].map((id) => ({
+        id_song: id,
+        titre_song: `Titre ${id}`,
+        repertoires: [],
+        duree: 1900,
+        position: id,
+      })),
+    )
+    vi.spyOn(evenementsApi, 'modifier').mockResolvedValue(concert({ duree_visee: 60 }))
+    page = await monterPage('/groups/1/evenements/5/setlist')
+    const bilan = () => page.racine.querySelector('.bilan p').textContent.replace(/\s+/g, ' ')
+    expect(bilan()).toContain('Durée : 1:03:20')
+    await page.saisir('.bilan input', '60')
+    expect(evenementsApi.modifier).toHaveBeenCalledWith('jeton', 1, 5, { duree_visee: 60 })
+    expect(bilan()).toContain('sur 60 min visées · dépasse de 3:20')
   })
 
   it('matériel : un admin ajoute et retire', async () => {

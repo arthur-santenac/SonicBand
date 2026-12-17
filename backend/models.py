@@ -357,6 +357,8 @@ class Evenement(Base):
     id_serie: Mapped[int | None] = mapped_column(Integer)
     # Avancement d'un concert ; vide = non précisé.
     etat_event: Mapped[str | None] = mapped_column(String(20))
+    # Durée prévue pour la setlist, en minutes.
+    duree_visee: Mapped[int | None] = mapped_column(Integer)
 
     groupes_associes: Mapped[list["GroupeEvenement"]] = relationship(
         back_populates="evenement", passive_deletes=True
@@ -468,6 +470,7 @@ class Morceau(Base):
     compositeur: Mapped[str | None] = mapped_column(String(255))
     lien_youtube: Mapped[str | None] = mapped_column(String(255))
     url_img: Mapped[str | None] = mapped_column(String(255))
+    duree_song: Mapped[int | None] = mapped_column(Integer)  # en secondes
     date_crea_song: Mapped[datetime | None] = mapped_column(
         DateTime, server_default=func.now()
     )

@@ -210,11 +210,15 @@ class RepertoireIn(BaseModel):
         return value
 
 
+DureeMorceau = Annotated[int, Field(ge=1, le=99 * 60 + 59, description="En secondes")]
+
+
 class MorceauIn(BaseModel):
     titre_song: str = Field(min_length=1, max_length=255)
     compositeur: str | None = Field(default=None, max_length=255)
     lien_youtube: str | None = Field(default=None, max_length=255)
     url_img: str | None = Field(default=None, max_length=255)
+    duree: DureeMorceau | None = None
 
     @field_validator("titre_song")
     @classmethod
@@ -230,6 +234,12 @@ class MorceauIn(BaseModel):
         if value is None:
             return None
         return value.strip() or None
+
+
+class MorceauUpdate(BaseModel):
+    """Durée d'un morceau ; null pour l'effacer."""
+
+    duree: DureeMorceau | None
 
 
 class EquipementIn(BaseModel):
@@ -267,6 +277,7 @@ class MorceauOut(BaseModel):
     compositeur: str | None = None
     lien_youtube: str | None = None
     url_img: str | None = None
+    duree: int | None = None
     position: int | None = None
     pieces_jointes: list[PieceJointeOut] = []
 
@@ -466,6 +477,7 @@ class EvenementUpdate(BaseModel):
     heure_debut: time | None = None
     heure_fin: time | None = None
     etat: EtatConcert | None = None
+    duree_visee: int | None = Field(default=None, ge=1, le=1440)
 
     @field_validator("titre", "lieu")
     @classmethod
@@ -544,6 +556,7 @@ class EvenementOut(BaseModel):
     nb_equipements: int = 0
     id_serie: int | None = None
     etat: str | None = None
+    duree_visee: int | None = None
 
 
 class ParticipationIn(BaseModel):
@@ -579,6 +592,7 @@ class SetlistMorceauOut(BaseModel):
     id_song: int
     titre_song: str
     compositeur: str | None = None
+    duree: int | None = None
     position: int
     repertoires: list[str]
 

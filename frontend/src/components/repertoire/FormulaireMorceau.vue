@@ -7,6 +7,8 @@
       <input id="titre-morceau" v-model="titre" maxlength="255" required />
       <label for="artiste-morceau">Artiste</label>
       <input id="artiste-morceau" v-model="artiste" maxlength="255" />
+      <label for="duree-morceau">Durée</label>
+      <input id="duree-morceau" v-model="duree" maxlength="5" placeholder="3:45" />
       <label for="youtube-morceau">Lien d'écoute (YouTube, Spotify…)</label>
       <input
         id="youtube-morceau"
@@ -50,6 +52,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { ERREUR_DUREE, lireDuree } from '@/utils/duree'
 import { NB_MAX_PJ, TAILLE_MAX_MO, iconeFichier, verifierFichiers } from '@/utils/fichiers'
 
 defineProps({
@@ -60,6 +63,7 @@ const emit = defineEmits(['ajouter', 'probleme'])
 
 const titre = ref('')
 const artiste = ref('')
+const duree = ref('')
 const lien = ref('')
 const fichiers = ref([])
 
@@ -73,11 +77,14 @@ function choisirFichiers(event) {
 
 function envoyer() {
   if (!titre.value.trim()) return
+  const secondes = lireDuree(duree.value)
+  if (secondes === undefined) return emit('probleme', ERREUR_DUREE)
   const morceau = {
     titre_song: titre.value.trim(),
     compositeur: artiste.value.trim() || null,
     lien_youtube: lien.value.trim() || null,
     url_img: null,
+    duree: secondes,
   }
   emit('ajouter', morceau, [...fichiers.value])
 }
@@ -86,6 +93,7 @@ function envoyer() {
 function vider() {
   titre.value = ''
   artiste.value = ''
+  duree.value = ''
   lien.value = ''
   fichiers.value = []
 }

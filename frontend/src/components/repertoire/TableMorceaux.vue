@@ -6,6 +6,7 @@
         <tr>
           <th scope="col">Titre</th>
           <th scope="col">Artiste</th>
+          <th scope="col">Durée</th>
           <th scope="col">Écouter</th>
           <th scope="col">Pièces jointes</th>
           <th scope="col"><span class="sr-only">Actions</span></th>
@@ -18,6 +19,7 @@
             {{ morceau.titre_song }}
           </td>
           <td class="song-artist">{{ morceau.compositeur || 'Artiste inconnu' }}</td>
+          <td><DureeMorceau :morceau="morceau" @changer="emit('duree', morceau, $event)" /></td>
           <td>
             <a
               v-if="morceau.lien_youtube"
@@ -80,6 +82,7 @@
 </template>
 
 <script setup>
+import DureeMorceau from '@/components/repertoire/DureeMorceau.vue'
 import { iconeFichier, tailleLisible } from '@/utils/fichiers'
 
 defineProps({
@@ -89,7 +92,7 @@ defineProps({
   // id du morceau en cours de suppression, ou false
   suppression: { type: [Number, Boolean], default: false },
 })
-const emit = defineEmits(['joindre', 'telecharger', 'supprimer-fichier', 'retirer'])
+const emit = defineEmits(['duree', 'joindre', 'telecharger', 'supprimer-fichier', 'retirer'])
 
 function joindre(morceau, event) {
   const fichiers = [...event.target.files]

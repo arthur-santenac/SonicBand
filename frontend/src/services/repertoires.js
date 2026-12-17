@@ -17,6 +17,9 @@ export const repertoiresApi = {
       body: morceau,
       token,
     }),
+  // `duree` en secondes, ou null.
+  changerDuree: (token, idGrp, idRep, idSong, duree) =>
+    apiFetch(morceauUrl(idGrp, idRep, idSong), { method: 'PATCH', body: { duree }, token }),
   retirerMorceau: (token, idGrp, idRep, idSong) =>
     apiFetch(`/api/groupes/${idGrp}/repertoires/${idRep}/morceaux/${idSong}`, {
       method: 'DELETE',

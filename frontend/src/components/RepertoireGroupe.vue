@@ -52,6 +52,7 @@
           :morceaux="repertoireActif.morceaux"
           :envoi="morceauEnEnvoi"
           :suppression="morceauEnSuppression"
+          @duree="changerDuree"
           @joindre="ajouterAuMorceau"
           @telecharger="telecharger"
           @supprimer-fichier="supprimerPieceJointe"
@@ -98,6 +99,7 @@ const { enCours: envoiRepertoire, lancer: lancerCreation } = useAction(erreur)
 const { enCours: envoiManuel, lancer: lancerAjout } = useAction(erreur)
 const { enCours: morceauEnSuppression, lancer: lancerSuppression } = useAction(erreur)
 const { enCours: morceauEnEnvoi, lancer: lancerEnvoi } = useAction(erreur)
+const { enCours: dureeEnCours, lancer: lancerDuree } = useAction(erreur)
 const nouveauNom = ref('')
 const formulaire = ref(null)
 
@@ -133,7 +135,8 @@ useTempsReel(() => charger({ silencieux: true }), {
     envoiRepertoire.value ||
     envoiManuel.value ||
     morceauEnSuppression.value ||
-    morceauEnEnvoi.value,
+    morceauEnEnvoi.value ||
+    dureeEnCours.value,
 })
 
 function creerRepertoire() {
@@ -226,6 +229,24 @@ function ajouterMorceau(nouveau, fichiers) {
     message.value = fichiers.length
       ? `${titre} ajouté au répertoire avec ${fichiers.length} pièce${s} jointe${s}.`
       : `${titre} ajouté au répertoire.`
+  })
+}
+
+function changerDuree(morceau, duree) {
+  message.value = ''
+  const { id_rep: idRep } = repertoireActif.value
+  lancerDuree(async () => {
+    const maj = await repertoiresApi.changerDuree(
+      auth.token,
+      props.idGrp,
+      idRep,
+      morceau.id_song,
+      duree,
+    )
+    // Un morceau peut être dans plusieurs répertoires.
+    for (const m of repertoires.value.flatMap((r) => r.morceaux)) {
+      if (m.id_song === maj.id_song) m.duree = maj.duree
+    }
   })
 }
 

@@ -148,6 +148,7 @@ def _evenement_out(
         nb_equipements=nb_equipements,
         id_serie=evenement.id_serie,
         etat=evenement.etat_event,
+        duree_visee=evenement.duree_visee,
     )
 
 
@@ -341,6 +342,9 @@ def modifier_evenement(
             raise HTTPException(422, "Seul un concert a un état d'avancement.")
         evenement.etat_event = data.etat
 
+    if "duree_visee" in envoyes:
+        evenement.duree_visee = data.duree_visee
+
     if "lieu" in envoyes:
         evenement.lieu_event = data.lieu
     if (evenement.type or REPETITION) == AUTRE:
@@ -520,6 +524,7 @@ def _setlist(db: Session, id_grp: int, id_event: int) -> list[SetlistMorceauOut]
             id_song=m.id_song,
             titre_song=m.titre_song,
             compositeur=m.compositeur,
+            duree=m.duree_song,
             position=i,
             repertoires=repertoires[m.id_song],
         )

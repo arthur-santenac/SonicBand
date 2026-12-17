@@ -12,5 +12,6 @@ def test_morceau_columns():
         "compositeur",
         "lien_youtube",
         "url_img",
+        "duree_song",
         "date_crea_song",
     }

@@ -136,7 +136,9 @@ CREATE TABLE Evenement (
     -- Avancement d'un concert ; NULL = non précisé.
     etat_event VARCHAR(20) CHECK (etat_event IN (
         'idee', 'salle_non_reservee', 'salle_reservee', 'planifie', 'en_preparation', 'assure'
-    ))
+    )),
+    -- Durée prévue pour la setlist, en minutes.
+    duree_visee INT
 );
 
 CREATE TABLE Groupe_Evenement (
@@ -173,6 +175,8 @@ CREATE TABLE Morceau (
     compositeur VARCHAR(255),
     lien_youtube VARCHAR(255),
     url_img VARCHAR(255),
+    -- Durée en secondes.
+    duree_song INT,
     date_crea_song TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

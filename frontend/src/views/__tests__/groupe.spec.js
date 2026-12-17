@@ -153,6 +153,7 @@ describe('onglet Répertoires', () => {
     page = await monterPage('/groups/1?tab=repertoires')
     await page.saisir('#titre-morceau', ' Bijou ')
     await page.saisir('#artiste-morceau', 'Queen')
+    await page.saisir('#duree-morceau', '2:28')
     const champ = page.racine.querySelector('#pj-morceau')
     Object.defineProperty(champ, 'files', { value: [new File(['abc'], 'tab.txt')] })
     Object.defineProperty(champ, 'value', { value: '', writable: true })
@@ -163,10 +164,23 @@ describe('onglet Répertoires', () => {
       'jeton',
       1,
       1,
-      expect.objectContaining({ titre_song: 'Bijou', compositeur: 'Queen', lien_youtube: null }),
+      expect.objectContaining({ titre_song: 'Bijou', lien_youtube: null, duree: 148 }),
     ])
     expect(page.texte()).toContain('Bijou ajouté au répertoire avec 1 pièce jointe.')
     expect(page.racine.querySelectorAll('tbody tr')[1].textContent).toContain('tab.txt')
+  })
+
+  it("change la durée d'un morceau", async () => {
+    vi.spyOn(repertoiresApi, 'changerDuree').mockResolvedValue({ id_song: 1, duree: 400 })
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.cliquer('6:30')
+    await page.saisir('tbody .edition input', '6:99')
+    await page.envoyer('tbody .edition')
+    expect(page.racine.querySelector('tbody [role="alert"]').textContent).toContain('3:45')
+    await page.saisir('tbody .edition input', '6:40')
+    await page.envoyer('tbody .edition')
+    expect(repertoiresApi.changerDuree).toHaveBeenCalledWith('jeton', 1, 1, 1, 400)
+    expect(page.bouton('6:40')).toBeDefined()
   })
 
   it('retire un morceau et crée un répertoire', async () => {

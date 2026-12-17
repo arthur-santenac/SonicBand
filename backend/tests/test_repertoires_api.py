@@ -92,3 +92,39 @@ def test_repertoire_names_cannot_be_blank(repertoire_client):
         json={"nom_rep": "   "},
     )
     assert response.status_code == 422
+
+
+def test_duree_d_un_morceau_et_de_la_setlist(ctx):
+    base = f"/api/groupes/{ctx.id_grp}"
+    rep = ctx.client.post(f"{base}/repertoires", json={"nom_rep": "Rock"}).json()
+    morceaux = f"{base}/repertoires/{rep['id_rep']}/morceaux"
+    song = ctx.client.post(
+        morceaux, json={"titre_song": "Lithium", "duree": 257}
+    ).json()
+    assert song["duree"] == 257
+    url = f"{morceaux}/{song['id_song']}"
+    assert ctx.client.patch(url, json={"duree": None}).json()["duree"] is None
+    ctx.courant["id"] = ctx.ids["Arthur"]  # comme l'ajout, ouvert à tous les membres
+    assert ctx.client.patch(url, json={"duree": 240}).json()["duree"] == 240
+    for duree in (0, 6000, "3:45"):
+        assert ctx.client.patch(url, json={"duree": duree}).status_code == 422
+    assert ctx.client.patch(f"{morceaux}/999", json={"duree": 1}).status_code == 404
+    ctx.courant["id"] = 999
+    assert ctx.client.patch(url, json={"duree": 1}).status_code == 404
+
+    ctx.courant["id"] = ctx.ids["Paul"]
+    ev = ctx.client.post(
+        f"{base}/evenements",
+        json={"type": "concert", "date_debut": "2090-01-05", "toute_journee": True},
+    ).json()
+    assert ev["duree_visee"] is None
+    event = f"{base}/evenements/{ev['id_event']}"
+    setlist = ctx.client.post(f"{event}/setlist", json={"id_song": song["id_song"]})
+    assert setlist.json()[0]["duree"] == 240
+    r = ctx.client.patch(event, json={"duree_visee": 60})
+    assert r.json()["duree_visee"] == 60
+    assert ctx.client.patch(event, json={"duree_visee": 0}).status_code == 422
+    assert (
+        ctx.client.patch(event, json={"duree_visee": None}).json()["duree_visee"]
+        is None
+    )

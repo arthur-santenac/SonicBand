@@ -26,6 +26,7 @@ COLONNES_AJOUTEES = {
             "INTEGER REFERENCES disponibilite(id_dispo) ON DELETE CASCADE",
         ),
     ],
+    "morceau": [("duree_song", "INTEGER")],
     "participation": [("commentaire", "VARCHAR(300)")],
     "evenement": [
         ("date_fin_event", "DATE"),
@@ -36,6 +37,7 @@ COLONNES_AJOUTEES = {
             "VARCHAR(20) CHECK (etat_event IN ('idee', 'salle_non_reservee', "
             "'salle_reservee', 'planifie', 'en_preparation', 'assure'))",
         ),
+        ("duree_visee", "INTEGER"),
     ],
 }
 

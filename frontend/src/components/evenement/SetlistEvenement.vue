@@ -57,6 +57,7 @@
               <strong>{{ m.titre_song }}</strong>
               <span>{{ m.compositeur || m.repertoires.join(', ') }}</span>
             </div>
+            <span class="duree">{{ m.duree ? formatDuree(m.duree) : '—' }}</span>
             <template v-if="estAdmin">
               <button
                 type="button"
@@ -89,6 +90,14 @@
             </template>
           </li>
         </ol>
+        <DureeSetlist
+          v-if="setlist.length"
+          :id-grp="idGrp"
+          :evenement="evenement"
+          :setlist="setlist"
+          :est-admin="estAdmin"
+          @maj="emit('maj', $event)"
+        />
       </section>
     </div>
 
@@ -176,12 +185,14 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import DureeSetlist from '@/components/evenement/DureeSetlist.vue'
 import { useAction } from '@/composables/useAction'
 import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
+import { formatDuree } from '@/utils/duree'
 import {
   catalogueMorceaux,
   filtrerCatalogue,
@@ -335,6 +346,12 @@ watch(
 </script>
 
 <style scoped>
+.duree {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .horaires-row {
   display: flex;
   gap: 14px;
