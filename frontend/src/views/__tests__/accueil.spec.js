@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { groupesApi } from '@/services/groupes'
+import { QUEEN, monterPage } from '@/tests/monter'
+
+let page
+
+afterEach(() => {
+  page.demonter()
+  vi.restoreAllMocks()
+})
+
+describe('accueil', () => {
+  it('liste mes groupes et leur prochain évènement', async () => {
+    const prochain = { id_event: 5, type: 'concert', titre: 'x', date_debut: '2030-11-15' }
+    page = await monterPage('/home', {
+      groupes: [
+        { ...QUEEN, prochain_evenement: prochain },
+        { ...QUEEN, id_grp: 2, nom_grp: 'Air' },
+      ],
+    })
+    const cartes = [...page.racine.querySelectorAll('.group-card:not(.create-card)')]
+    expect(cartes.map((c) => c.querySelector('h3').textContent)).toEqual(['Queen', 'Air'])
+    expect(cartes[0].textContent).toContain('Concert ven. 15 nov')
+    expect(cartes[1].textContent).toContain('Aucun événement')
+  })
+
+  it('accepte une invitation depuis la boîte de réception', async () => {
+    const air = { ...QUEEN, id_grp: 2, nom_grp: 'Air', mon_role: 'membre' }
+    vi.spyOn(groupesApi, 'accepter').mockResolvedValue(air)
+    page = await monterPage('/home', {
+      invitations: [{ id_invit: 9, id_grp: 2, nom_grp: 'Air', url_photo: null, invite_par: 'Zoé' }],
+    })
+    expect(page.racine.querySelector('.badge').textContent).toBe('1')
+    await page.cliquer(page.racine.querySelector('[aria-label="Boîte de réception"]'))
+    expect(page.texte()).toContain('Invité par Zoé')
+    await page.cliquer('Accepter')
+
+    expect(groupesApi.accepter).toHaveBeenCalledWith('jeton', 9)
+    // La page du groupe est chargée à la demande.
+    await vi.waitFor(() => expect(page.router.currentRoute.value.fullPath).toBe('/groups/2'))
+    expect(page.racine.querySelector('.badge')).toBeNull()
+  })
+
+  it('déconnecte depuis le menu du profil', async () => {
+    page = await monterPage('/home')
+    await page.cliquer(page.racine.querySelector('[aria-label="Mon profil"]'))
+    await page.cliquer('Se déconnecter')
+    expect(page.auth.token).toBeNull()
+    expect(page.router.currentRoute.value.name).toBe('login')
+  })
+})
+
+describe('création de groupe', () => {
+  it("crée le groupe puis passe à l'invitation des musiciens", async () => {
+    vi.spyOn(groupesApi, 'creer').mockResolvedValue({ ...QUEEN, id_grp: 3, nom_grp: 'Muse' })
+    vi.spyOn(groupesApi, 'membres').mockResolvedValue({ membres: [], invitations: [] })
+    page = await monterPage('/groups/new')
+    await page.saisir('#nom-groupe', '  Muse ')
+    await page.envoyer('#create-form')
+
+    expect(groupesApi.creer).toHaveBeenCalledWith('jeton', 'Muse')
+    await vi.waitFor(() =>
+      expect(page.router.currentRoute.value.fullPath).toBe('/groups/3/musiciens'),
+    )
+    expect(page.racine.querySelector('h1').textContent).toBe('Gère les musiciens')
+  })
+})

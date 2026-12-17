@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/services/api'
+import { equipementsApi } from '@/services/equipements'
+import { evenementsApi } from '@/services/evenements'
+import { repertoiresApi } from '@/services/repertoires'
+import { concert, repertoire } from '@/tests/donnees'
+import { QUEEN, monterPage } from '@/tests/monter'
+
+const MEMBRE = [{ ...QUEEN, mon_role: 'membre' }]
+const AMPLI = { id_equipement: 1, nom_equipement: 'Ampli', proprietaire: 'Paul' }
+const SONO = {
+  id_equipement: 2,
+  nom_equipement: 'Sono',
+  proprietaire: 'Queen',
+  est_equipement_groupe: true,
+}
+let page
+
+beforeEach(() => {
+  vi.spyOn(evenementsApi, 'detail').mockResolvedValue(
+    concert({ infos: [{ id_info: 1, titre: 'Logement', description: 'Hôtel' }] }),
+  )
+})
+
+afterEach(() => {
+  page.demonter()
+  vi.restoreAllMocks()
+})
+
+describe("pages d'un évènement", () => {
+  it('infos : un admin ajoute une info pratique', async () => {
+    vi.spyOn(evenementsApi, 'ajouterInfo').mockResolvedValue(
+      concert({ infos: [{ id_info: 2, titre: 'Repas', description: null }] }),
+    )
+    page = await monterPage('/groups/1/evenements/5/infos')
+    expect(page.racine.querySelector('h1').textContent).toContain('Concert à La Cave')
+    expect(page.texte()).toContain('Logement')
+
+    const ajout = [...page.racine.querySelectorAll('form')].at(-1)
+    const titre = ajout.querySelector('input')
+    titre.value = 'Repas'
+    titre.dispatchEvent(new Event('input'))
+    ajout.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(page.texte()).toContain('Repas'))
+    expect(evenementsApi.ajouterInfo.mock.calls[0].slice(0, 3)).toEqual(['jeton', 1, 5])
+  })
+
+  it('infos : un membre consulte sans formulaire', async () => {
+    page = await monterPage('/groups/1/evenements/5/infos', { groupes: MEMBRE })
+    expect(page.texte()).toContain('Hôtel')
+    expect(page.racine.querySelector('form')).toBeNull()
+  })
+
+  it('setlist : un admin ajoute un morceau puis un répertoire entier', async () => {
+    const ligne = { id_song: 1, titre_song: 'Innuendo', repertoires: ['Rock'], position: 1 }
+    vi.spyOn(repertoiresApi, 'lister').mockResolvedValue([repertoire()])
+    vi.spyOn(evenementsApi, 'setlist').mockResolvedValue([])
+    vi.spyOn(evenementsApi, 'ajouterRepertoire').mockResolvedValue([ligne])
+    page = await monterPage('/groups/1/evenements/5/setlist')
+    expect(page.texte()).toContain('Aucun morceau pour le moment')
+    await page.cliquer(page.racine.querySelector('.pick-list button'))
+
+    expect(evenementsApi.ajouterRepertoire).toHaveBeenCalledWith('jeton', 1, 5, 1)
+    expect(page.racine.querySelector('.setlist-item strong').textContent).toBe('Innuendo')
+  })
+
+  it('matériel : un admin ajoute et retire', async () => {
+    vi.spyOn(evenementsApi, 'materiel').mockResolvedValue([AMPLI])
+    vi.spyOn(equipementsApi, 'duGroupe').mockResolvedValue([AMPLI, SONO])
+    vi.spyOn(evenementsApi, 'ajouterMateriel').mockResolvedValue([AMPLI, SONO])
+    vi.spyOn(evenementsApi, 'retirerMateriel').mockResolvedValue([SONO])
+    page = await monterPage('/groups/1/evenements/5/materiel')
+    await page.cliquer(page.racine.querySelector('.pick-list button'))
+    expect(evenementsApi.ajouterMateriel).toHaveBeenCalledWith('jeton', 1, 5, 2)
+    expect(page.racine.querySelectorAll('.btn-remove')).toHaveLength(2)
+
+    await page.cliquer('Retirer')
+    expect(evenementsApi.retirerMateriel).toHaveBeenCalledWith('jeton', 1, 5, 1)
+  })
+
+  it("un évènement supprimé affiche l'erreur", async () => {
+    evenementsApi.detail.mockRejectedValue(new ApiError('Évènement introuvable.', 404))
+    page = await monterPage('/groups/1/evenements/5/infos')
+    expect(page.racine.querySelector('[role="alert"]').textContent).toContain(
+      'Évènement introuvable.',
+    )
+  })
+})
+
+describe('équipement du groupe', () => {
+  beforeEach(() => {
+    vi.spyOn(equipementsApi, 'duGroupe').mockResolvedValue([AMPLI, SONO])
+    vi.spyOn(equipementsApi, 'personnels').mockResolvedValue([AMPLI])
+  })
+
+  it('liste, ajoute et supprime', async () => {
+    vi.spyOn(equipementsApi, 'ajouterAuGroupe').mockResolvedValue(SONO)
+    vi.spyOn(equipementsApi, 'retirerPersonnel').mockResolvedValue(null)
+    page = await monterPage('/groups/1/equipment')
+    const noms = [...page.racine.querySelectorAll('.item-name')].map((e) => e.textContent)
+    expect(noms).toEqual(['Ampli', 'Sono', 'Ampli'])
+
+    await page.cliquer('+ Ajouter un équipement du groupe')
+    await page.saisir('#equipment-name', 'Table de mixage')
+    await page.envoyer()
+    expect(equipementsApi.ajouterAuGroupe).toHaveBeenCalledWith('jeton', 1, 'Table de mixage')
+    expect(page.racine.querySelector('#equipment-name')).toBeNull()
+
+    await page.cliquer(page.racine.querySelector('.my-equipment-section .btn-text-danger'))
+    expect(equipementsApi.retirerPersonnel).toHaveBeenCalledWith('jeton', 1)
+  })
+})

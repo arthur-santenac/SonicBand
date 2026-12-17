@@ -1,0 +1,188 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@/services/api'
+import { evenementsApi } from '@/services/evenements'
+import { groupesApi } from '@/services/groupes'
+import { repertoiresApi } from '@/services/repertoires'
+import { concert, repertoire } from '@/tests/donnees'
+import { PAUL, QUEEN, monterPage } from '@/tests/monter'
+
+const MEMBRE = [{ ...QUEEN, mon_role: 'membre' }]
+let page
+
+beforeEach(() => {
+  vi.spyOn(groupesApi, 'detail').mockResolvedValue(QUEEN)
+})
+
+afterEach(() => {
+  page.demonter()
+  vi.restoreAllMocks()
+})
+
+describe('aperçu du groupe', () => {
+  beforeEach(() => {
+    vi.spyOn(evenementsApi, 'aVenir').mockResolvedValue([concert()])
+  })
+
+  it('affiche les évènements et envoie ma réponse', async () => {
+    const present = concert({
+      presents: [{ id_user: 1, nom_user: 'Paul' }],
+      sans_reponse: [{ id_user: 2, nom_user: 'Arthur' }],
+      ma_reponse: 'present',
+    })
+    vi.spyOn(evenementsApi, 'repondre').mockResolvedValue(present)
+    page = await monterPage('/groups/1')
+    expect(page.racine.querySelector('.event-card').textContent).toContain('La Cave')
+    await page.cliquer('Je viens')
+
+    expect(evenementsApi.repondre.mock.calls[0].slice(0, 4)).toEqual(['jeton', 1, 5, 'present'])
+    expect(page.bouton('Je viens').getAttribute('aria-pressed')).toBe('true')
+    expect(page.racine.querySelector('.event-stats').textContent).toContain('1/2')
+  })
+
+  it('supprime un évènement après confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(evenementsApi, 'supprimer').mockResolvedValue(null)
+    page = await monterPage('/groups/1')
+    evenementsApi.aVenir.mockResolvedValue([])
+    await page.cliquer(page.racine.querySelector('[aria-label="Supprimer Concert à La Cave"]'))
+
+    expect(evenementsApi.supprimer.mock.calls[0].slice(0, 3)).toEqual(['jeton', 1, 5])
+    expect(page.texte()).toContain('Aucun événement prévu')
+  })
+
+  it('un admin fixe une date', async () => {
+    vi.spyOn(evenementsApi, 'creer').mockResolvedValue(concert())
+    page = await monterPage('/groups/1')
+    evenementsApi.aVenir.mockResolvedValue([concert(), concert({ id_event: 6 })])
+    await page.cliquer('+ Fixer une date')
+    await page.cliquer('Concert')
+    await page.envoyer('.event-form')
+
+    expect(evenementsApi.creer.mock.calls[0][2]).toMatchObject({
+      type: 'concert',
+      heure_debut: '19:00',
+      heure_fin: '22:00',
+    })
+    expect(page.racine.querySelector('.event-form')).toBeNull()
+    expect(page.racine.querySelectorAll('.event-card')).toHaveLength(2)
+  })
+
+  it('un membre ne peut ni créer ni supprimer', async () => {
+    page = await monterPage('/groups/1', { groupes: MEMBRE })
+    expect(page.bouton('+ Fixer une date')).toBeUndefined()
+    expect(page.racine.querySelector('[aria-label^="Supprimer"]')).toBeNull()
+  })
+
+  it("affiche l'erreur de chargement", async () => {
+    evenementsApi.aVenir.mockRejectedValue(new ApiError('Serveur en panne.', 500))
+    page = await monterPage('/groups/1')
+    expect(page.racine.querySelector('[role="alert"]').textContent).toContain('Serveur en panne.')
+  })
+
+  it("un groupe dont je ne fais pas partie n'est pas affiché", async () => {
+    page = await monterPage('/groups/42')
+    expect(page.texte()).toContain('Groupe introuvable')
+    expect(evenementsApi.aVenir).not.toHaveBeenCalled()
+  })
+})
+
+describe('onglet Répertoires', () => {
+  beforeEach(() => {
+    vi.spyOn(repertoiresApi, 'lister').mockResolvedValue([
+      repertoire(),
+      repertoire({ id_rep: 2, nom_rep: 'Jazz', morceaux: [] }),
+    ])
+  })
+
+  it('affiche les morceaux, leurs liens et leurs pièces jointes', async () => {
+    page = await monterPage('/groups/1?tab=repertoires')
+    const ligne = page.racine.querySelector('tbody tr')
+    expect(ligne.textContent).toContain('Innuendo')
+    expect(ligne.textContent).toContain('YouTube')
+    expect(ligne.textContent).toContain('partition.pdf')
+    await page.saisir('select', '2')
+    expect(page.texte()).toContain('Aucun morceau pour le moment')
+  })
+
+  it('ajoute un morceau avec une pièce jointe', async () => {
+    const bijou = { id_song: 2, titre_song: 'Bijou', compositeur: 'Queen', pieces_jointes: [] }
+    const pj = { id_pj: 4, nom_fichier: 'tab.txt', type_mime: 'text/plain', taille: 3 }
+    vi.spyOn(repertoiresApi, 'ajouterMorceau').mockResolvedValue(bijou)
+    vi.spyOn(repertoiresApi, 'ajouterPiecesJointes').mockResolvedValue([pj])
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.saisir('#titre-morceau', ' Bijou ')
+    await page.saisir('#artiste-morceau', 'Queen')
+    const champ = page.racine.querySelector('#pj-morceau')
+    Object.defineProperty(champ, 'files', { value: [new File(['abc'], 'tab.txt')] })
+    Object.defineProperty(champ, 'value', { value: '', writable: true })
+    champ.dispatchEvent(new Event('change'))
+    await page.envoyer('.manual-form')
+
+    expect(repertoiresApi.ajouterMorceau.mock.calls[0]).toEqual([
+      'jeton',
+      1,
+      1,
+      expect.objectContaining({ titre_song: 'Bijou', compositeur: 'Queen', lien_youtube: null }),
+    ])
+    expect(page.texte()).toContain('Bijou ajouté au répertoire avec 1 pièce jointe.')
+    expect(page.racine.querySelectorAll('tbody tr')[1].textContent).toContain('tab.txt')
+  })
+
+  it('retire un morceau et crée un répertoire', async () => {
+    vi.spyOn(repertoiresApi, 'retirerMorceau').mockResolvedValue(null)
+    vi.spyOn(repertoiresApi, 'creer').mockResolvedValue({ id_rep: 3, nom_rep: 'Pop', morceaux: [] })
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.cliquer(page.racine.querySelector('.song-actions button'))
+    expect(repertoiresApi.retirerMorceau).toHaveBeenCalledWith('jeton', 1, 1, 1)
+    expect(page.texte()).toContain('Innuendo retiré du répertoire.')
+
+    await page.saisir('#nouveau-repertoire', 'Pop')
+    await page.envoyer('.create-repertoire')
+    expect(page.racine.querySelector('select').value).toBe('3')
+    expect(page.texte()).toContain('Répertoire créé.')
+  })
+})
+
+describe('onglet Membres', () => {
+  const membres = () => ({
+    membres: [
+      { ...PAUL, role: 'admin' },
+      { id_user: 2, nom_user: 'Arthur', email_user: 'arthur@example.test', role: 'membre' },
+    ],
+    invitations: [{ id_invit: 7, email_invit: 'zoe@example.test', nom_user: null }],
+  })
+
+  beforeEach(() => {
+    vi.spyOn(groupesApi, 'membres').mockImplementation(async () => membres())
+  })
+
+  it('invite, nomme admin et retire un musicien', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(groupesApi, 'inviter').mockResolvedValue({
+      id_invit: 8,
+      email_invit: 'bob@example.test',
+      nom_user: null,
+    })
+    vi.spyOn(groupesApi, 'changerRole').mockResolvedValue({ role: 'admin' })
+    vi.spyOn(groupesApi, 'retirerMembre').mockResolvedValue(null)
+    page = await monterPage('/groups/1?tab=membres')
+    expect(page.racine.querySelectorAll('.member-row')).toHaveLength(3)
+
+    await page.saisir('#invite-email', 'bob@example.test')
+    await page.envoyer('.invite-form')
+    expect(groupesApi.inviter).toHaveBeenCalledWith('jeton', 1, 'bob@example.test')
+
+    await page.cliquer('Nommer admin')
+    expect(groupesApi.changerRole).toHaveBeenCalledWith('jeton', 1, 2, 'admin')
+
+    await page.cliquer(page.racine.querySelectorAll('.member-row .btn-remove')[0])
+    expect(groupesApi.retirerMembre).toHaveBeenCalledWith('jeton', 1, 2)
+  })
+
+  it('un membre voit la liste sans pouvoir la gérer', async () => {
+    page = await monterPage('/groups/1?tab=membres', { groupes: MEMBRE })
+    expect(page.texte()).toContain('Arthur')
+    expect(page.racine.querySelector('.invite-form')).toBeNull()
+    expect(page.racine.querySelector('.member-row .btn-remove')).toBeNull()
+  })
+})
