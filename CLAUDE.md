@@ -116,7 +116,7 @@ Pour une grosse tâche transverse, lance plusieurs agents en parallèle sur des 
 
 ## Skills (`.claude/skills/`)
 
-- `/verif` : formatage, lint, tests backend, build du front, chargement de l'API, config Docker. À lancer en fin de tâche et avant un commit. Ne lance pas vitest : le faire en plus si le front a changé.
+- `/verif` : formatage, lint, tests backend et front, build du front, chargement de l'API, config Docker. À lancer en fin de tâche et avant un commit.
 - `/nettoyage-code` : détecte et supprime le code, les fichiers, les dépendances et les routes inutilisés. Lancé uniquement par l'utilisateur.
 
 ## Git
