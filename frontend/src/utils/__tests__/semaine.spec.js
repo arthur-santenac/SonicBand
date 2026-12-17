@@ -4,6 +4,7 @@ import {
   formatMinutes,
   formatPlage,
   grilleMois,
+  indexJour,
   joursDeLaSemaine,
   libelleMois,
   libelleSemaine,
@@ -16,6 +17,11 @@ describe('semaine', () => {
   it('trouve le lundi de la semaine', () => {
     expect(toIso(lundiDe(new Date(2026, 10, 15)))).toBe('2026-11-09') // dimanche
     expect(toIso(lundiDe(new Date(2026, 10, 9)))).toBe('2026-11-09') // lundi
+  })
+
+  it('numérote les jours à partir du lundi', () => {
+    expect(indexJour(new Date(2026, 10, 9))).toBe(0) // lundi
+    expect(indexJour(new Date(2026, 10, 15))).toBe(6) // dimanche
   })
 
   it('nomme la semaine comme la maquette', () => {

@@ -125,10 +125,10 @@
                 :key="c.cle"
                 class="stat"
                 tabindex="0"
-                :aria-label="`${c.musiciens.length} sur ${total(event)} ${c.libelle} : ${listeNoms(c.musiciens)}`"
+                :aria-label="`${c.musiciens.length} sur ${nbMusiciens(event)} ${c.libelle} : ${listeNoms(c.musiciens)}`"
               >
                 <span class="dot" :class="'dot-' + c.cle"></span>
-                <strong>{{ c.musiciens.length }}/{{ total(event) }}</strong> {{ c.libelle }}
+                <strong>{{ c.musiciens.length }}/{{ nbMusiciens(event) }}</strong> {{ c.libelle }}
                 <span class="tip" role="tooltip">{{ listeNoms(c.musiciens) }}</span>
               </span>
             </div>
@@ -232,6 +232,7 @@ import {
   libelleJours,
   libelleType,
   listeNoms,
+  nbMusiciens,
 } from '@/utils/evenements'
 
 const LIENS_EVENEMENT = [
@@ -252,7 +253,6 @@ const group = computed(() => {
     name: g.nom_grp,
     photo: g.url_photo,
     colorClass: couleur(g.id_grp),
-    membersCount: g.nb_membres,
     role: g.mon_role,
   }
 })
@@ -311,10 +311,6 @@ watch(
   },
   { immediate: true },
 )
-
-function total(event) {
-  return event.presents.length + event.absents.length + event.sans_reponse.length
-}
 
 function compteurs(event) {
   return [

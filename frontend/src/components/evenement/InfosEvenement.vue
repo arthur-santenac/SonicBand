@@ -148,7 +148,7 @@
           <dd>{{ evenement.lieu || 'À préciser' }}</dd>
           <dt>Présents</dt>
           <dd>
-            {{ evenement.presents.length }}/{{ total }}
+            {{ evenement.presents.length }}/{{ nbMusiciens(evenement) }}
             <span v-if="evenement.presents.length" class="muted">
               ({{ listeNoms(evenement.presents) }})
             </span>
@@ -175,7 +175,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
@@ -187,6 +187,7 @@ import {
   libelleType,
   listeNoms,
   nbMorceauxTexte,
+  nbMusiciens,
 } from '@/utils/evenements'
 
 const props = defineProps({
@@ -199,13 +200,6 @@ const emit = defineEmits(['maj'])
 const route = useRoute()
 const auth = useAuthStore()
 const store = useGroupesStore()
-
-const total = computed(
-  () =>
-    props.evenement.presents.length +
-    props.evenement.absents.length +
-    props.evenement.sans_reponse.length,
-)
 
 const form = reactive({})
 const envoi = ref(false)

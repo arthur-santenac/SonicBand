@@ -44,8 +44,6 @@ import { JOURS_LONGS, couleurHeatmap, degradeHeatmap, formatPlage, toIso } from 
 const props = defineProps({
   idGrp: { type: Number, required: true },
   lundi: { type: Date, required: true },
-  // Incrémenté par le parent quand mes disponibilités changent.
-  version: { type: Number, default: 0 },
 })
 const emit = defineEmits(['update:lundi'])
 
@@ -70,7 +68,7 @@ async function charger() {
   }
 }
 
-watch(() => [props.idGrp, toIso(props.lundi), props.version], charger, { immediate: true })
+watch(() => [props.idGrp, toIso(props.lundi)], charger, { immediate: true })
 
 // Temps réel : la carte du groupe suit les dispos des autres membres.
 useTempsReel(charger, { idGrp: () => props.idGrp })

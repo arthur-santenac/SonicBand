@@ -188,7 +188,7 @@ import {
 const props = defineProps({
   lundi: { type: Date, required: true },
 })
-const emit = defineEmits(['update:lundi', 'modifie'])
+const emit = defineEmits(['update:lundi'])
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -230,7 +230,6 @@ function appliquer(data) {
   sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
   plages.value = data.plages
   occupations.value = data.occupations ?? []
-  emit('modifie')
 }
 
 const numeroJour = (iso) => parseIso(iso).getDate()

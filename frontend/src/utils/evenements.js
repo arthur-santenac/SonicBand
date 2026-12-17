@@ -1,20 +1,13 @@
 // Affichage des évènements (répétitions et concerts) de l'aperçu d'un groupe.
-import { JOURS_COURTS, parseIso, versMinutes, formatMinutes } from '@/utils/semaine'
-
-const MOIS = [
-  'janv',
-  'févr',
-  'mars',
-  'avr',
-  'mai',
-  'juin',
-  'juil',
-  'août',
-  'sept',
-  'oct',
-  'nov',
-  'déc',
-]
+import {
+  JOURS_COURTS,
+  JOURS_LONGS,
+  MOIS,
+  formatMinutes,
+  indexJour,
+  parseIso,
+  versMinutes,
+} from '@/utils/semaine'
 
 export const TYPES_EVENEMENT = [
   { id: 'repetition', libelle: 'Répétition' },
@@ -36,7 +29,6 @@ export function titreEvenement(ev) {
 }
 
 // « Samedi 14 novembre », pour l'en-tête d'un évènement.
-const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MOIS_LONGS = [
   'janvier',
   'février',
@@ -53,8 +45,7 @@ const MOIS_LONGS = [
 ]
 
 function jourLong(date) {
-  const j = JOURS[date.getDay()]
-  return `${j.charAt(0).toUpperCase()}${j.slice(1)} ${date.getDate()} ${MOIS_LONGS[date.getMonth()]}`
+  return `${JOURS_LONGS[indexJour(date)]} ${date.getDate()} ${MOIS_LONGS[date.getMonth()]}`
 }
 
 export function libelleDateLongue(ev) {
@@ -75,7 +66,7 @@ export function nbMorceauxTexte(n) {
 
 // Date -> « Ven 13 nov »
 function jourCourt(date) {
-  return `${JOURS_COURTS[(date.getDay() + 6) % 7]} ${date.getDate()} ${MOIS[date.getMonth()]}`
+  return `${JOURS_COURTS[indexJour(date)]} ${date.getDate()} ${MOIS[date.getMonth()]}`
 }
 
 // « Ven 13 nov », ou « Sam 14 – Dim 15 nov » sur plusieurs jours.
@@ -84,7 +75,7 @@ export function libelleJours(ev) {
   if (!ev.date_fin || ev.date_fin === ev.date_debut) return jourCourt(debut)
   const fin = parseIso(ev.date_fin)
   if (debut.getMonth() === fin.getMonth() && debut.getFullYear() === fin.getFullYear()) {
-    return `${JOURS_COURTS[(debut.getDay() + 6) % 7]} ${debut.getDate()} – ${jourCourt(fin)}`
+    return `${JOURS_COURTS[indexJour(debut)]} ${debut.getDate()} – ${jourCourt(fin)}`
   }
   return `${jourCourt(debut)} – ${jourCourt(fin)}`
 }
@@ -99,13 +90,18 @@ export function libelleHoraire(ev) {
 export function resumeProchainEvenement(prochain) {
   if (!prochain) return 'Aucun événement'
   const date = parseIso(prochain.date_debut)
-  const jour = JOURS_COURTS[(date.getDay() + 6) % 7].toLowerCase()
+  const jour = JOURS_COURTS[indexJour(date)].toLowerCase()
   return `${libelleType(prochain.type, prochain.titre)} ${jour}. ${date.getDate()} ${MOIS[date.getMonth()]}`
 }
 
 // Liste de noms pour l'infobulle d'un compteur : « Paul, Arthur » ou « Personne ».
 export function listeNoms(musiciens) {
   return musiciens.length ? musiciens.map((m) => m.nom_user).join(', ') : 'Personne'
+}
+
+// Nombre de musiciens concernés par un évènement, qu'ils aient répondu ou non.
+export function nbMusiciens(ev) {
+  return ev.presents.length + ev.absents.length + ev.sans_reponse.length
 }
 
 // Vérifie le formulaire « Fixer une date » avant l'envoi. Renvoie un message, ou '' si tout va bien.

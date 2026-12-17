@@ -11,6 +11,7 @@ import {
   libelleType,
   listeNoms,
   nbMorceauxTexte,
+  nbMusiciens,
   resumeProchainEvenement,
   resumeRepertoires,
   titreEvenement,
@@ -57,6 +58,14 @@ describe('listeNoms', () => {
   it('liste les noms ou « Personne »', () => {
     expect(listeNoms([{ nom_user: 'Paul' }, { nom_user: 'Arthur' }])).toBe('Paul, Arthur')
     expect(listeNoms([])).toBe('Personne')
+  })
+})
+
+describe('nbMusiciens', () => {
+  it('compte tous les musiciens, quelle que soit leur réponse', () => {
+    const ev = { presents: [{}, {}], absents: [{}], sans_reponse: [{}, {}, {}] }
+    expect(nbMusiciens(ev)).toBe(6)
+    expect(nbMusiciens({ presents: [], absents: [], sans_reponse: [] })).toBe(0)
   })
 })
 

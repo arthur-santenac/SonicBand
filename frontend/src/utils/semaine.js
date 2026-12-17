@@ -2,7 +2,7 @@
 
 export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 export const JOURS_LONGS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
-const MOIS = [
+export const MOIS = [
   'janv',
   'févr',
   'mars',
@@ -35,10 +35,15 @@ export function ajouterJours(date, n) {
   return copie
 }
 
+// Position du jour dans la semaine : 0 = lundi, 6 = dimanche.
+export function indexJour(date) {
+  return (date.getDay() + 6) % 7
+}
+
 // Lundi de la semaine contenant `date`.
 export function lundiDe(date = new Date()) {
   const d = new Date(date.getFullYear(), date.getMonth(), date.getDate())
-  return ajouterJours(d, -((d.getDay() + 6) % 7))
+  return ajouterJours(d, -indexJour(d))
 }
 
 export function joursDeLaSemaine(lundi) {

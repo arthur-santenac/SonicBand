@@ -218,13 +218,6 @@ async function refuser(invit) {
   }
 }
 
-// Permet d'ouvrir la modale depuis un composant parent si besoin
-defineExpose({
-  openInbox: () => {
-    isInboxOpen.value = true
-  },
-})
-
 onMounted(() => {
   if (!store.charge) store.charger()
 })
@@ -457,9 +450,6 @@ button {
   transition:
     opacity 0.2s,
     border-radius 0.2s;
-}
-
-.sidebar-bubble {
   overflow: hidden;
 }
 
