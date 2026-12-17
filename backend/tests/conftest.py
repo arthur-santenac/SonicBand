@@ -1,24 +1,79 @@
+"""Fixtures communes : les tests de l'API tournent sur une vraie base PostgreSQL.
+
+L'adresse de la base vient de TEST_DATABASE_URL (jamais de DATABASE_URL) et son nom doit
+finir par « _test » : les tables sont effacées avant chaque test.
+"""
+
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import backend.database
 import backend.main
 import pytest
 from backend.auth import get_current_user
-from backend.config import Settings
 from backend.database import get_db
-from backend.models import Base, Utilisateur, UtilisateurGroupe
+from backend.models import Utilisateur, UtilisateurGroupe
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
+
+INIT_SQL = Path(__file__).resolve().parents[2] / "database" / "init.sql"
+
+
+@pytest.fixture(scope="session")
+def moteur_test():
+    """Connexion à la base de test, refusée si ce n'est pas une base « _test »."""
+    adresse = os.environ.get("TEST_DATABASE_URL")
+    if not adresse:
+        pytest.exit(
+            "TEST_DATABASE_URL n'est pas défini. "
+            "Lance les tests avec : docker compose run --rm tests",
+            returncode=2,
+        )
+    if not (make_url(adresse).database or "").endswith("_test"):
+        pytest.exit(
+            "Le nom de la base de TEST_DATABASE_URL doit finir par « _test » : "
+            "les tests effacent toutes ses tables.",
+            returncode=2,
+        )
+    engine = create_engine(adresse)
+    yield engine
+    engine.dispose()
 
 
 @pytest.fixture
-def ctx(monkeypatch):
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+def engine(moteur_test, monkeypatch):
+    """Base propre pour chaque test, recréée avec le vrai schéma (database/init.sql)."""
+    with moteur_test.begin() as conn:
+        conn.exec_driver_sql("DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+        conn.exec_driver_sql(INIT_SQL.read_text(encoding="utf-8"))
+    monkeypatch.setattr(backend.database, "engine", moteur_test)
+    return moteur_test
+
+
+@pytest.fixture
+def api(engine):
+    """Client de l'API sur la base de test ; `courant["id"]` est l'utilisateur connecté."""
+    courant = {"id": None}
+
+    def override_db():
+        with Session(engine) as db:
+            yield db
+
+    app = backend.main.app
+    app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
+        id_user=courant["id"]
     )
-    Base.metadata.create_all(engine)
+    with TestClient(app) as client:
+        yield SimpleNamespace(client=client, courant=courant)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def ctx(engine, api):
     with Session(engine) as db:
         users = [
             Utilisateur(
@@ -30,37 +85,21 @@ def ctx(monkeypatch):
         db.commit()
         ids = {u.nom_user: u.id_user for u in users}
 
-    courant = {"id": ids["Paul"]}
-
-    def override_db():
-        with Session(engine) as db:
-            yield db
-
-    monkeypatch.setattr(backend.database, "engine", engine)
-    monkeypatch.setattr(
-        backend.main, "get_settings", lambda: Settings(database_url="sqlite://")
-    )
-    backend.main.app.dependency_overrides[get_db] = override_db
-    backend.main.app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
-        id_user=courant["id"]
-    )
-    with TestClient(backend.main.app) as client:
-        groupe = client.post("/api/groupes", json={"nom": "Nirvana"}).json()
-        with Session(engine) as db:
-            for nom in ("Arthur", "Louis"):
-                db.add(
-                    UtilisateurGroupe(
-                        id_user=ids[nom], id_grp=groupe["id_grp"], role="membre"
-                    )
+    api.courant["id"] = ids["Paul"]
+    groupe = api.client.post("/api/groupes", json={"nom": "Nirvana"}).json()
+    with Session(engine) as db:
+        for nom in ("Arthur", "Louis"):
+            db.add(
+                UtilisateurGroupe(
+                    id_user=ids[nom], id_grp=groupe["id_grp"], role="membre"
                 )
-            db.commit()
-        yield SimpleNamespace(
-            client=client,
-            ids=ids,
-            courant=courant,
-            id_grp=groupe["id_grp"],
-            groupe=groupe,
-            engine=engine,
-        )
-    backend.main.app.dependency_overrides.clear()
-    engine.dispose()
+            )
+        db.commit()
+    return SimpleNamespace(
+        client=api.client,
+        ids=ids,
+        courant=api.courant,
+        id_grp=groupe["id_grp"],
+        groupe=groupe,
+        engine=engine,
+    )

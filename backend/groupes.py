@@ -10,7 +10,7 @@ from fastapi import (
     UploadFile,
     status,
 )
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, undefer
 
@@ -20,20 +20,17 @@ from backend.evenements import oublier_membre, prochain_evenement, supprimer_eve
 from backend.models import (
     Equipement,
     EvenementEquipement,
-    EvenementMorceau,
     Groupe,
     GroupeEquipement,
     GroupeEvenement,
     GroupePhoto,
     Invitation,
     Morceau,
-    PieceJointe,
     Repertoire,
     RepertoireMorceau,
     Utilisateur,
     UtilisateurEquipement,
     UtilisateurGroupe,
-    Vote,
 )
 from backend.permissions import (
     ADMIN,
@@ -132,100 +129,53 @@ def detail_groupe(id_grp: int, membership: Membership, db: DbSession) -> GroupeO
     return _groupe_out(db, db.get(Groupe, id_grp), membership.role)
 
 
-def _supprimer_contenu_groupe(db: Session, id_grp: int) -> None:
-    """Supprime tout ce qui appartient au groupe.
+def _supprimer_groupe(db: Session, id_grp: int) -> None:
+    """Supprime le groupe et ce qui n'appartenait qu'à lui.
 
-    On n'attend pas les ON DELETE CASCADE : SQLite ne les applique pas par défaut.
-    Ce qui est partagé avec un autre groupe (évènement, morceau, équipement) est gardé.
+    La base supprime en cascade les lignes liées au groupe. Les évènements, morceaux et
+    équipements peuvent être partagés : on supprime ensuite ceux qui ne servent plus.
     """
-    ids_event = list(
-        db.scalars(
-            select(GroupeEvenement.id_event).where(GroupeEvenement.id_grp == id_grp)
-        )
-    )
+    ids_event = db.scalars(
+        select(GroupeEvenement.id_event).where(GroupeEvenement.id_grp == id_grp)
+    ).all()
+    ids_song = db.scalars(
+        select(RepertoireMorceau.id_song)
+        .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
+        .where(Repertoire.id_grp == id_grp)
+    ).all()
+    ids_equipement = db.scalars(
+        select(GroupeEquipement.id_equipement).where(GroupeEquipement.id_grp == id_grp)
+    ).all()
+
+    db.execute(delete(Groupe).where(Groupe.id_grp == id_grp))
+
     partages = set(
         db.scalars(
             select(GroupeEvenement.id_event).where(
-                GroupeEvenement.id_event.in_(ids_event),
-                GroupeEvenement.id_grp != id_grp,
+                GroupeEvenement.id_event.in_(ids_event)
             )
+        )
+    )
+    supprimer_evenements(db, set(ids_event) - partages)
+    db.execute(
+        delete(Morceau).where(
+            Morceau.id_song.in_(ids_song),
+            Morceau.id_song.not_in(select(RepertoireMorceau.id_song)),
         )
     )
     db.execute(
-        GroupeEvenement.__table__.delete().where(GroupeEvenement.id_grp == id_grp)
-    )
-    supprimer_evenements(db, [i for i in ids_event if i not in partages])
-
-    ids_rep = list(
-        db.scalars(select(Repertoire.id_rep).where(Repertoire.id_grp == id_grp))
-    )
-    if ids_rep:
-        ids_song = set(
-            db.scalars(
-                select(RepertoireMorceau.id_song).where(
-                    RepertoireMorceau.id_rep.in_(ids_rep)
+        delete(Equipement).where(
+            Equipement.id_equipement.in_(ids_equipement),
+            *(
+                Equipement.id_equipement.not_in(select(table.id_equipement))
+                for table in (
+                    UtilisateurEquipement,
+                    GroupeEquipement,
+                    EvenementEquipement,
                 )
-            )
-        )
-        db.execute(
-            RepertoireMorceau.__table__.delete().where(
-                RepertoireMorceau.id_rep.in_(ids_rep)
-            )
-        )
-        db.execute(Repertoire.__table__.delete().where(Repertoire.id_rep.in_(ids_rep)))
-        encore_utilises = set(
-            db.scalars(
-                select(RepertoireMorceau.id_song).where(
-                    RepertoireMorceau.id_song.in_(ids_song)
-                )
-            )
-        )
-        orphelins = list(ids_song - encore_utilises)
-        if orphelins:
-            db.execute(
-                EvenementMorceau.__table__.delete().where(
-                    EvenementMorceau.id_song.in_(orphelins)
-                )
-            )
-            db.execute(
-                PieceJointe.__table__.delete().where(PieceJointe.id_song.in_(orphelins))
-            )
-            db.execute(Vote.__table__.delete().where(Vote.id_song.in_(orphelins)))
-            db.execute(Morceau.__table__.delete().where(Morceau.id_song.in_(orphelins)))
-
-    ids_equipement = list(
-        db.scalars(
-            select(GroupeEquipement.id_equipement).where(
-                GroupeEquipement.id_grp == id_grp
-            )
+            ),
         )
     )
-    db.execute(
-        GroupeEquipement.__table__.delete().where(GroupeEquipement.id_grp == id_grp)
-    )
-    for id_equipement in ids_equipement:
-        utilise = any(
-            db.scalar(
-                select(table.id_equipement)
-                .where(table.id_equipement == id_equipement)
-                .limit(1)
-            )
-            is not None
-            for table in (UtilisateurEquipement, GroupeEquipement, EvenementEquipement)
-        )
-        if not utilise:
-            db.execute(
-                Equipement.__table__.delete().where(
-                    Equipement.id_equipement == id_equipement
-                )
-            )
-
-    db.execute(Invitation.__table__.delete().where(Invitation.id_grp == id_grp))
-    db.execute(GroupePhoto.__table__.delete().where(GroupePhoto.id_grp == id_grp))
-    db.execute(
-        UtilisateurGroupe.__table__.delete().where(UtilisateurGroupe.id_grp == id_grp)
-    )
-    db.execute(Groupe.__table__.delete().where(Groupe.id_grp == id_grp))
 
 
 @router.delete("/groupes/{id_grp}", status_code=status.HTTP_204_NO_CONTENT)
@@ -233,7 +183,7 @@ def supprimer_groupe(
     id_grp: int, _membership: GestionnaireMembership, db: DbSession
 ) -> Response:
     """Supprime définitivement le groupe (réservé aux admins)."""
-    _supprimer_contenu_groupe(db, id_grp)
+    _supprimer_groupe(db, id_grp)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

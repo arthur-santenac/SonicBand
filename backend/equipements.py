@@ -221,12 +221,6 @@ def retirer_equipement_personnel(
         .limit(1)
     )
     if encore_possede is None:
-        db.execute(
-            EvenementEquipement.__table__.delete().where(
-                EvenementEquipement.id_equipement == id_equipement
-            )
-        )
-        db.flush()
-    _supprimer_si_orphelin(db, equipement)
+        db.delete(equipement)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

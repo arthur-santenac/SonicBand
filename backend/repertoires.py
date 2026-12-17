@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session, selectinload, undefer
 
 from backend.database import get_db
 from backend.models import (
-    EvenementMorceau,
     Morceau,
     PieceJointe,
     Repertoire,
@@ -197,12 +196,6 @@ def retirer_morceau(
         .where(RepertoireMorceau.id_song == id_song)
     )
     if not encore_utilise:
-        db.execute(
-            EvenementMorceau.__table__.delete().where(
-                EvenementMorceau.id_song == id_song
-            )
-        )
-        db.execute(PieceJointe.__table__.delete().where(PieceJointe.id_song == id_song))
         db.execute(Morceau.__table__.delete().where(Morceau.id_song == id_song))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

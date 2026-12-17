@@ -1,8 +1,9 @@
+from collections.abc import Collection
 from datetime import date, time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -216,32 +217,10 @@ def _get_evenement(db: Session, id_grp: int, id_event: int) -> Evenement:
     return evenement
 
 
-def supprimer_evenements(db: Session, ids_event: list[int]) -> None:
-    """Supprime des évènements et tout ce qui en dépend (même sans ON DELETE CASCADE)."""
-    if not ids_event:
-        return
-    db.execute(
-        Participation.__table__.delete().where(Participation.id_event.in_(ids_event))
-    )
-    db.execute(
-        EvenementMorceau.__table__.delete().where(
-            EvenementMorceau.id_event.in_(ids_event)
-        )
-    )
-    db.execute(
-        EvenementInfo.__table__.delete().where(EvenementInfo.id_event.in_(ids_event))
-    )
-    db.execute(
-        EvenementEquipement.__table__.delete().where(
-            EvenementEquipement.id_event.in_(ids_event)
-        )
-    )
-    db.execute(
-        GroupeEvenement.__table__.delete().where(
-            GroupeEvenement.id_event.in_(ids_event)
-        )
-    )
-    db.execute(Evenement.__table__.delete().where(Evenement.id_event.in_(ids_event)))
+def supprimer_evenements(db: Session, ids_event: Collection[int]) -> None:
+    """Supprime des évènements ; la base supprime en cascade tout ce qui en dépend."""
+    if ids_event:
+        db.execute(delete(Evenement).where(Evenement.id_event.in_(ids_event)))
 
 
 def oublier_membre(db: Session, id_user: int, id_grp: int) -> None:

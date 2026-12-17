@@ -1,27 +1,10 @@
-from types import SimpleNamespace
-
-import backend.database
-import backend.main
 import pytest
-from backend.auth import get_current_user
-from backend.config import Settings
-from backend.database import get_db
-from backend.models import Base, Groupe, Utilisateur, UtilisateurGroupe
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from backend.models import Groupe, Utilisateur, UtilisateurGroupe
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 
 @pytest.fixture
-def equipement_client(monkeypatch):
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
-
+def equipement_client(engine, api):
     with Session(engine) as db:
         user = Utilisateur(
             nom_user="Membre",
@@ -50,25 +33,8 @@ def equipement_client(monkeypatch):
         db.commit()
         outsider_id = outsider.id_user
 
-    current_user = {"id_user": user_id}
-
-    def override_db():
-        with Session(engine) as db:
-            yield db
-
-    def override_user():
-        return SimpleNamespace(id_user=current_user["id_user"])
-
-    monkeypatch.setattr(backend.database, "engine", engine)
-    monkeypatch.setattr(
-        backend.main, "get_settings", lambda: Settings(database_url="sqlite://")
-    )
-    backend.main.app.dependency_overrides[get_db] = override_db
-    backend.main.app.dependency_overrides[get_current_user] = override_user
-    with TestClient(backend.main.app) as client:
-        yield client, group_id, current_user, engine, outsider_id
-    backend.main.app.dependency_overrides.clear()
-    engine.dispose()
+    api.courant["id"] = user_id
+    return api.client, group_id, api.courant, engine, outsider_id
 
 
 def test_personal_and_group_equipment_can_be_managed(equipement_client):
@@ -132,7 +98,7 @@ def test_equipment_routes_require_group_membership_and_personal_ownership(
         json={"nom_equipement": "Micro"},
     ).json()
 
-    current_user["id_user"] = outsider_id
+    current_user["id"] = outsider_id
     assert client.get(f"/api/groupes/{group_id}/equipements").status_code == 404
     response = client.delete(f"/api/equipements/personnels/{created['id_equipement']}")
     assert response.status_code == 404

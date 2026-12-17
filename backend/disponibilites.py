@@ -332,8 +332,7 @@ def supprimer_disponibilite(
         plage.date_fin_repet = debut - timedelta(days=1)
         _supprimer_retraits(db, plage, a_partir_de=debut)
     else:
-        if plage.statut == HEBDO:
-            _supprimer_retraits(db, plage)
+        # Les semaines retirées de cette plage sont supprimées en cascade par la base.
         db.delete(plage)
     db.commit()
     return _semaine_out(db, user, debut)

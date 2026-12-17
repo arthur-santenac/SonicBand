@@ -1,27 +1,10 @@
-from types import SimpleNamespace
-
-import backend.database
-import backend.main
 import pytest
-from backend.auth import get_current_user
-from backend.config import Settings
-from backend.database import get_db
-from backend.models import Base, Groupe, Utilisateur, UtilisateurGroupe
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from backend.models import Groupe, Utilisateur, UtilisateurGroupe
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 
 @pytest.fixture
-def repertoire_client(monkeypatch):
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
-
+def repertoire_client(engine, api):
     with Session(engine) as db:
         user = Utilisateur(
             nom_user="Membre",
@@ -41,17 +24,7 @@ def repertoire_client(monkeypatch):
         db.commit()
         user_id, group_id = user.id_user, groupe.id_grp
 
-    current_user = {"id_user": None}
-
-    def override_db():
-        with Session(engine) as db:
-            yield db
-
-    def override_user():
-        return SimpleNamespace(id_user=current_user["id_user"])
-
     with Session(engine) as db:
-        current_user["id_user"] = user_id
         outsider = Utilisateur(
             nom_user="Autre",
             email_user="autre@example.test",
@@ -61,16 +34,8 @@ def repertoire_client(monkeypatch):
         db.commit()
         outsider_id = outsider.id_user
 
-    monkeypatch.setattr(backend.database, "engine", engine)
-    monkeypatch.setattr(
-        backend.main, "get_settings", lambda: Settings(database_url="sqlite://")
-    )
-    backend.main.app.dependency_overrides[get_db] = override_db
-    backend.main.app.dependency_overrides[get_current_user] = override_user
-    with TestClient(backend.main.app) as client:
-        yield client, group_id, current_user, engine, outsider_id
-    backend.main.app.dependency_overrides.clear()
-    engine.dispose()
+    api.courant["id"] = user_id
+    return api.client, group_id, api.courant, engine, outsider_id
 
 
 def test_group_members_can_manage_repertoires_and_songs(repertoire_client):
@@ -114,7 +79,7 @@ def test_group_members_can_manage_repertoires_and_songs(repertoire_client):
 
 def test_repertoire_routes_are_limited_to_group_members(repertoire_client):
     client, group_id, current_user, engine, outsider_id = repertoire_client
-    current_user["id_user"] = outsider_id
+    current_user["id"] = outsider_id
 
     response = client.get(f"/api/groupes/{group_id}/repertoires")
     assert response.status_code == 404

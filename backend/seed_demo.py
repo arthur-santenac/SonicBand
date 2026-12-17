@@ -24,7 +24,6 @@ from sqlalchemy.orm import Session
 from backend.database import engine
 from backend.migrations import mettre_a_jour_schema
 from backend.models import (
-    Base,
     Disponibilite,
     Equipement,
     Evenement,
@@ -799,7 +798,6 @@ def _ajouter_repertoires(db: Session, groupes: dict[str, Groupe]) -> dict[str, M
 
 
 def seed_demo_data() -> bool:
-    Base.metadata.create_all(engine)
     mettre_a_jour_schema(engine)
     aujourd_hui = date.today()
     lundi = aujourd_hui - timedelta(days=aujourd_hui.weekday())

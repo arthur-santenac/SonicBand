@@ -224,7 +224,6 @@ class Invitation(Base):
             "email_invit",
             unique=True,
             postgresql_where=text("statut = 'en_attente'"),
-            sqlite_where=text("statut = 'en_attente'"),
         ),
     )
 

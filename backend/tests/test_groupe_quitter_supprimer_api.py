@@ -4,11 +4,13 @@ from backend.models import (
     Equipement,
     Evenement,
     Groupe,
+    GroupeEquipement,
     GroupeEvenement,
     Invitation,
     Morceau,
     Participation,
     Repertoire,
+    RepertoireMorceau,
     Utilisateur,
     UtilisateurGroupe,
 )
@@ -155,3 +157,34 @@ def test_un_admin_supprime_le_groupe_et_tout_son_contenu(ctx):
     assert _compter(ctx, Participation) == 0
     assert _compter(ctx, Evenement) == 1
     assert _compter(ctx, GroupeEvenement) == 1
+
+
+def test_supprimer_un_groupe_garde_ce_qui_est_partage(ctx):
+    """Évènement, morceau et équipement aussi utilisés par un autre groupe restent."""
+    autre = ctx.client.post("/api/groupes", json={"nom": "Oasis"}).json()["id_grp"]
+    with Session(ctx.engine) as db:
+        evenement = Evenement(titre_event="Festival")
+        morceau = Morceau(titre_song="Lithium")
+        equipement = Equipement(nom_equipement="Sono")
+        repertoires = [
+            Repertoire(nom_rep="Rock", id_grp=ctx.id_grp),
+            Repertoire(nom_rep="Rock", id_grp=autre),
+        ]
+        db.add_all([evenement, morceau, equipement, *repertoires])
+        db.flush()
+        for id_grp in (ctx.id_grp, autre):
+            db.add(GroupeEvenement(id_grp=id_grp, id_event=evenement.id_event))
+            db.add(
+                GroupeEquipement(id_grp=id_grp, id_equipement=equipement.id_equipement)
+            )
+        for rep in repertoires:
+            db.add(RepertoireMorceau(id_rep=rep.id_rep, id_song=morceau.id_song))
+        db.commit()
+
+    assert ctx.client.delete(f"/api/groupes/{ctx.id_grp}").status_code == 204
+    for modele in (Evenement, Morceau, Equipement, Repertoire):
+        assert _compter(ctx, modele) == 1
+
+    assert ctx.client.delete(f"/api/groupes/{autre}").status_code == 204
+    for modele in (Evenement, Morceau, Equipement, Repertoire):
+        assert _compter(ctx, modele) == 0

@@ -19,11 +19,6 @@ async def lifespan(_app: FastAPI):
     from backend.database import engine
     from backend.migrations import mettre_a_jour_schema
 
-    if get_settings().database_url.startswith("sqlite"):
-        from backend.models import Base
-
-        Base.metadata.create_all(engine)
-
     mettre_a_jour_schema(engine)
     yield
 

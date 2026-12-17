@@ -1,18 +1,11 @@
 from types import SimpleNamespace
 
-import backend.database
-import backend.main
 import pytest
-from backend.auth import get_current_user
-from backend.config import Settings
-from backend.database import get_db
 from backend.disponibilites import creneaux_communs
 from backend.migrations import mettre_a_jour_schema
-from backend.models import Base, Groupe, Utilisateur, UtilisateurGroupe
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from backend.models import Groupe, Utilisateur, UtilisateurGroupe
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 SEMAINE = "2026-11-09"
 SEMAINE_SUIVANTE = "2026-11-16"
@@ -20,14 +13,7 @@ SEMAINE_PRECEDENTE = "2026-11-02"
 
 
 @pytest.fixture
-def dispo_client(monkeypatch):
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
-
+def dispo_client(engine, api):
     with Session(engine) as db:
         paul = Utilisateur(
             nom_user="Paul", email_user="paul@example.test", mdp_hash="h"
@@ -74,29 +60,12 @@ def dispo_client(monkeypatch):
             u2=u2.id_grp,
         )
 
-    current = {"id_user": ids.paul}
-
-    def override_db():
-        with Session(engine) as db:
-            yield db
-
-    def override_user():
-        return SimpleNamespace(id_user=current["id_user"])
-
-    monkeypatch.setattr(backend.database, "engine", engine)
-    monkeypatch.setattr(
-        backend.main, "get_settings", lambda: Settings(database_url="sqlite://")
-    )
-    backend.main.app.dependency_overrides[get_db] = override_db
-    backend.main.app.dependency_overrides[get_current_user] = override_user
+    api.courant["id"] = ids.paul
 
     def en_tant_que(id_user):
-        current["id_user"] = id_user
+        api.courant["id"] = id_user
 
-    with TestClient(backend.main.app) as client:
-        yield client, ids, en_tant_que
-    backend.main.app.dependency_overrides.clear()
-    engine.dispose()
+    return api.client, ids, en_tant_que
 
 
 def ajouter(client, **kwargs):
@@ -381,19 +350,15 @@ def test_creneaux_communs_fusionne_et_gere_minuit():
     assert creneaux_communs({}) == []
 
 
-def test_migration_ajoute_les_colonnes_manquantes():
-    engine = create_engine("sqlite://")
+def test_migration_ajoute_les_colonnes_manquantes(engine):
     with engine.begin() as conn:
         conn.execute(
             text(
-                "CREATE TABLE disponibilite (id_dispo INTEGER PRIMARY KEY, date_dispo DATE, "
-                "heure_debut_dispo TIME, heure_fin_dispo TIME, statut VARCHAR(50), id_user INT)"
+                "ALTER TABLE disponibilite "
+                "DROP COLUMN date_fin_repet, DROP COLUMN id_dispo_type"
             )
         )
     mettre_a_jour_schema(engine)
     mettre_a_jour_schema(engine)  # sans effet la deuxième fois
-    with engine.connect() as conn:
-        colonnes = {
-            row[1] for row in conn.execute(text("PRAGMA table_info(disponibilite)"))
-        }
+    colonnes = {c["name"] for c in inspect(engine).get_columns("disponibilite")}
     assert {"date_fin_repet", "id_dispo_type"} <= colonnes

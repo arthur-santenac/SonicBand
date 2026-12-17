@@ -89,6 +89,13 @@ def test_un_admin_retire_un_autre_admin_mais_pas_lui_meme(ctx):
 
 def test_migration_convertit_super_admin_en_admin(ctx):
     with ctx.engine.begin() as conn:
+        # Les anciennes bases n'avaient pas cette contrainte, qui interdit « super_admin ».
+        conn.execute(
+            text(
+                "ALTER TABLE utilisateur_groupe "
+                "DROP CONSTRAINT utilisateur_groupe_role_valide"
+            )
+        )
         conn.execute(
             text(
                 "UPDATE utilisateur_groupe SET role = 'super_admin' WHERE id_user = :id"

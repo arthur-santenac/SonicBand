@@ -1,25 +1,14 @@
 from types import SimpleNamespace
 
-import backend.database
-import backend.main
 import backend.repertoires
 import pytest
-from backend.auth import get_current_user
-from backend.config import Settings
-from backend.database import get_db
-from backend.models import Base, PieceJointe, Utilisateur
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select
+from backend.models import PieceJointe, Utilisateur
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import StaticPool
 
 
 @pytest.fixture
-def ctx(monkeypatch):
-    engine = create_engine(
-        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-    )
-    Base.metadata.create_all(engine)
+def ctx(engine, api):
     with Session(engine) as db:
         paul = Utilisateur(
             nom_user="Paul", email_user="paul@example.test", mdp_hash="h"
@@ -31,44 +20,27 @@ def ctx(monkeypatch):
         db.commit()
         ids = {"paul": paul.id_user, "dehors": dehors.id_user}
 
-    courant = {"id": ids["paul"]}
-
-    def override_db():
-        with Session(engine) as db:
-            yield db
-
-    monkeypatch.setattr(backend.database, "engine", engine)
-    monkeypatch.setattr(
-        backend.main, "get_settings", lambda: Settings(database_url="sqlite://")
+    api.courant["id"] = ids["paul"]
+    client = api.client
+    g = client.post("/api/groupes", json={"nom": "Nirvana"}).json()["id_grp"]
+    rep = client.post(
+        f"/api/groupes/{g}/repertoires", json={"nom_rep": "Concert"}
+    ).json()
+    song = client.post(
+        f"/api/groupes/{g}/repertoires/{rep['id_rep']}/morceaux",
+        json={"titre_song": "Lithium", "compositeur": "Nirvana"},
+    ).json()
+    base = f"/api/groupes/{g}/repertoires/{rep['id_rep']}/morceaux/{song['id_song']}"
+    return SimpleNamespace(
+        client=client,
+        ids=ids,
+        courant=api.courant,
+        g=g,
+        rep=rep["id_rep"],
+        song=song,
+        base=base,
+        engine=engine,
     )
-    backend.main.app.dependency_overrides[get_db] = override_db
-    backend.main.app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(
-        id_user=courant["id"]
-    )
-    with TestClient(backend.main.app) as client:
-        g = client.post("/api/groupes", json={"nom": "Nirvana"}).json()["id_grp"]
-        rep = client.post(
-            f"/api/groupes/{g}/repertoires", json={"nom_rep": "Concert"}
-        ).json()
-        song = client.post(
-            f"/api/groupes/{g}/repertoires/{rep['id_rep']}/morceaux",
-            json={"titre_song": "Lithium", "compositeur": "Nirvana"},
-        ).json()
-        base = (
-            f"/api/groupes/{g}/repertoires/{rep['id_rep']}/morceaux/{song['id_song']}"
-        )
-        yield SimpleNamespace(
-            client=client,
-            ids=ids,
-            courant=courant,
-            g=g,
-            rep=rep["id_rep"],
-            song=song,
-            base=base,
-            engine=engine,
-        )
-    backend.main.app.dependency_overrides.clear()
-    engine.dispose()
 
 
 def _envoyer(ctx, *fichiers):
