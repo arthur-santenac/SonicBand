@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/api'
+import { activiteApi } from '@/services/activite'
 import { evenementsApi } from '@/services/evenements'
 import { groupesApi } from '@/services/groupes'
 import { musiqueApi } from '@/services/musique'
@@ -394,5 +395,32 @@ describe('onglet Membres', () => {
     expect(page.racine.querySelector('.invite-form')).toBeNull()
     expect(page.racine.querySelector('.identite')).toBeNull()
     expect(page.racine.querySelector('.member-row .btn-remove')).toBeNull()
+  })
+})
+
+describe('onglet Activité', () => {
+  it('affiche le journal du groupe par jour', async () => {
+    vi.spyOn(activiteApi, 'lister').mockResolvedValue([
+      {
+        id_activite: 2,
+        action: 'setlist_modifiee',
+        cible: 'Concert à La Cave',
+        auteur: 'Arthur',
+        date: new Date().toISOString(),
+      },
+      {
+        id_activite: 1,
+        action: 'membre_rejoint',
+        cible: null,
+        auteur: null,
+        date: new Date().toISOString(),
+      },
+    ])
+    page = await monterPage('/groups/1?tab=activite')
+    expect(activiteApi.lister).toHaveBeenCalledWith('jeton', 1, 0)
+    expect(page.texte()).toContain("Aujourd'hui")
+    expect(page.texte()).toContain('Arthur a modifié la setlist de « Concert à La Cave »')
+    expect(page.texte()).toContain('Un ancien membre a rejoint le groupe')
+    expect(page.bouton('Voir plus')).toBeUndefined()
   })
 })

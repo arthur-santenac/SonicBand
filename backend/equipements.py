@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from backend.activite import noter
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.models import (
@@ -121,7 +122,7 @@ def lister_equipements_groupe(
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_equipement_groupe(
-    id_grp: int, data: EquipementIn, _membership: Membership, db: DbSession
+    id_grp: int, data: EquipementIn, membership: Membership, db: DbSession
 ) -> EquipementOut:
     groupe = db.get(Groupe, id_grp)
     equipement = Equipement(nom_equipement=data.nom_equipement)
@@ -130,6 +131,7 @@ def ajouter_equipement_groupe(
     db.add(
         GroupeEquipement(id_grp=groupe.id_grp, id_equipement=equipement.id_equipement)
     )
+    noter(db, id_grp, membership.id_user, "equipement_ajoute", data.nom_equipement)
     db.commit()
     db.refresh(equipement)
     return EquipementOut(
@@ -145,7 +147,7 @@ def ajouter_equipement_groupe(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def retirer_equipement_groupe(
-    id_grp: int, id_equipement: int, _membership: Membership, db: DbSession
+    id_grp: int, id_equipement: int, membership: Membership, db: DbSession
 ) -> Response:
     association = db.get(GroupeEquipement, (id_grp, id_equipement))
     if association is None:
@@ -153,6 +155,9 @@ def retirer_equipement_groupe(
             status.HTTP_404_NOT_FOUND, "Cet équipement n'appartient pas au groupe."
         )
     equipement = db.get(Equipement, id_equipement)
+    noter(
+        db, id_grp, membership.id_user, "equipement_retire", equipement.nom_equipement
+    )
     db.delete(association)
     db.execute(
         EvenementEquipement.__table__.delete().where(

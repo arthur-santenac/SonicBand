@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from backend.activite import noter
 from backend.database import get_db
 from backend.horloge import aujourd_hui
 from backend.models import (
@@ -313,6 +314,7 @@ def creer_evenement(
         db.add(GroupeEvenement(id_grp=id_grp, id_event=evenement.id_event))
         if len(dates) > 1:
             evenement.id_serie = dates[0].id_event
+    noter(db, id_grp, membership.id_user, "evenement_cree", titre)
     db.commit()
     return _sortie(db, id_grp, dates[:1], membership.id_user)[0]
 
@@ -382,6 +384,7 @@ def modifier_evenement(
         if un_seul_jour and fin <= debut:
             raise HTTPException(422, "L'heure de fin doit être après l'heure de début.")
 
+    noter(db, id_grp, membership.id_user, "evenement_modifie", evenement.titre_event)
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
@@ -390,7 +393,7 @@ def modifier_evenement(
 def supprimer_evenement(
     id_grp: int,
     id_event: int,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
     suivants: Annotated[
         bool, Query(description="Supprimer aussi les dates suivantes de la série")
@@ -420,6 +423,7 @@ def supprimer_evenement(
         )
     )
     supprimer_evenements(db, ids - partages)
+    noter(db, id_grp, membership.id_user, "evenement_supprime", evenement.titre_event)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -471,6 +475,7 @@ def ajouter_info(
             id_event=id_event, titre_info=data.titre, description_info=data.description
         )
     )
+    noter(db, id_grp, membership.id_user, "infos_modifiees", evenement.titre_event)
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
@@ -487,6 +492,7 @@ def modifier_info(
     evenement = get_evenement(db, id_grp, id_event)
     info = _get_info(db, id_event, id_info)
     info.titre_info, info.description_info = data.titre, data.description
+    noter(db, id_grp, membership.id_user, "infos_modifiees", evenement.titre_event)
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
@@ -501,6 +507,7 @@ def supprimer_info(
 ) -> EvenementOut:
     evenement = get_evenement(db, id_grp, id_event)
     db.delete(_get_info(db, id_event, id_info))
+    noter(db, id_grp, membership.id_user, "infos_modifiees", evenement.titre_event)
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
@@ -563,10 +570,10 @@ def ajouter_a_la_setlist(
     id_grp: int,
     id_event: int,
     data: SetlistAjoutIn,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     dans_un_repertoire = db.scalar(
         select(RepertoireMorceau.id_song)
         .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
@@ -592,6 +599,7 @@ def ajouter_a_la_setlist(
             id_event=id_event, id_song=data.id_song, position=(derniere or 0) + 1
         )
     )
+    noter(db, id_grp, membership.id_user, "setlist_modifiee", evenement.titre_event)
     db.commit()
     return _setlist(db, id_grp, id_event)
 
@@ -605,14 +613,14 @@ def ajouter_un_repertoire(
     id_grp: int,
     id_event: int,
     id_rep: int,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
     """Ajoute d'un coup tous les morceaux d'un répertoire, à la fin de la setlist.
 
     Les morceaux déjà présents restent à leur place (pas de doublon).
     """
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     repertoire = db.scalar(
         select(Repertoire).where(
             Repertoire.id_rep == id_rep, Repertoire.id_grp == id_grp
@@ -646,19 +654,21 @@ def ajouter_un_repertoire(
         position += 1
         deja.add(id_song)
         db.add(EvenementMorceau(id_event=id_event, id_song=id_song, position=position))
+    noter(db, id_grp, membership.id_user, "setlist_modifiee", evenement.titre_event)
     db.commit()
     return _setlist(db, id_grp, id_event)
 
 
 @router.delete("/evenements/{id_event}/setlist", response_model=list[SetlistMorceauOut])
 def vider_setlist(
-    id_grp: int, id_event: int, _membership: GestionnaireMembership, db: DbSession
+    id_grp: int, id_event: int, membership: GestionnaireMembership, db: DbSession
 ) -> list[SetlistMorceauOut]:
     """Retire tous les morceaux de la setlist."""
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     db.execute(
         EvenementMorceau.__table__.delete().where(EvenementMorceau.id_event == id_event)
     )
+    noter(db, id_grp, membership.id_user, "setlist_modifiee", evenement.titre_event)
     db.commit()
     return []
 
@@ -668,10 +678,10 @@ def ordonner_setlist(
     id_grp: int,
     id_event: int,
     data: SetlistOrdreIn,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     actuels = set(
         db.scalars(
             select(EvenementMorceau.id_song).where(
@@ -685,6 +695,7 @@ def ordonner_setlist(
             "La setlist a changé entre-temps : vérifie l'ordre et recommence.",
         )
     _renumeroter(db, id_event, data.ordre)
+    noter(db, id_grp, membership.id_user, "setlist_modifiee", evenement.titre_event)
     db.commit()
     return _setlist(db, id_grp, id_event)
 
@@ -696,10 +707,10 @@ def retirer_de_la_setlist(
     id_grp: int,
     id_event: int,
     id_song: int,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     ligne = db.get(EvenementMorceau, (id_event, id_song))
     if ligne is None:
         raise HTTPException(
@@ -713,5 +724,6 @@ def retirer_de_la_setlist(
         .order_by(EvenementMorceau.position)
     ).all()
     _renumeroter(db, id_event, list(restants))
+    noter(db, id_grp, membership.id_user, "setlist_modifiee", evenement.titre_event)
     db.commit()
     return _setlist(db, id_grp, id_event)

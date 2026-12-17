@@ -29,6 +29,8 @@
 
       <RepertoireGroupe v-else-if="activeTab === 'repertoires'" :id-grp="groupe.id_grp" />
 
+      <ActiviteGroupe v-else-if="activeTab === 'activite'" :id-grp="groupe.id_grp" />
+
       <KeepAlive>
         <ApercuGroupe v-if="activeTab === 'apercu'" :groupe="groupe" :est-admin="estAdmin" />
       </KeepAlive>
@@ -55,6 +57,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
 import ActionsGroupe from '@/components/ActionsGroupe.vue'
+import ActiviteGroupe from '@/components/groupe/ActiviteGroupe.vue'
 import ApercuGroupe from '@/components/groupe/ApercuGroupe.vue'
 import EnTeteGroupe from '@/components/groupe/EnTeteGroupe.vue'
 import MembresGroupe from '@/components/MembresGroupe.vue'
@@ -73,7 +76,9 @@ watch(
   () => [route.params.id, route.query.tab],
   () => {
     const tab = route.query.tab
-    activeTab.value = ['apercu', 'repertoires', 'membres'].includes(tab) ? tab : 'apercu'
+    activeTab.value = ['apercu', 'repertoires', 'membres', 'activite'].includes(tab)
+      ? tab
+      : 'apercu'
   },
   { immediate: true },
 )

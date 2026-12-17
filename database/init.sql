@@ -234,6 +234,20 @@ CREATE TABLE Repertoire_Morceau (
 
 -- Setlist d'un évènement (concert, répétition ou autre) : morceaux dans l'ordre.
 -- Infos pratiques d'un évènement, ajoutées par les admins : un titre et une description.
+-- Journal d'activité d'un groupe : qui a fait quoi (voir backend/activite.py).
+CREATE TABLE Activite (
+    id_activite SERIAL PRIMARY KEY,
+    id_grp INT NOT NULL,
+    -- NULL si l'auteur a supprimé son compte.
+    id_user INT,
+    action VARCHAR(40) NOT NULL,
+    cible VARCHAR(255),
+    date_activite TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE,
+    FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE SET NULL
+);
+CREATE INDEX ix_activite_id_grp_date ON Activite (id_grp, date_activite);
+
 CREATE TABLE Evenement_Info (
     id_info SERIAL PRIMARY KEY,
     id_event INT NOT NULL,

@@ -83,6 +83,11 @@ const TABS = [
       'M16 3.13a4 4 0 0 1 0 7.75',
     ],
   },
+  {
+    id: 'activite',
+    label: 'Activité',
+    icon: ['M22 12h-4l-3 9L9 3l-3 9H2'],
+  },
 ]
 </script>
 

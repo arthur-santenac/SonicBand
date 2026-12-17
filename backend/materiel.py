@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.activite import noter
 from backend.database import get_db
 from backend.evenements import get_evenement
 from backend.models import (
@@ -119,10 +120,10 @@ def ajouter_materiel(
     id_grp: int,
     id_event: int,
     data: MaterielAjoutIn,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[MaterielOut]:
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     if not _equipement_disponible(db, id_grp, data.id_equipement):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
@@ -131,6 +132,7 @@ def ajouter_materiel(
     if db.get(EvenementEquipement, (id_event, data.id_equipement)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ce matériel est déjà prévu.")
     db.add(EvenementEquipement(id_event=id_event, id_equipement=data.id_equipement))
+    noter(db, id_grp, membership.id_user, "materiel_modifie", evenement.titre_event)
     db.commit()
     return _materiel(db, id_grp, id_event)
 
@@ -164,7 +166,7 @@ def cocher_materiel(
 
     Un membre ne peut que se proposer ou se retirer ; un admin désigne n'importe qui.
     """
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     ligne = _get_ligne(db, id_event, id_equipement)
     if "apporte_par" in data.model_fields_set:
         if membership.role not in GESTIONNAIRES and not (
@@ -184,6 +186,7 @@ def cocher_materiel(
         ligne.apporte_par = data.apporte_par
     if data.charge is not None:
         ligne.charge = data.charge
+    noter(db, id_grp, membership.id_user, "materiel_modifie", evenement.titre_event)
     db.commit()
     return _materiel(db, id_grp, id_event)
 
@@ -195,10 +198,11 @@ def retirer_materiel(
     id_grp: int,
     id_event: int,
     id_equipement: int,
-    _membership: GestionnaireMembership,
+    membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[MaterielOut]:
-    get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     db.delete(_get_ligne(db, id_event, id_equipement))
+    noter(db, id_grp, membership.id_user, "materiel_modifie", evenement.titre_event)
     db.commit()
     return _materiel(db, id_grp, id_event)

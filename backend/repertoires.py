@@ -14,6 +14,7 @@ from fastapi import (
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload, undefer
 
+from backend.activite import noter
 from backend.database import get_db
 from backend.models import (
     Morceau,
@@ -145,10 +146,11 @@ def lister_repertoires(
     "/repertoires", response_model=RepertoireOut, status_code=status.HTTP_201_CREATED
 )
 def creer_repertoire(
-    id_grp: int, data: RepertoireIn, _membership: Membership, db: DbSession
+    id_grp: int, data: RepertoireIn, membership: Membership, db: DbSession
 ) -> RepertoireOut:
     repertoire = Repertoire(nom_rep=data.nom_rep, id_grp=id_grp)
     db.add(repertoire)
+    noter(db, id_grp, membership.id_user, "repertoire_cree", data.nom_rep)
     db.commit()
     db.refresh(repertoire)
     return _repertoire_out(db, repertoire)
@@ -159,26 +161,28 @@ def renommer_repertoire(
     id_grp: int,
     id_rep: int,
     data: RepertoireIn,
-    _membership: Membership,
+    membership: Membership,
     db: DbSession,
 ) -> RepertoireOut:
     repertoire = _get_repertoire(db, id_grp, id_rep)
     repertoire.nom_rep = data.nom_rep
+    noter(db, id_grp, membership.id_user, "repertoire_renomme", data.nom_rep)
     db.commit()
     return _repertoire_out(db, repertoire)
 
 
 @router.delete("/repertoires/{id_rep}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_repertoire(
-    id_grp: int, id_rep: int, _membership: Membership, db: DbSession
+    id_grp: int, id_rep: int, membership: Membership, db: DbSession
 ) -> Response:
     """Supprime le répertoire et ses morceaux, sauf ceux d'un autre répertoire."""
-    _get_repertoire(db, id_grp, id_rep)
+    repertoire = _get_repertoire(db, id_grp, id_rep)
     ids_song = db.scalars(
         select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_rep == id_rep)
     ).all()
     db.execute(delete(Repertoire).where(Repertoire.id_rep == id_rep))
     supprimer_morceaux_orphelins(db, ids_song)
+    noter(db, id_grp, membership.id_user, "repertoire_supprime", repertoire.nom_rep)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -189,7 +193,7 @@ def supprimer_repertoire(
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_morceau(
-    id_grp: int, id_rep: int, data: MorceauIn, _membership: Membership, db: DbSession
+    id_grp: int, id_rep: int, data: MorceauIn, membership: Membership, db: DbSession
 ) -> MorceauOut:
     repertoire = _get_repertoire(db, id_grp, id_rep)
     morceau = Morceau(
@@ -204,6 +208,13 @@ def ajouter_morceau(
     db.add(morceau)
     db.flush()
     position = _ajouter_a_la_fin(db, repertoire.id_rep, morceau.id_song)
+    noter(
+        db,
+        id_grp,
+        membership.id_user,
+        "morceau_ajoute",
+        f"{morceau.titre_song} ({repertoire.nom_rep})",
+    )
     db.commit()
     db.refresh(morceau)
     return _morceau_out(morceau, position)
@@ -228,7 +239,7 @@ def _ajouter_a_la_fin(db: Session, id_rep: int, id_song: int) -> int:
     status_code=status.HTTP_201_CREATED,
 )
 def reutiliser_morceau(
-    id_grp: int, id_rep: int, id_song: int, _membership: Membership, db: DbSession
+    id_grp: int, id_rep: int, id_song: int, membership: Membership, db: DbSession
 ) -> MorceauOut:
     """Ajoute un morceau déjà présent dans un autre répertoire du groupe (sans copie)."""
     repertoire = _get_repertoire(db, id_grp, id_rep)
@@ -245,6 +256,13 @@ def reutiliser_morceau(
             status.HTTP_409_CONFLICT, "Ce morceau est déjà dans ce répertoire."
         )
     position = _ajouter_a_la_fin(db, repertoire.id_rep, id_song)
+    noter(
+        db,
+        id_grp,
+        membership.id_user,
+        "morceau_ajoute",
+        f"{db.get(Morceau, id_song).titre_song} ({repertoire.nom_rep})",
+    )
     db.commit()
     return _morceau_out(db.get(Morceau, id_song), position)
 
@@ -255,7 +273,7 @@ def modifier_morceau(
     id_rep: int,
     id_song: int,
     data: MorceauUpdate,
-    _membership: Membership,
+    membership: Membership,
     db: DbSession,
 ) -> MorceauOut:
     morceau = _get_morceau(db, id_grp, id_rep, id_song)
@@ -263,6 +281,7 @@ def modifier_morceau(
         setattr(
             morceau, "duree_song" if champ == "duree" else champ, getattr(data, champ)
         )
+    noter(db, id_grp, membership.id_user, "morceau_modifie", morceau.titre_song)
     db.commit()
     position = db.get(RepertoireMorceau, (id_rep, id_song)).position
     return _morceau_out(morceau, position)
@@ -272,7 +291,7 @@ def modifier_morceau(
     "/repertoires/{id_rep}/morceaux/{id_song}", status_code=status.HTTP_204_NO_CONTENT
 )
 def retirer_morceau(
-    id_grp: int, id_rep: int, id_song: int, _membership: Membership, db: DbSession
+    id_grp: int, id_rep: int, id_song: int, membership: Membership, db: DbSession
 ) -> Response:
     repertoire = _get_repertoire(db, id_grp, id_rep)
     association = db.get(RepertoireMorceau, (repertoire.id_rep, id_song))
@@ -280,6 +299,13 @@ def retirer_morceau(
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, "Morceau introuvable dans ce répertoire."
         )
+    noter(
+        db,
+        id_grp,
+        membership.id_user,
+        "morceau_retire",
+        f"{db.get(Morceau, id_song).titre_song} ({repertoire.nom_rep})",
+    )
     db.delete(association)
     db.flush()
     supprimer_morceaux_orphelins(db, [id_song])
@@ -296,7 +322,7 @@ async def ajouter_pieces_jointes(
     id_grp: int,
     id_rep: int,
     id_song: int,
-    _membership: Membership,
+    membership: Membership,
     db: DbSession,
     fichiers: Annotated[list[UploadFile], File(description="Un ou plusieurs fichiers")],
 ) -> list[PieceJointeOut]:
@@ -334,6 +360,7 @@ async def ajouter_pieces_jointes(
             )
         )
     db.add_all(pieces)
+    noter(db, id_grp, membership.id_user, "fichiers_modifies", morceau.titre_song)
     db.commit()
     return [PieceJointeOut.model_validate(piece) for piece in pieces]
 
@@ -367,10 +394,11 @@ def supprimer_piece_jointe(
     id_rep: int,
     id_song: int,
     id_pj: int,
-    _membership: Membership,
+    membership: Membership,
     db: DbSession,
 ) -> Response:
     piece = _get_piece_jointe(db, id_grp, id_rep, id_song, id_pj)
+    noter(db, id_grp, membership.id_user, "fichiers_modifies", piece.morceau.titre_song)
     db.delete(piece)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

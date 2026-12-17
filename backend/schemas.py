@@ -367,6 +367,16 @@ class MorceauOut(BaseModel):
     pieces_jointes: list[PieceJointeOut] = []
 
 
+class ActiviteOut(BaseModel):
+    """Ligne du journal d'activité. `auteur` est nul si son compte a été supprimé."""
+
+    id_activite: int
+    action: str
+    cible: str | None = None
+    auteur: str | None = None
+    date: datetime
+
+
 class ResultatMusiqueOut(BaseModel):
     """Morceau trouvé dans le catalogue d'Apple (voir musique.py)."""
 

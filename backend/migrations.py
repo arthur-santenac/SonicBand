@@ -12,6 +12,7 @@ TABLES_AJOUTEES = (
     "code_verification",
     "membre_fonction",
     "notification",
+    "activite",
 )
 
 COLONNES_AJOUTEES = {

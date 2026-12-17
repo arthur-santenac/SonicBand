@@ -23,6 +23,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 - **Rappels** : trois jours avant un évènement pour ceux qui n'ont pas répondu, la veille pour ceux qui viennent. Ils arrivent dans la boîte de réception, et par e-mail si on le demande dans les paramètres (un code vérifie l'adresse, dix e-mails par jour au plus). Un admin peut aussi relancer ceux qui n'ont pas répondu.
 - **Calendrier** : dans les paramètres, fichier `.ics` à télécharger ou lien d'abonnement pour Google Agenda et Apple Calendrier, avec les évènements de ses groupes sauf ceux refusés. L'abonnement demande une application en ligne : Google ne peut pas lire `localhost`.
 - **Suppressions** : une fenêtre de confirmation pour les plus graves ; pour un morceau, une pièce jointe, une info ou un équipement, un bouton « Annuler » pendant 6 secondes.
+- **Activité** : un onglet du groupe montre qui a fait quoi ces 90 derniers jours (évènements, setlists, répertoires, matériel, membres). Les disponibilités et les réponses n'y figurent pas.
 - **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.
 
 ## Lancer le projet
@@ -122,6 +123,7 @@ backend/            API FastAPI
   comptes.py        mot de passe oublié, double authentification, réglages
   google.py         connexion avec Google
   tentatives.py     blocage après 5 échecs de connexion
+  activite.py       journal d'activité d'un groupe
   notifications.py  boîte de réception des rappels, relance par un admin
   rappels.py        rappels automatiques (tâche de fond)
   calendrier.py     export .ics et lien d'abonnement

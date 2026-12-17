@@ -14,6 +14,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, undefer
 
+from backend.activite import noter
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.equipements import supprimer_equipements_orphelins
@@ -135,6 +136,7 @@ def modifier_groupe(
     groupe = db.get(Groupe, id_grp)
     groupe.nom_grp = data.nom
     groupe.description_grp = data.description
+    noter(db, id_grp, membership.id_user, "groupe_modifie", data.nom)
     db.commit()
     return _groupe_out(db, groupe, membership.role)
 
@@ -195,6 +197,7 @@ def quitter_groupe(id_grp: int, membership: Membership, db: DbSession) -> Respon
         )
     oublier_membre(db, membership.id_user, id_grp)
     db.delete(membership)
+    noter(db, id_grp, membership.id_user, "membre_parti")
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -245,6 +248,7 @@ async def changer_photo(
         existante.contenu = contenu
         existante.date_maj = func.now()
     groupe.url_photo = f"/api/groupes/{id_grp}/photo?v={time.time_ns() // 1_000_000}"
+    noter(db, id_grp, membership.id_user, "photo_modifiee")
     db.commit()
     db.refresh(groupe)
     return _groupe_out(db, groupe, membership.role)
@@ -258,6 +262,7 @@ def retirer_photo(
     db.execute(GroupePhoto.__table__.delete().where(GroupePhoto.id_grp == id_grp))
     groupe = db.get(Groupe, id_grp)
     groupe.url_photo = None
+    noter(db, id_grp, membership.id_user, "photo_retiree")
     db.commit()
     db.refresh(groupe)
     return _groupe_out(db, groupe, membership.role)
@@ -368,8 +373,13 @@ def retirer_membre(
         )
     oublier_membre(db, cible.id_user, id_grp)
     db.delete(cible)
+    noter(db, id_grp, membership.id_user, "membre_retire", _nom(db, cible.id_user))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _nom(db: Session, id_user: int) -> str:
+    return db.get(Utilisateur, id_user).nom_user
 
 
 def _nb_admins(db: Session, id_grp: int) -> int:
@@ -404,6 +414,13 @@ def changer_role(
             "Le groupe doit garder au moins un admin : nomme d'abord un autre admin.",
         )
     cible.role = data.role
+    noter(
+        db,
+        id_grp,
+        membership.id_user,
+        "admin_nomme" if data.role == ADMIN else "admin_retire",
+        _nom(db, id_user),
+    )
     db.commit()
     utilisateur = db.get(Utilisateur, id_user)
     return MembreOut(
@@ -458,6 +475,7 @@ def inviter(
         statut=EN_ATTENTE,
     )
     db.add(invitation)
+    noter(db, id_grp, membership.id_user, "membre_invite", email)
     try:
         db.commit()
     except IntegrityError as err:
@@ -491,6 +509,7 @@ def annuler_invitation(
     if invitation is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Invitation introuvable.")
     db.delete(invitation)
+    noter(db, id_grp, membership.id_user, "invitation_annulee", invitation.email_invit)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -529,6 +548,7 @@ def accepter_invitation(id_invit: int, user: CurrentUser, db: DbSession) -> Grou
             id_user=user.id_user, id_grp=invitation.id_grp, role=MEMBRE
         )
         db.add(membership)
+    noter(db, invitation.id_grp, user.id_user, "membre_rejoint")
     db.commit()
     return _groupe_out(db, db.get(Groupe, invitation.id_grp), membership.role or MEMBRE)
 

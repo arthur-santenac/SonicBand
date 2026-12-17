@@ -397,6 +397,27 @@ class Evenement(Base):
     )
 
 
+class Activite(Base):
+    """Ligne du journal d'activité d'un groupe (voir activite.py)."""
+
+    __tablename__ = "activite"
+    __table_args__ = (Index("ix_activite_id_grp_date", "id_grp", "date_activite"),)
+
+    id_activite: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_grp: Mapped[int] = mapped_column(
+        ForeignKey("groupe.id_grp", ondelete="CASCADE"), nullable=False
+    )
+    # Nul si l'auteur a supprimé son compte.
+    id_user: Mapped[int | None] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="SET NULL")
+    )
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    cible: Mapped[str | None] = mapped_column(String(255))
+    date_activite: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class EvenementInfo(Base):
     """Info pratique d'un évènement, ajoutée par un admin : un titre et une description."""
 
@@ -595,6 +616,7 @@ class Vote(Base):
 
 
 __all__ = [
+    "Activite",
     "Base",
     "Disponibilite",
     "Equipement",
