@@ -1,6 +1,6 @@
 <template>
   <div class="mes-dispos">
-    <p v-if="erreur" class="load-error" role="alert">{{ erreur }}</p>
+    <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
 
     <CalendrierSemaine
       :lundi="lundi"
@@ -23,14 +23,13 @@
     </p>
 
     <!-- Ajouter / modifier une plage -->
-    <div v-if="formulaire" class="modal-overlay" @click.self="fermerFormulaire">
-      <form
-        class="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dispo-form-title"
-        @submit.prevent="enregistrer"
-      >
+    <BaseModal
+      v-if="formulaire"
+      class="modale-dispos"
+      id-titre="dispo-form-title"
+      @fermer="fermerFormulaire"
+    >
+      <form @submit.prevent="enregistrer">
         <h2 id="dispo-form-title">
           {{ formulaire.idDispo ? 'Modifier la disponibilité' : 'Ajouter une disponibilité' }}
         </h2>
@@ -88,89 +87,94 @@
           </button>
         </div>
       </form>
-    </div>
+    </BaseModal>
 
     <!-- Liste des plages de la semaine -->
-    <div v-if="listeOuverte" class="modal-overlay" @click.self="listeOuverte = false">
-      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="dispo-list-title">
-        <div class="modal-head">
-          <div>
-            <h2 id="dispo-list-title">Mes plages de la semaine</h2>
-            <p class="modal-subtitle">Semaine du {{ libelle }}</p>
-          </div>
-          <button type="button" class="close" aria-label="Fermer" @click="listeOuverte = false">
-            ×
-          </button>
+    <BaseModal
+      v-if="listeOuverte"
+      class="modale-dispos"
+      id-titre="dispo-list-title"
+      @fermer="listeOuverte = false"
+    >
+      <div class="modal-head">
+        <div>
+          <h2 id="dispo-list-title">Mes plages de la semaine</h2>
+          <p class="modal-subtitle">Semaine du {{ libelle }}</p>
         </div>
+        <button type="button" class="close" aria-label="Fermer" @click="listeOuverte = false">
+          ×
+        </button>
+      </div>
 
-        <p v-if="listeErreur" class="form-error" role="alert">{{ listeErreur }}</p>
-        <p v-if="plages.length === 0" class="empty">Aucune plage cette semaine.</p>
+      <p v-if="listeErreur" class="form-error" role="alert">{{ listeErreur }}</p>
+      <p v-if="plages.length === 0" class="empty">Aucune plage cette semaine.</p>
 
-        <ul class="plage-list">
-          <li v-for="p in plages" :key="`${p.id_dispo}-${p.date}`" class="plage-item">
-            <div>
-              <p class="plage-title">
-                {{ JOURS_LONGS[p.jour] }} {{ numeroJour(p.date) }} · {{ horaires(p) }}
-              </p>
-              <p class="plage-kind">
-                <template v-if="p.retiree">Planning type · retirée cette semaine</template>
-                <template v-else-if="p.recurrente">Chaque semaine (planning type)</template>
-                <template v-else>Cette semaine seulement</template>
-              </p>
-            </div>
-            <div class="plage-actions">
-              <template v-if="p.retiree">
-                <button
-                  type="button"
-                  class="btn-outline small"
-                  :disabled="occupe"
-                  @click="remettre(p)"
-                >
-                  Remettre
-                </button>
-              </template>
-              <template v-else>
-                <button type="button" class="btn-outline small" @click="ouvrirEdition(p)">
-                  Modifier
-                </button>
-                <button
-                  v-if="p.recurrente"
-                  type="button"
-                  class="btn-outline small"
-                  :disabled="occupe"
-                  @click="retirer(p)"
-                >
-                  Retirer cette semaine
-                </button>
-              </template>
+      <ul class="plage-list">
+        <li v-for="p in plages" :key="`${p.id_dispo}-${p.date}`" class="plage-item">
+          <div>
+            <p class="plage-title">
+              {{ JOURS_LONGS[p.jour] }} {{ numeroJour(p.date) }} · {{ horaires(p) }}
+            </p>
+            <p class="plage-kind">
+              <template v-if="p.retiree">Planning type · retirée cette semaine</template>
+              <template v-else-if="p.recurrente">Chaque semaine (planning type)</template>
+              <template v-else>Cette semaine seulement</template>
+            </p>
+          </div>
+          <div class="plage-actions">
+            <template v-if="p.retiree">
               <button
                 type="button"
-                class="btn-danger small"
+                class="btn-outline small"
                 :disabled="occupe"
-                :title="
-                  p.recurrente
-                    ? 'Retire la plage du planning type à partir de cette semaine'
-                    : undefined
-                "
-                @click="supprimer(p)"
+                @click="remettre(p)"
               >
-                Supprimer
+                Remettre
               </button>
-            </div>
-          </li>
-        </ul>
-        <p v-if="plages.some((p) => p.recurrente)" class="hint">
-          Supprimer une plage du planning type la retire à partir de cette semaine, jamais des
-          semaines précédentes.
-        </p>
-      </section>
-    </div>
+            </template>
+            <template v-else>
+              <button type="button" class="btn-outline small" @click="ouvrirEdition(p)">
+                Modifier
+              </button>
+              <button
+                v-if="p.recurrente"
+                type="button"
+                class="btn-outline small"
+                :disabled="occupe"
+                @click="retirer(p)"
+              >
+                Retirer cette semaine
+              </button>
+            </template>
+            <button
+              type="button"
+              class="btn-danger small"
+              :disabled="occupe"
+              :title="
+                p.recurrente
+                  ? 'Retire la plage du planning type à partir de cette semaine'
+                  : undefined
+              "
+              @click="supprimer(p)"
+            >
+              Supprimer
+            </button>
+          </div>
+        </li>
+      </ul>
+      <p v-if="plages.some((p) => p.recurrente)" class="hint">
+        Supprimer une plage du planning type la retire à partir de cette semaine, jamais des
+        semaines précédentes.
+      </p>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
@@ -513,39 +517,14 @@ button:disabled {
   box-shadow: inset 0 0 0 1.5px #2d62c8;
 }
 
-.load-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin: 0 0 12px;
-  font-size: 0.9rem;
-}
-
 /* --- Modales --- */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal {
-  background: white;
-  border-radius: 24px;
-  width: 100%;
+.modale-dispos :deep(.modale) {
   max-width: 540px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  padding: 28px 32px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
-.modal h2 {
+.modale-dispos h2 {
   margin: 0;
   font-size: 1.35rem;
   font-weight: 700;
@@ -648,9 +627,15 @@ label.field .field-label {
   background: #f4f5f7;
   border-radius: 12px;
   padding: 12px 14px;
+  height: 52px;
+  font: inherit;
   font-size: 1rem;
-  font-family: inherit;
+  color: inherit;
   width: 100%;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
 .form-error {
@@ -723,7 +708,7 @@ label.field .field-label {
   .plage-actions {
     justify-content: flex-start;
   }
-  .modal {
+  .modale-dispos :deep(.modale) {
     padding: 22px;
   }
 }

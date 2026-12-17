@@ -1,28 +1,26 @@
 <template>
   <AppLayout>
     <template #header-center>
-      <NavigationGroupe
-        :id-grp="route.params.id"
-        :active-tab="activeTab"
-        @select="activeTab = $event"
-      />
+      <NavigationGroupe :id-grp="idGrp" :active-tab="activeTab" @select="activeTab = $event" />
     </template>
 
     <!-- Contenu principal -->
-    <main class="main-content" v-if="group">
+    <main class="main-content" v-if="groupe">
       <header class="group-header">
         <button
           v-if="estAdmin"
           type="button"
           class="group-bubble bubble-editable"
-          :class="group.colorClass"
+          :class="couleur(groupe.id_grp)"
           :disabled="photo.envoi.value"
-          :title="group.photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
-          :aria-label="group.photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
+          :title="groupe.url_photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
+          :aria-label="
+            groupe.url_photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'
+          "
           @click="inputPhoto?.click()"
         >
-          <PhotoGroupe :nom="group.name" :url="group.photo" />
-          <span v-if="!group.photo" class="bubble-camera" aria-hidden="true">
+          <PhotoGroupe :nom="groupe.nom_grp" :url="groupe.url_photo" />
+          <span v-if="!groupe.url_photo" class="bubble-camera" aria-hidden="true">
             <svg
               viewBox="0 0 24 24"
               width="14"
@@ -40,8 +38,8 @@
             </svg>
           </span>
         </button>
-        <div v-else class="group-bubble" :class="group.colorClass">
-          <PhotoGroupe :nom="group.name" :url="group.photo" />
+        <div v-else class="group-bubble" :class="couleur(groupe.id_grp)">
+          <PhotoGroupe :nom="groupe.nom_grp" :url="groupe.url_photo" />
         </div>
         <input
           v-if="estAdmin"
@@ -51,25 +49,29 @@
           hidden
           @change="photo.choisir"
         />
-        <h1>{{ group.name }}</h1>
+        <h1>{{ groupe.nom_grp }}</h1>
       </header>
-      <p v-if="photo.erreur.value" class="load-error" role="alert">{{ photo.erreur.value }}</p>
+      <BaseAlerte v-if="photo.erreur.value">{{ photo.erreur.value }}</BaseAlerte>
 
       <!-- Onglet Membres : inviter et retirer des musiciens, quitter ou supprimer le groupe -->
       <section v-if="activeTab === 'membres'" class="members-section">
         <h2 class="section-title">Membres</h2>
-        <MembresGroupe :id-grp="group.id" :mon-role="group.role" @admins="nbAdmins = $event" />
+        <MembresGroupe
+          :id-grp="groupe.id_grp"
+          :mon-role="groupe.mon_role"
+          @admins="nbAdmins = $event"
+        />
         <h2 class="section-title section-gap">Le groupe</h2>
         <ActionsGroupe
-          :id-grp="group.id"
-          :nom-groupe="group.name"
-          :url-photo="group.photo"
-          :mon-role="group.role"
+          :id-grp="groupe.id_grp"
+          :nom-groupe="groupe.nom_grp"
+          :url-photo="groupe.url_photo"
+          :mon-role="groupe.mon_role"
           :nb-admins="nbAdmins"
         />
       </section>
 
-      <RepertoireGroupe v-else-if="activeTab === 'repertoires'" :id-grp="group.id" />
+      <RepertoireGroupe v-else-if="activeTab === 'repertoires'" :id-grp="groupe.id_grp" />
 
       <section v-else-if="activeTab === 'apercu'">
         <div class="section-head">
@@ -79,14 +81,14 @@
           </button>
         </div>
 
-        <p v-if="erreurEvenements" class="load-error" role="alert">{{ erreurEvenements }}</p>
+        <BaseAlerte v-if="erreurEvenements">{{ erreurEvenements }}</BaseAlerte>
         <p v-else-if="chargementEvenements" class="empty-state">Chargement…</p>
         <p v-else-if="evenements.length === 0" class="empty-state">
           Aucun événement prévu pour le moment.
           <template v-if="estAdmin">Clique sur « Fixer une date » pour en ajouter un.</template>
         </p>
 
-        <p v-if="erreurAction" class="load-error" role="alert">{{ erreurAction }}</p>
+        <BaseAlerte v-if="erreurAction">{{ erreurAction }}</BaseAlerte>
 
         <ul v-if="!chargementEvenements && evenements.length" class="events-list">
           <li class="event-card" v-for="event in evenements" :key="event.id_event">
@@ -112,7 +114,7 @@
                 class="btn-outline"
                 :to="{
                   name: 'event',
-                  params: { id: group.id, idEvent: event.id_event, section: lien.section },
+                  params: { id: groupe.id_grp, idEvent: event.id_event, section: lien.section },
                 }"
               >
                 {{ lien.libelle }}
@@ -183,16 +185,14 @@
         </ul>
 
         <!-- Fixer une date depuis l'aperçu (admins) -->
-        <div v-if="formulaireOuvert" class="modal-overlay" @click.self="formulaireOuvert = false">
-          <div class="modal" role="dialog" aria-modal="true">
-            <FormulaireEvenement
-              :id-grp="group.id"
-              annulable
-              @annuler="formulaireOuvert = false"
-              @cree="evenementCree"
-            />
-          </div>
-        </div>
+        <BaseModal v-if="formulaireOuvert" class="fixer-date" @fermer="formulaireOuvert = false">
+          <FormulaireEvenement
+            :id-grp="groupe.id_grp"
+            annulable
+            @annuler="formulaireOuvert = false"
+            @cree="evenementCree"
+          />
+        </BaseModal>
       </section>
     </main>
 
@@ -212,8 +212,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
 import MembresGroupe from '@/components/MembresGroupe.vue'
@@ -222,6 +224,8 @@ import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import { useEnvoiPhoto } from '@/composables/envoiPhoto'
 import RepertoireGroupe from '@/components/RepertoireGroupe.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import { useAction } from '@/composables/useAction'
+import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
@@ -244,24 +248,11 @@ const LIENS_EVENEMENT = [
 const route = useRoute()
 const store = useGroupesStore()
 const auth = useAuthStore()
-
-const group = computed(() => {
-  const g = store.groupes.find((x) => x.id_grp === Number(route.params.id))
-  if (!g) return null
-  return {
-    id: g.id_grp,
-    name: g.nom_grp,
-    photo: g.url_photo,
-    colorClass: couleur(g.id_grp),
-    role: g.mon_role,
-  }
-})
-
-const estAdmin = computed(() => group.value?.role === 'admin')
+const { idGrp, groupe, estAdmin } = useGroupeCourant()
 
 // Photo du groupe : un admin clique sur la pastille pour la changer.
 const inputPhoto = ref(null)
-const photo = useEnvoiPhoto(() => group.value?.id)
+const photo = useEnvoiPhoto(() => groupe.value?.id_grp)
 const nbAdmins = ref(null)
 
 const activeTab = ref('apercu')
@@ -279,18 +270,17 @@ watch(
 const evenements = ref([])
 const chargementEvenements = ref(true)
 const erreurEvenements = ref('')
-const erreurAction = ref('')
-const enCours = ref(null)
+const { enCours, erreur: erreurAction, lancer } = useAction()
 const formulaireOuvert = ref(false)
 
 let sequence = 0
 async function chargerEvenements() {
-  const idGrp = group.value?.id
-  if (!idGrp) return
+  if (!groupe.value) return
+  const id = groupe.value.id_grp
   const n = ++sequence
   erreurEvenements.value = ''
   try {
-    const data = await evenementsApi.aVenir(auth.token, idGrp)
+    const data = await evenementsApi.aVenir(auth.token, id)
     if (n === sequence) evenements.value = data
   } catch (err) {
     if (n === sequence) erreurEvenements.value = err.message
@@ -300,7 +290,7 @@ async function chargerEvenements() {
 }
 
 watch(
-  () => [group.value?.id, activeTab.value],
+  () => [groupe.value?.id_grp, activeTab.value],
   ([id, tab], ancien) => {
     if (!id || tab !== 'apercu') return
     if (!ancien || ancien[0] !== id) {
@@ -326,26 +316,22 @@ function remplacer(maj) {
 }
 
 // Recliquer sur le même bouton ne retire pas la réponse (manuel §3).
-async function repondre(event, reponse) {
+function repondre(event, reponse) {
   if (event.ma_reponse === reponse) return
-  erreurAction.value = ''
-  enCours.value = event.id_event
-  try {
-    remplacer(await evenementsApi.repondre(auth.token, group.value.id, event.id_event, reponse))
-  } catch (err) {
-    erreurAction.value = err.message
-  } finally {
-    enCours.value = null
-  }
+  lancer(async () => {
+    remplacer(
+      await evenementsApi.repondre(auth.token, groupe.value.id_grp, event.id_event, reponse),
+    )
+  }, event.id_event)
 }
 
 async function supprimer(event) {
   if (!window.confirm(`Supprimer « ${event.titre} » (${libelleJours(event)}) ?`)) return
   erreurAction.value = ''
   try {
-    await evenementsApi.supprimer(auth.token, group.value.id, event.id_event)
+    await evenementsApi.supprimer(auth.token, groupe.value.id_grp, event.id_event)
     evenements.value = evenements.value.filter((e) => e.id_event !== event.id_event)
-    store.rafraichirGroupe(group.value.id).catch(() => {})
+    store.rafraichirGroupe(groupe.value.id_grp).catch(() => {})
   } catch (err) {
     erreurAction.value = err.message
   }
@@ -361,7 +347,7 @@ useTempsReel(
   () => {
     if (activeTab.value === 'apercu') chargerEvenements()
   },
-  { idGrp: () => group.value?.id, occupe: () => enCours.value !== null },
+  { idGrp: () => groupe.value?.id_grp, occupe: enCours },
 )
 </script>
 
@@ -554,15 +540,6 @@ button {
   background: #000;
 }
 
-.load-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin: 0 0 12px;
-  font-size: 0.9rem;
-}
-
 .type-repetition {
   background-color: #d6e4fd;
   color: #1c3d7a;
@@ -735,24 +712,14 @@ button {
   background: #fdf0ef;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal {
-  width: 100%;
+/* Le formulaire apporte déjà son fond blanc et ses marges. */
+.fixer-date :deep(.modale) {
   max-width: 420px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
+  padding: 0;
+  background: none;
   border-radius: 20px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
 .btn-answer.selected {

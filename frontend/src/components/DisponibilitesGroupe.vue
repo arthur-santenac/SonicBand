@@ -1,6 +1,6 @@
 <template>
   <div class="dispos-groupe">
-    <p v-if="erreur" class="load-error" role="alert">{{ erreur }}</p>
+    <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
 
     <CalendrierSemaine :lundi="lundi" :blocs="blocs" @update:lundi="emit('update:lundi', $event)">
       <template #infobulle="{ bloc }">
@@ -35,6 +35,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
@@ -159,14 +160,5 @@ const blocs = computed(() =>
 
 .dot-none {
   background: #9aa0a6;
-}
-
-.load-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin: 0 0 12px;
-  font-size: 0.9rem;
 }
 </style>

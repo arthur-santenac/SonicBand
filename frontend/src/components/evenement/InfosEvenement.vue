@@ -21,8 +21,8 @@
           <input v-model="form.titre" type="text" maxlength="255" required />
         </label>
 
-        <p v-if="erreur" class="form-error" role="alert">{{ erreur }}</p>
-        <p v-if="succes" class="form-success" role="status">{{ succes }}</p>
+        <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
+        <BaseAlerte v-if="succes" type="succes">{{ succes }}</BaseAlerte>
         <button type="submit" class="btn-dark" :disabled="envoi">
           {{ envoi ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
@@ -123,7 +123,7 @@
               placeholder="Hôtel Ibis, 2 chambres, check-in à partir de 15h…"
             />
           </label>
-          <p v-if="erreurInfo" class="form-error" role="alert">{{ erreurInfo }}</p>
+          <BaseAlerte v-if="erreurInfo">{{ erreurInfo }}</BaseAlerte>
           <button type="submit" class="btn-dark" :disabled="envoiInfo || !nouvelle.titre.trim()">
             {{ envoiInfo ? 'Ajout…' : "Ajouter l'info" }}
           </button>
@@ -177,6 +177,8 @@
 <script setup>
 import { reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import { useAction } from '@/composables/useAction'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
@@ -202,8 +204,7 @@ const auth = useAuthStore()
 const store = useGroupesStore()
 
 const form = reactive({})
-const envoi = ref(false)
-const erreur = ref('')
+const { enCours: envoi, erreur, lancer } = useAction()
 const succes = ref('')
 
 const valeursForm = (ev) => ({
@@ -225,16 +226,14 @@ watch(
   { immediate: true },
 )
 
-async function enregistrer() {
-  erreur.value = ''
+function enregistrer() {
   succes.value = ''
-  envoi.value = true
   const champs = {
     heure_arrivee: form.heure_arrivee || null,
     lieu: form.lieu,
   }
   if (props.evenement.type === 'autre') champs.titre = form.titre
-  try {
+  lancer(async () => {
     const maj = await evenementsApi.modifier(
       auth.token,
       props.idGrp,
@@ -245,33 +244,16 @@ async function enregistrer() {
     emit('maj', maj)
     succes.value = 'Enregistré. Tous les membres du groupe peuvent le voir.'
     store.rafraichirGroupe(props.idGrp).catch(() => {})
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 
 // --- Infos libres : titre + description ---------------------------------------------
 
 const nouvelle = reactive({ titre: '', description: '' })
 const edition = ref(null) // { id_info, titre, description } en cours de modification
-const envoiInfo = ref(false)
-const erreurInfo = ref('')
+const { enCours: envoiInfo, erreur: erreurInfo, lancer: lancerInfo } = useAction()
 
-async function appelInfo(appel) {
-  erreurInfo.value = ''
-  envoiInfo.value = true
-  try {
-    emit('maj', await appel())
-    return true
-  } catch (err) {
-    erreurInfo.value = err.message
-    return false
-  } finally {
-    envoiInfo.value = false
-  }
-}
+const appelInfo = (appel) => lancerInfo(async () => emit('maj', await appel()))
 
 async function ajouter() {
   const info = { titre: nouvelle.titre, description: nouvelle.description }

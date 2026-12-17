@@ -117,52 +117,58 @@
     </div>
 
     <!-- Modale Boîte de réception globale -->
-    <div class="modal-overlay" v-if="isInboxOpen" @click.self="isInboxOpen = false">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h2>Invitations à rejoindre un groupe</h2>
-          <button class="close-btn" @click="isInboxOpen = false">×</button>
-        </div>
-        <div class="modal-body">
-          <p v-if="inboxError" class="load-error" role="alert">{{ inboxError }}</p>
-          <p v-if="invitations.length === 0" class="empty-inbox">Aucune nouvelle invitation.</p>
-          <div class="invitation-card" v-for="invit in invitations" :key="invit.id_invit">
-            <div class="invit-info">
-              <div class="card-bubble" :class="couleur(invit.id_grp)">
-                <PhotoGroupe :nom="invit.nom_grp" :url="invit.url_photo" />
-              </div>
-              <div>
-                <h3>{{ invit.nom_grp }}</h3>
-                <p>Invité par {{ invit.invite_par || 'un ancien membre' }}</p>
-              </div>
+    <BaseModal
+      v-if="isInboxOpen"
+      class="invitations"
+      id-titre="titre-invitations"
+      @fermer="isInboxOpen = false"
+    >
+      <div class="modal-header">
+        <h2 id="titre-invitations">Invitations à rejoindre un groupe</h2>
+        <button class="close-btn" @click="isInboxOpen = false">×</button>
+      </div>
+      <div class="modal-body">
+        <BaseAlerte v-if="inboxError">{{ inboxError }}</BaseAlerte>
+        <p v-if="invitations.length === 0" class="empty-inbox">Aucune nouvelle invitation.</p>
+        <div class="invitation-card" v-for="invit in invitations" :key="invit.id_invit">
+          <div class="invit-info">
+            <div class="card-bubble" :class="couleur(invit.id_grp)">
+              <PhotoGroupe :nom="invit.nom_grp" :url="invit.url_photo" />
             </div>
-            <div class="invit-actions">
-              <button
-                class="btn-accept"
-                :disabled="busyId === invit.id_invit"
-                @click="accepter(invit)"
-              >
-                Accepter
-              </button>
-              <button
-                class="btn-decline"
-                :disabled="busyId === invit.id_invit"
-                @click="refuser(invit)"
-              >
-                Supprimer
-              </button>
+            <div>
+              <h3>{{ invit.nom_grp }}</h3>
+              <p>Invité par {{ invit.invite_par || 'un ancien membre' }}</p>
             </div>
+          </div>
+          <div class="invit-actions">
+            <button
+              class="btn-accept"
+              :disabled="busyId === invit.id_invit"
+              @click="accepter(invit)"
+            >
+              Accepter
+            </button>
+            <button
+              class="btn-decline"
+              :disabled="busyId === invit.id_invit"
+              @click="refuser(invit)"
+            >
+              Supprimer
+            </button>
           </div>
         </div>
       </div>
-    </div>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import { useAction } from '@/composables/useAction'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 
@@ -173,8 +179,8 @@ const store = useGroupesStore()
 
 const isProfileOpen = ref(false)
 const isInboxOpen = ref(false)
-const busyId = ref(null)
-const inboxError = ref('')
+// busyId : invitation en cours de réponse.
+const { enCours: busyId, erreur: inboxError, lancer } = useAction()
 
 const userName = computed(() => auth.user?.nom_user ?? '')
 const userInitial = computed(() => initiale(userName.value))
@@ -192,30 +198,16 @@ const handleLogout = () => {
   router.push('/')
 }
 
-async function accepter(invit) {
-  inboxError.value = ''
-  busyId.value = invit.id_invit
-  try {
+function accepter(invit) {
+  lancer(async () => {
     const groupe = await store.accepter(invit)
     isInboxOpen.value = false
     router.push({ name: 'group', params: { id: groupe.id_grp } })
-  } catch (err) {
-    inboxError.value = err.message
-  } finally {
-    busyId.value = null
-  }
+  }, invit.id_invit)
 }
 
-async function refuser(invit) {
-  inboxError.value = ''
-  busyId.value = invit.id_invit
-  try {
-    await store.refuser(invit)
-  } catch (err) {
-    inboxError.value = err.message
-  } finally {
-    busyId.value = null
-  }
+function refuser(invit) {
+  lancer(() => store.refuser(invit), invit.id_invit)
 }
 
 onMounted(() => {
@@ -471,21 +463,14 @@ button {
 }
 
 /* --- Modale Boîte de réception --- */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
+/* Centrée sur toute la fenêtre, barre de défilement comprise. */
+.invitations {
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
+  padding: 0;
 }
 
-.modal-content {
-  background-color: white;
+.invitations :deep(.modale) {
   border-radius: 20px;
   width: 90%;
   max-width: 550px;
@@ -610,13 +595,8 @@ button {
   cursor: default;
 }
 
-.load-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin: 0 0 16px 0;
-  font-size: 0.9rem;
+.alerte {
+  margin-bottom: 16px;
 }
 
 /* --- Responsivité --- */
@@ -672,7 +652,7 @@ button {
     width: 100%;
     justify-content: flex-start;
   }
-  .modal-content {
+  .invitations :deep(.modale) {
     padding: 24px;
   }
 }

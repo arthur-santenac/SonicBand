@@ -73,14 +73,8 @@
     </div>
 
     <!-- Confirmation -->
-    <div v-if="confirmation" class="modal-overlay" @click.self="fermer">
-      <form
-        class="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        @submit.prevent="valider"
-      >
+    <BaseModal v-if="confirmation" class="confirmation" id-titre="confirm-title" @fermer="fermer">
+      <form @submit.prevent="valider">
         <template v-if="confirmation === 'supprimer'">
           <h2 id="confirm-title">Supprimer « {{ nomGroupe }} » ?</h2>
           <p class="modal-subtitle">
@@ -100,7 +94,7 @@
           </p>
         </template>
 
-        <p v-if="erreur" class="form-error" role="alert">{{ erreur }}</p>
+        <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
 
         <div class="modal-actions">
           <button type="button" class="btn-outline" @click="fermer">Annuler</button>
@@ -109,14 +103,17 @@
           </button>
         </div>
       </form>
-    </div>
+    </BaseModal>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import { useAction } from '@/composables/useAction'
 import { useEnvoiPhoto } from '@/composables/envoiPhoto'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 
@@ -141,8 +138,7 @@ const seulAdmin = computed(() => estAdmin.value && props.nbAdmins !== null && pr
 
 const confirmation = ref(null)
 const saisie = ref('')
-const erreur = ref('')
-const envoi = ref(false)
+const { enCours: envoi, erreur, lancer } = useAction()
 
 const confirmable = computed(
   () =>
@@ -160,20 +156,14 @@ function fermer() {
   if (!envoi.value) confirmation.value = null
 }
 
-async function valider() {
+function valider() {
   if (!confirmable.value) return
-  erreur.value = ''
-  envoi.value = true
-  try {
+  lancer(async () => {
     if (confirmation.value === 'supprimer') await store.supprimer(props.idGrp)
     else await store.quitter(props.idGrp)
     confirmation.value = null
     router.push({ name: 'home' })
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -275,27 +265,11 @@ button:disabled {
   color: #1c1e21;
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  padding: 16px;
-}
-
-.modal {
-  background: white;
-  border-radius: 24px;
-  width: 100%;
+.confirmation :deep(.modale) {
   max-width: 480px;
-  padding: 28px 32px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
-.modal h2 {
+.confirmation h2 {
   margin: 0;
   font-size: 1.3rem;
   font-weight: 700;
@@ -326,16 +300,22 @@ button:disabled {
   background: #f4f5f7;
   border-radius: 12px;
   padding: 11px 14px;
-  font-family: inherit;
+  height: 52px;
+  font: inherit;
   font-size: 0.95rem;
+  color: inherit;
+  outline: none;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
-.form-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  border-radius: 12px;
+.field input::placeholder {
+  color: #8d8e9a;
+}
+
+.alerte {
   padding: 9px 12px;
-  margin: 0 0 12px;
   font-size: 0.85rem;
 }
 

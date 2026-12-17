@@ -28,7 +28,7 @@
             <strong v-else>{{ libelleHeure(evenement.heure_fin) }}</strong>
           </label>
         </div>
-        <p v-if="erreurHoraires" class="form-error" role="alert">{{ erreurHoraires }}</p>
+        <BaseAlerte v-if="erreurHoraires">{{ erreurHoraires }}</BaseAlerte>
       </section>
 
       <section class="card">
@@ -44,7 +44,7 @@
             Tout retirer
           </button>
         </div>
-        <p v-if="erreur" class="form-error" role="alert">{{ erreur }}</p>
+        <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
         <p v-if="chargement" class="muted">Chargement…</p>
         <p v-else-if="setlist.length === 0" class="muted">
           Aucun morceau pour le moment.
@@ -175,6 +175,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { repertoiresApi } from '@/services/repertoires'

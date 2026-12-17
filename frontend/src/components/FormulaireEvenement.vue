@@ -67,8 +67,8 @@
       />
     </label>
 
-    <p v-if="erreur" class="form-error" role="alert">{{ erreur }}</p>
-    <p v-if="succes" class="form-success" role="status">{{ succes }}</p>
+    <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
+    <BaseAlerte v-if="succes" type="succes">{{ succes }}</BaseAlerte>
 
     <div class="actions">
       <button v-if="annulable" type="button" class="btn-outline" @click="emit('annuler')">
@@ -83,6 +83,8 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import { useAction } from '@/composables/useAction'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
@@ -116,8 +118,7 @@ function formulaireVide() {
 }
 
 const form = reactive(formulaireVide())
-const envoi = ref(false)
-const erreur = ref('')
+const { enCours: envoi, erreur, lancer } = useAction()
 const succes = ref('')
 
 // Le jour de fin suit le jour de début s'il se retrouve avant.
@@ -125,16 +126,11 @@ function caler() {
   if (!form.dateFin || form.dateFin < form.dateDebut) form.dateFin = form.dateDebut
 }
 
-async function envoyer() {
-  erreur.value = ''
+function envoyer() {
   succes.value = ''
-  const probleme = erreurFormulaire(form, toIso(new Date()))
-  if (probleme) {
-    erreur.value = probleme
-    return
-  }
-  envoi.value = true
-  try {
+  erreur.value = erreurFormulaire(form, toIso(new Date()))
+  if (erreur.value) return
+  lancer(async () => {
     const evenement = await evenementsApi.creer(auth.token, props.idGrp, corpsEvenement(form))
     succes.value =
       {
@@ -144,11 +140,7 @@ async function envoyer() {
     Object.assign(form, formulaireVide())
     store.rafraichirGroupe(props.idGrp).catch(() => {})
     emit('cree', evenement)
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -237,6 +229,18 @@ input[type='text'] {
   min-width: 0;
 }
 
+.field input {
+  height: 52px;
+  line-height: inherit;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.field input::placeholder {
+  color: #8d8e9a;
+}
+
 input:focus {
   outline: 2px solid #2f6fe0;
   outline-offset: 1px;
@@ -290,21 +294,8 @@ input:focus {
   border: 1px solid #dcdfe4;
 }
 
-.form-error,
-.form-success {
-  border-radius: 12px;
+.alerte {
   padding: 9px 12px;
-  margin: 0 0 12px;
   font-size: 0.85rem;
-}
-
-.form-error {
-  background: #fdf0ef;
-  color: #c0322b;
-}
-
-.form-success {
-  background: #e8f3ec;
-  color: #1e6b3a;
 }
 </style>

@@ -1,13 +1,5 @@
 <template>
-  <AppLayout>
-    <template #header-center>
-      <NavigationGroupe
-        :id-grp="route.params.id"
-        active-tab="dispos"
-        @select="naviguerVersOnglet"
-      />
-    </template>
-
+  <PageGroupe onglet="dispos">
     <main class="main-content">
       <template v-if="groupe">
         <header class="content-header">
@@ -69,37 +61,32 @@
         </p>
       </template>
     </main>
-  </AppLayout>
+  </PageGroupe>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import AppLayout from '@/components/AppLayout.vue'
-import NavigationGroupe from '@/components/NavigationGroupe.vue'
+import PageGroupe from '@/components/PageGroupe.vue'
 import MesDisponibilites from '@/components/MesDisponibilites.vue'
 import DisponibilitesGroupe from '@/components/DisponibilitesGroupe.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useGroupesStore } from '@/stores/groupes'
 import { lundiDe } from '@/utils/semaine'
 
 const route = useRoute()
 const router = useRouter()
 const store = useGroupesStore()
+const { groupe, estAdmin } = useGroupeCourant()
 
 // Semaine affichée, partagée entre « Mes dispos » et « Le groupe ».
 const lundi = ref(lundiDe())
 
-const groupe = computed(() => store.groupes.find((g) => g.id_grp === Number(route.params.id)))
-const estAdmin = computed(() => groupe.value?.mon_role === 'admin')
 const vue = computed(() => (route.query.vue === 'groupe' ? 'groupe' : 'moi'))
 
 function choisirVue(v) {
   router.replace({ query: { ...route.query, vue: v === 'groupe' ? 'groupe' : undefined } })
-}
-
-function naviguerVersOnglet(onglet) {
-  router.push({ name: 'group', params: { id: route.params.id }, query: { tab: onglet } })
 }
 </script>
 

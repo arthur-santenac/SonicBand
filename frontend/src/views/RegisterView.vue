@@ -3,28 +3,21 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import logo from '@/assets/logo.png'
 import '@/assets/auth.css'
+import { useAction } from '@/composables/useAction'
 import { useAuthStore } from '@/stores/auth'
 
 const name = ref('')
 const email = ref('')
 const password = ref('')
-const error = ref('')
-const loading = ref(false)
 const router = useRouter()
 const auth = useAuthStore()
+const { enCours: loading, erreur: error, lancer } = useAction()
 
-const handleRegister = async () => {
-  error.value = ''
-  loading.value = true
-  try {
+const handleRegister = () =>
+  lancer(async () => {
     await auth.register(name.value, email.value, password.value)
     router.push('/home')
-  } catch (err) {
-    error.value = err.message
-  } finally {
-    loading.value = false
-  }
-}
+  })
 
 const goToLogin = () => {
   router.push('/')

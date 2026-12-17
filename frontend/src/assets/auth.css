@@ -1,4 +1,7 @@
-/* Styles partagés des pages Connexion / Inscription (maquette sonicBand) */
+/*
+ * Styles partagés des pages Connexion / Inscription (maquette sonicBand).
+ * Les classes génériques (.field, .link, .btn…) sont limitées à .auth-page.
+ */
 .auth-page {
   --bg: #eff0f5;
   --card: #ffffff;
@@ -58,25 +61,25 @@
   gap: 20px;
 }
 
-.field {
+.auth-page .field {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.field label {
+.auth-page .field label {
   font-size: 14px;
   font-weight: 500;
   color: var(--ink);
 }
 
-.field-row {
+.auth-page .field-row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
 }
 
-.field input {
+.auth-page .field input {
   height: 52px;
   padding: 0 18px;
   font: inherit;
@@ -91,16 +94,16 @@
     background-color 0.15s;
 }
 
-.field input::placeholder {
+.auth-page .field input::placeholder {
   color: #8d8e9a;
 }
 
-.field input:focus {
+.auth-page .field input:focus {
   background: var(--card);
   border-color: var(--ink);
 }
 
-.link {
+.auth-page .link {
   font-size: 13px;
   font-weight: 500;
   color: var(--link);
@@ -108,11 +111,11 @@
   cursor: pointer;
 }
 
-.link:hover {
+.auth-page .link:hover {
   text-decoration: underline;
 }
 
-.btn {
+.auth-page .btn {
   height: 52px;
   width: 100%;
   font: inherit;
@@ -125,24 +128,24 @@
     opacity 0.15s;
 }
 
-.btn-primary {
+.auth-page .btn-primary {
   margin-top: 4px;
   color: #ffffff;
   background: var(--ink);
   border: none;
 }
 
-.btn-primary:hover {
+.auth-page .btn-primary:hover {
   background: #2c2b35;
 }
 
-.btn-secondary {
+.auth-page .btn-secondary {
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--line);
 }
 
-.btn-secondary:hover {
+.auth-page .btn-secondary:hover {
   background: var(--field);
 }
 
@@ -203,7 +206,17 @@
   border-radius: 12px;
 }
 
-.btn:disabled {
+.auth-info {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #1f4e8c;
+  background: #eff5fd;
+  border: 1px solid #c9dcf5;
+  border-radius: 12px;
+}
+
+.auth-page .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }

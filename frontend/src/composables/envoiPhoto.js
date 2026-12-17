@@ -1,26 +1,12 @@
 // Ajouter, changer ou retirer la photo d'un groupe (admins).
-import { ref, toValue } from 'vue'
+import { toValue } from 'vue'
+import { useAction } from '@/composables/useAction'
 import { useGroupesStore } from '@/stores/groupes'
 import { reduirePhoto, verifierPhoto } from '@/utils/photo'
 
 export function useEnvoiPhoto(idGrp) {
   const store = useGroupesStore()
-  const envoi = ref(false)
-  const erreur = ref('')
-
-  async function executer(action) {
-    erreur.value = ''
-    envoi.value = true
-    try {
-      await action()
-      return true
-    } catch (err) {
-      erreur.value = err.message
-      return false
-    } finally {
-      envoi.value = false
-    }
-  }
+  const { enCours: envoi, erreur, lancer } = useAction()
 
   // À brancher sur le @change d'un <input type="file">.
   async function choisir(event) {
@@ -33,11 +19,11 @@ export function useEnvoiPhoto(idGrp) {
       erreur.value = probleme
       return false
     }
-    return executer(async () => store.changerPhoto(toValue(idGrp), await reduirePhoto(fichier)))
+    return lancer(async () => store.changerPhoto(toValue(idGrp), await reduirePhoto(fichier)))
   }
 
   function retirer() {
-    return executer(() => store.retirerPhoto(toValue(idGrp)))
+    return lancer(() => store.retirerPhoto(toValue(idGrp)))
   }
 
   return { envoi, erreur, choisir, retirer }

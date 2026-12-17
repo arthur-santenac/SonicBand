@@ -1,25 +1,17 @@
 <template>
-  <AppLayout>
-    <template #header-center>
-      <NavigationGroupe
-        :id-grp="route.params.id"
-        active-tab="equipement"
-        @select="naviguerVersOnglet"
-      />
-    </template>
-
+  <PageGroupe onglet="equipement">
     <main class="main-content equipment-page">
       <header class="content-header">
         <div>
           <h1>Équipement</h1>
           <p class="subtitle">
-            Tout le matériel de {{ group?.nom_grp || 'ce groupe' }} et à qui il appartient.
+            Tout le matériel de {{ groupe?.nom_grp || 'ce groupe' }} et à qui il appartient.
           </p>
         </div>
         <button
           type="button"
           class="btn-primary"
-          :disabled="loading || !group"
+          :disabled="loading || !groupe"
           @click="openModal('groupe')"
         >
           + Ajouter un équipement du groupe
@@ -31,7 +23,7 @@
       </p>
       <p v-if="loading" class="empty-state" aria-live="polite">Chargement des équipements…</p>
 
-      <template v-else-if="group">
+      <template v-else-if="groupe">
         <section class="equipment-section" aria-labelledby="group-equipment-title">
           <h2 id="group-equipment-title" class="visually-hidden">Équipements du groupe</h2>
           <div class="table-header" aria-hidden="true">
@@ -104,109 +96,94 @@
       </section>
     </main>
 
-    <div v-if="modalType" class="modal-overlay" @click.self="closeModal">
-      <section
-        class="modal-content"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="'equipment-modal-title'"
-      >
-        <div class="modal-header">
-          <h2 id="equipment-modal-title">
-            Ajouter un équipement {{ modalType === 'groupe' ? 'du groupe' : 'personnel' }}
-          </h2>
-        </div>
-        <div class="modal-body">
-          <p class="modal-subtitle">
-            {{
-              modalType === 'groupe'
-                ? 'Il sera enregistré au nom du groupe.'
-                : 'Il sera visible par tous les membres du groupe.'
-            }}
-          </p>
+    <BaseModal
+      v-if="modalType"
+      class="ajout-equipement"
+      id-titre="equipment-modal-title"
+      @fermer="closeModal"
+    >
+      <div class="modal-header">
+        <h2 id="equipment-modal-title">
+          Ajouter un équipement {{ modalType === 'groupe' ? 'du groupe' : 'personnel' }}
+        </h2>
+      </div>
+      <div class="modal-body">
+        <p class="modal-subtitle">
+          {{
+            modalType === 'groupe'
+              ? 'Il sera enregistré au nom du groupe.'
+              : 'Il sera visible par tous les membres du groupe.'
+          }}
+        </p>
 
-          <form @submit.prevent="addEquipment">
-            <div class="form-group">
-              <label for="equipment-name">Nom de l'équipement</label>
-              <input
-                id="equipment-name"
-                v-model="newEquipmentName"
-                type="text"
-                maxlength="255"
-                placeholder="Ex. Table de mixage 12 pistes"
-                class="form-input"
-                required
-                autofocus
-              />
-            </div>
+        <form @submit.prevent="addEquipment">
+          <div class="form-group">
+            <label for="equipment-name">Nom de l'équipement</label>
+            <input
+              id="equipment-name"
+              v-model="newEquipmentName"
+              type="text"
+              maxlength="255"
+              placeholder="Ex. Table de mixage 12 pistes"
+              class="form-input"
+              required
+              autofocus
+            />
+          </div>
 
-            <p v-if="modalError" class="error-message" role="alert">{{ modalError }}</p>
-            <div class="modal-actions">
-              <button type="button" class="btn-secondary" :disabled="busy" @click="closeModal">
-                Annuler
-              </button>
-              <button
-                type="submit"
-                class="btn-primary"
-                :disabled="busy || !newEquipmentName.trim()"
-              >
-                {{ busy ? 'Ajout…' : 'Ajouter' }}
-              </button>
-            </div>
-          </form>
-        </div>
-      </section>
-    </div>
-  </AppLayout>
+          <p v-if="modalError" class="error-message" role="alert">{{ modalError }}</p>
+          <div class="modal-actions">
+            <button type="button" class="btn-secondary" :disabled="busy" @click="closeModal">
+              Annuler
+            </button>
+            <button type="submit" class="btn-primary" :disabled="busy || !newEquipmentName.trim()">
+              {{ busy ? 'Ajout…' : 'Ajouter' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </BaseModal>
+  </PageGroupe>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import AppLayout from '@/components/AppLayout.vue'
-import NavigationGroupe from '@/components/NavigationGroupe.vue'
+import { RouterLink } from 'vue-router'
+import BaseModal from '@/components/ui/BaseModal.vue'
+import PageGroupe from '@/components/PageGroupe.vue'
+import { useAction } from '@/composables/useAction'
+import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { useAuthStore } from '@/stores/auth'
 import { useGroupesStore } from '@/stores/groupes'
 
-const route = useRoute()
-const router = useRouter()
 const auth = useAuthStore()
 const store = useGroupesStore()
+const { idGrp, groupe } = useGroupeCourant()
 const groupEquipment = ref([])
 const myEquipment = ref([])
 const loading = ref(true)
-const busy = ref(false)
 const loadError = ref('') // échec du dernier chargement, effacé dès qu'un chargement réussit
-const errorMessage = ref('') // échec d'une suppression
-const modalError = ref('')
+const { enCours: suppression, erreur: errorMessage, lancer: lancerSuppression } = useAction()
+const { enCours: ajout, erreur: modalError, lancer: lancerAjout } = useAction()
+const busy = computed(() => suppression.value || ajout.value)
 const modalType = ref(null)
 const newEquipmentName = ref('')
 let loadSequence = 0
 let loadedGroupId = null // groupe dont les listes sont affichées
 
-const group = computed(() => store.groupes.find((item) => item.id_grp === Number(route.params.id)))
-
-function naviguerVersOnglet(onglet) {
-  router.push({
-    name: 'group',
-    params: { id: route.params.id },
-    query: { tab: onglet },
-  })
-}
-
 // Si les listes du groupe sont déjà affichées, elles le restent pendant le rechargement,
 // et aussi s'il échoue.
 async function loadEquipment() {
-  const groupId = route.params.id
+  const groupId = idGrp.value
   const sequence = ++loadSequence
   if (!store.charge) {
     loading.value = !store.erreur
     loadError.value = store.erreur
     return
   }
-  if (!group.value) {
+  if (!groupe.value) {
     loading.value = false
     loadedGroupId = null
     groupEquipment.value = []
@@ -240,13 +217,13 @@ async function loadEquipment() {
   }
 }
 
-watch([() => route.params.id, () => store.charge, () => store.erreur], () => loadEquipment(), {
+watch([idGrp, () => store.charge, () => store.erreur], () => loadEquipment(), {
   immediate: true,
 })
 
 useTempsReel(loadEquipment, {
-  idGrp: () => route.params.id,
-  occupe: () => busy.value,
+  idGrp,
+  occupe: busy,
 })
 
 function openModal(type) {
@@ -262,51 +239,33 @@ function closeModal() {
   modalError.value = ''
 }
 
-async function addEquipment() {
+function addEquipment() {
   const name = newEquipmentName.value.trim()
   if (!name || !modalType.value) return
 
-  busy.value = true
-  modalError.value = ''
-  try {
+  lancerAjout(async () => {
     if (modalType.value === 'groupe') {
-      await equipementsApi.ajouterAuGroupe(auth.token, route.params.id, name)
+      await equipementsApi.ajouterAuGroupe(auth.token, idGrp.value, name)
     } else {
       await equipementsApi.ajouterPersonnel(auth.token, name)
     }
     modalType.value = null
     await loadEquipment()
-  } catch (error) {
-    modalError.value = error.message
-  } finally {
-    busy.value = false
-  }
+  })
 }
 
-async function removeGroupEquipment(idEquipement) {
-  busy.value = true
-  errorMessage.value = ''
-  try {
-    await equipementsApi.retirerDuGroupe(auth.token, route.params.id, idEquipement)
+function removeGroupEquipment(idEquipement) {
+  lancerSuppression(async () => {
+    await equipementsApi.retirerDuGroupe(auth.token, idGrp.value, idEquipement)
     await loadEquipment()
-  } catch (error) {
-    errorMessage.value = error.message
-  } finally {
-    busy.value = false
-  }
+  })
 }
 
-async function removeMyEquipment(idEquipement) {
-  busy.value = true
-  errorMessage.value = ''
-  try {
+function removeMyEquipment(idEquipement) {
+  lancerSuppression(async () => {
     await equipementsApi.retirerPersonnel(auth.token, idEquipement)
     await loadEquipment()
-  } catch (error) {
-    errorMessage.value = error.message
-  } finally {
-    busy.value = false
-  }
+  })
 }
 </script>
 
@@ -440,6 +399,7 @@ h2 {
 }
 
 .btn-primary {
+  margin-top: 4px;
   border: 0;
   background: #1c1e21;
   color: #fff;
@@ -501,22 +461,13 @@ h2 {
   clip-path: inset(50%);
 }
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.ajout-equipement {
   padding: 20px;
-  background: rgba(0, 0, 0, 0.4);
 }
 
-.modal-content {
-  width: min(100%, 450px);
+.ajout-equipement :deep(.modale) {
+  max-width: 450px;
   padding: 32px;
-  border-radius: 24px;
-  background: #fff;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
 

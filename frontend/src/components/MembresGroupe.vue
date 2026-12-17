@@ -67,6 +67,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 import { groupesApi } from '@/services/groupes'
+import { useAction } from '@/composables/useAction'
 import { useTempsReel } from '@/composables/useTempsReel'
 
 const props = defineProps({
@@ -94,8 +95,7 @@ const messageErreur = ref(false)
 const monId = computed(() => auth.user?.id_user)
 const peutGerer = computed(() => props.monRole === 'admin')
 const nbAdmins = computed(() => membres.value.filter((m) => m.role === 'admin').length)
-const enCours = ref(null)
-const erreurAction = ref('')
+const { enCours, erreur: erreurAction, lancer } = useAction()
 
 function libelleRole(m) {
   if (m.role === 'admin') return 'Admin'
@@ -115,22 +115,16 @@ function peutChangerRole(m) {
   return true
 }
 
-async function changerRole(m) {
+function changerRole(m) {
   const role = m.role === 'admin' ? 'membre' : 'admin'
   const moi = m.id_user === monId.value
   if (moi && !window.confirm('Tu ne seras plus admin de ce groupe. Continuer ?')) return
-  erreurAction.value = ''
-  enCours.value = m.id_user
-  try {
+  lancer(async () => {
     const maj = await groupesApi.changerRole(auth.token, props.idGrp, m.id_user, role)
     m.role = maj.role
     membres.value.sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1))
     if (moi) store.rafraichirGroupe(props.idGrp).catch(() => {})
-  } catch (err) {
-    erreurAction.value = err.message
-  } finally {
-    enCours.value = null
-  }
+  }, m.id_user)
 }
 
 // `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
@@ -193,7 +187,7 @@ watch(
 )
 useTempsReel(() => charger({ silencieux: true }), {
   idGrp: () => props.idGrp,
-  occupe: () => envoi.value || enCours.value !== null,
+  occupe: () => envoi.value || enCours.value,
 })
 watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
 </script>

@@ -183,6 +183,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useAction } from '@/composables/useAction'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
@@ -200,14 +201,15 @@ const idRepertoire = ref(null)
 const chargement = ref(true)
 const erreur = ref('')
 const message = ref('')
+// Un verrou par type d'envoi (ils peuvent se chevaucher), mais un seul message d'erreur.
+const { enCours: envoiRepertoire, lancer: lancerCreation } = useAction(erreur)
+const { enCours: envoiManuel, lancer: lancerAjout } = useAction(erreur)
+const { enCours: morceauEnSuppression, lancer: lancerSuppression } = useAction(erreur)
+const { enCours: morceauEnEnvoi, lancer: lancerEnvoi } = useAction(erreur)
 const nouveauNom = ref('')
-const envoiRepertoire = ref(false)
 const titreManuel = ref('')
 const artisteManuel = ref('')
 const youtubeManuel = ref('')
-const envoiManuel = ref(false)
-const morceauEnSuppression = ref(null)
-const morceauEnEnvoi = ref(null)
 const fichiersManuels = ref([])
 const champFichiers = ref(null)
 
@@ -230,8 +232,8 @@ useTempsReel(() => charger({ silencieux: true }), {
   occupe: () =>
     envoiRepertoire.value ||
     envoiManuel.value ||
-    morceauEnSuppression.value !== null ||
-    morceauEnEnvoi.value !== null,
+    morceauEnSuppression.value ||
+    morceauEnEnvoi.value,
 })
 
 // `silencieux` : rechargement en temps réel, qui garde l'affichage et les messages.
@@ -253,22 +255,16 @@ async function charger({ silencieux = false } = {}) {
   }
 }
 
-async function creerRepertoire() {
+function creerRepertoire() {
   if (!nouveauNom.value.trim()) return
-  envoiRepertoire.value = true
-  erreur.value = ''
   message.value = ''
-  try {
+  lancerCreation(async () => {
     const repertoire = await repertoiresApi.creer(auth.token, props.idGrp, nouveauNom.value.trim())
     repertoires.value.push(repertoire)
     idRepertoire.value = repertoire.id_rep
     nouveauNom.value = ''
     message.value = 'Répertoire créé.'
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    envoiRepertoire.value = false
-  }
+  })
 }
 
 async function enregistrerMorceau(morceau) {
@@ -347,7 +343,7 @@ async function envoyerPiecesJointes(morceau, fichiers) {
   morceau.pieces_jointes = [...(morceau.pieces_jointes ?? []), ...ajoutees]
 }
 
-async function ajouterAuMorceau(morceau, event) {
+function ajouterAuMorceau(morceau, event) {
   const fichiers = [...event.target.files]
   event.target.value = ''
   if (fichiers.length === 0) return
@@ -358,18 +354,13 @@ async function ajouterAuMorceau(morceau, event) {
     erreur.value = probleme
     return
   }
-  morceauEnEnvoi.value = morceau.id_song
-  try {
+  lancerEnvoi(async () => {
     await envoyerPiecesJointes(morceau, fichiers)
     message.value =
       fichiers.length > 1
         ? `${fichiers.length} fichiers joints à ${morceau.titre_song}.`
         : `${fichiers[0].name} joint à ${morceau.titre_song}.`
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    morceauEnEnvoi.value = null
-  }
+  }, morceau.id_song)
 }
 
 async function telecharger(morceau, pj) {
@@ -414,14 +405,12 @@ async function supprimerPieceJointe(morceau, pj) {
   }
 }
 
-async function ajouterManuellement() {
+function ajouterManuellement() {
   if (!titreManuel.value.trim() || !repertoireActif.value) return
-  envoiManuel.value = true
-  erreur.value = ''
   message.value = ''
   const titre = titreManuel.value.trim()
   const fichiers = [...fichiersManuels.value]
-  try {
+  lancerAjout(async () => {
     const morceau = await enregistrerMorceau({
       titre_song: titre,
       compositeur: artisteManuel.value.trim() || null,
@@ -444,18 +433,12 @@ async function ajouterManuellement() {
       fichiers.length > 0
         ? `${titre} ajouté au répertoire avec ${fichiers.length} pièce${fichiers.length > 1 ? 's' : ''} jointe${fichiers.length > 1 ? 's' : ''}.`
         : `${titre} ajouté au répertoire.`
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    envoiManuel.value = false
-  }
+  })
 }
 
-async function retirerMorceau(morceau) {
-  morceauEnSuppression.value = morceau.id_song
-  erreur.value = ''
+function retirerMorceau(morceau) {
   message.value = ''
-  try {
+  lancerSuppression(async () => {
     await repertoiresApi.retirerMorceau(
       auth.token,
       props.idGrp,
@@ -466,11 +449,7 @@ async function retirerMorceau(morceau) {
       (item) => item.id_song !== morceau.id_song,
     )
     message.value = `${morceau.titre_song} retiré du répertoire.`
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    morceauEnSuppression.value = null
-  }
+  }, morceau.id_song)
 }
 </script>
 

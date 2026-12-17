@@ -8,7 +8,7 @@
         </div>
       </header>
 
-      <p v-if="store.erreur" class="load-error" role="alert">{{ store.erreur }}</p>
+      <BaseAlerte v-if="store.erreur">{{ store.erreur }}</BaseAlerte>
 
       <!-- Grille des groupes -->
       <section class="groups-section">
@@ -46,6 +46,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import AppLayout from '@/components/AppLayout.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -157,13 +158,8 @@ const groups = computed(() =>
   color: #65676b;
 }
 
-.load-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin: 0 0 16px 0;
-  font-size: 0.9rem;
+.alerte {
+  margin-bottom: 16px;
 }
 
 .card-bubble {

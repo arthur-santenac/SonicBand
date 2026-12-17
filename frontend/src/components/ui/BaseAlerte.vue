@@ -1,0 +1,33 @@
+<!-- Message d'erreur ou de succès sur fond coloré. -->
+<template>
+  <p class="alerte" :class="`alerte-${type}`" :role="type === 'erreur' ? 'alert' : 'status'">
+    <slot></slot>
+  </p>
+</template>
+
+<script setup>
+defineProps({
+  // 'erreur' ou 'succes'
+  type: { type: String, default: 'erreur' },
+})
+</script>
+
+<!-- Styles non « scoped » : une page peut ajuster la taille ou la marge avec une règle .alerte. -->
+<style>
+.alerte {
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
+.alerte-erreur {
+  background: #fdf0ef;
+  color: #c0322b;
+}
+
+.alerte-succes {
+  background: #e8f3ec;
+  color: #1e6b3a;
+}
+</style>

@@ -25,12 +25,14 @@ function writeToken(token) {
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(readToken())
   const user = ref(null)
+  const sessionExpiree = ref(false) // affiche l'explication sur la page de connexion
 
   const isAuthenticated = computed(() => Boolean(token.value))
 
   function setSession(data) {
     token.value = data.access_token
     user.value = data.utilisateur
+    sessionExpiree.value = false
     writeToken(data.access_token)
   }
 
@@ -47,8 +49,8 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       user.value = await authApi.moi(token.value)
     } catch (err) {
-      if (err.status === 401) logout()
-      else throw err
+      // 401 : la session est déjà fermée, voir quandSessionExpire dans main.js.
+      if (err.status !== 401) throw err
     }
     return user.value
   }
@@ -60,5 +62,21 @@ export const useAuthStore = defineStore('auth', () => {
     useGroupesStore().vider()
   }
 
-  return { token, user, isAuthenticated, register, login, fetchMe, logout }
+  // Le serveur a refusé le jeton : déconnexion, avec une explication.
+  function expirer() {
+    logout()
+    sessionExpiree.value = true
+  }
+
+  return {
+    token,
+    user,
+    isAuthenticated,
+    sessionExpiree,
+    register,
+    login,
+    fetchMe,
+    logout,
+    expirer,
+  }
 })

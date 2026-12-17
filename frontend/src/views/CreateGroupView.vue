@@ -20,7 +20,7 @@
         </p>
 
         <form id="create-form" class="card" @submit.prevent="creerGroupe">
-          <p v-if="erreur" class="form-error" role="alert">{{ erreur }}</p>
+          <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
           <label for="nom-groupe" class="field-label">Nom du groupe</label>
           <input
             id="nom-groupe"
@@ -88,9 +88,12 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import AppLayout from '@/components/AppLayout.vue'
 import MembresGroupe from '@/components/MembresGroupe.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import { useAction } from '@/composables/useAction'
+import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 import { reduirePhoto, verifierPhoto } from '@/utils/photo'
 
@@ -99,12 +102,10 @@ const router = useRouter()
 const store = useGroupesStore()
 
 const etape = computed(() => (route.name === 'group-musicians' ? 2 : 1))
-const idGrp = computed(() => (route.params.id ? Number(route.params.id) : null))
-const groupe = computed(() => store.groupes.find((g) => g.id_grp === idGrp.value) ?? null)
+const { idGrp, groupe } = useGroupeCourant()
 
 const nom = ref('')
-const erreur = ref('')
-const envoi = ref(false)
+const { enCours: envoi, erreur, lancer } = useAction()
 
 // Photo choisie avant la création : envoyée juste après la création du groupe.
 const inputPhoto = ref(null)
@@ -128,14 +129,12 @@ function photoChoisie(event) {
 
 onBeforeUnmount(() => choisirPhoto(null))
 
-async function creerGroupe() {
-  erreur.value = ''
+function creerGroupe() {
   if (!nom.value.trim()) {
     erreur.value = 'Le nom du groupe est obligatoire.'
     return
   }
-  envoi.value = true
-  try {
+  lancer(async () => {
     const g = await store.creer(nom.value.trim())
     if (photo.value) {
       // Le groupe existe déjà : si la photo ne passe pas, on continue quand même.
@@ -147,11 +146,7 @@ async function creerGroupe() {
       }
     }
     router.push({ name: 'group-musicians', params: { id: g.id_grp } })
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    envoi.value = false
-  }
+  })
 }
 </script>
 
@@ -312,13 +307,8 @@ h1 {
   color: #65676b;
 }
 
-.form-error {
-  background: #fdf0ef;
-  color: #c0322b;
-  padding: 10px 14px;
-  border-radius: 12px;
-  margin: 0 0 16px 0;
-  font-size: 0.9rem;
+.alerte {
+  margin-bottom: 16px;
 }
 
 .actions {
@@ -347,6 +337,7 @@ h1 {
 }
 
 .btn-primary {
+  margin-top: 4px;
   background: #1c1e21;
   color: white;
   border: none;

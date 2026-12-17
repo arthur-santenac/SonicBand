@@ -3,27 +3,20 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import logo from '@/assets/logo.png'
 import '@/assets/auth.css'
+import { useAction } from '@/composables/useAction'
 import { useAuthStore } from '@/stores/auth'
 
 const email = ref('')
 const password = ref('')
-const error = ref('')
-const loading = ref(false)
 const router = useRouter()
 const auth = useAuthStore()
+const { enCours: loading, erreur: error, lancer } = useAction()
 
-const handleLogin = async () => {
-  error.value = ''
-  loading.value = true
-  try {
+const handleLogin = () =>
+  lancer(async () => {
     await auth.login(email.value, password.value)
     router.push('/home')
-  } catch (err) {
-    error.value = err.message
-  } finally {
-    loading.value = false
-  }
-}
+  })
 
 const goToRegister = () => {
   router.push('/register')
@@ -42,6 +35,9 @@ const goToRegister = () => {
 
       <form class="auth-form" @submit.prevent="handleLogin">
         <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+        <p v-else-if="auth.sessionExpiree" class="auth-info" role="status">
+          Ta session a expiré, reconnecte-toi.
+        </p>
 
         <div class="field">
           <label for="email">Adresse e-mail</label>

@@ -1,18 +1,11 @@
 <template>
-  <AppLayout>
-    <template #header-center>
-      <NavigationGroupe :id-grp="route.params.id" active-tab="apercu" @select="allerOnglet" />
-    </template>
-
+  <PageGroupe onglet="apercu">
     <main class="main-content ev-page">
-      <RouterLink
-        class="back-link no-print"
-        :to="{ name: 'group', params: { id: route.params.id } }"
-      >
+      <RouterLink class="back-link no-print" :to="{ name: 'group', params: { id: idGrp } }">
         ‹ Retour à l'aperçu
       </RouterLink>
 
-      <p v-if="erreur" class="load-error no-print" role="alert">{{ erreur }}</p>
+      <BaseAlerte v-if="erreur" class="no-print">{{ erreur }}</BaseAlerte>
       <p v-else-if="!evenement" class="muted">Chargement…</p>
 
       <template v-if="evenement">
@@ -66,21 +59,21 @@
         />
       </template>
     </main>
-  </AppLayout>
+  </PageGroupe>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
-import AppLayout from '@/components/AppLayout.vue'
-import NavigationGroupe from '@/components/NavigationGroupe.vue'
+import { RouterLink, useRoute } from 'vue-router'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import PageGroupe from '@/components/PageGroupe.vue'
 import SetlistEvenement from '@/components/evenement/SetlistEvenement.vue'
 import MaterielEvenement from '@/components/evenement/MaterielEvenement.vue'
 import InfosEvenement from '@/components/evenement/InfosEvenement.vue'
+import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
-import { useGroupesStore } from '@/stores/groupes'
 import {
   libelleDateLongue,
   libelleHoraire,
@@ -96,14 +89,10 @@ const SECTIONS = [
 ]
 
 const route = useRoute()
-const router = useRouter()
 const auth = useAuthStore()
-const store = useGroupesStore()
+const { idGrp, estAdmin } = useGroupeCourant()
 
-const idGrp = computed(() => Number(route.params.id))
 const section = computed(() => route.params.section)
-const groupe = computed(() => store.groupes.find((g) => g.id_grp === idGrp.value))
-const estAdmin = computed(() => groupe.value?.mon_role === 'admin')
 
 const evenement = ref(null)
 const erreur = ref('')
@@ -146,10 +135,6 @@ watch(
 
 // Temps réel : titre, horaires, présences et infos suivent les changements des autres.
 useTempsReel(recharger, { idGrp })
-
-function allerOnglet(onglet) {
-  router.push({ name: 'group', params: { id: route.params.id }, query: { tab: onglet } })
-}
 
 function imprimer() {
   window.print()

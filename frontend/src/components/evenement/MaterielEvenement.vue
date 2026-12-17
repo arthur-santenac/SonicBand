@@ -1,7 +1,7 @@
 <template>
   <div class="ev-grid" :class="{ seul: !estAdmin }">
     <section class="card">
-      <p v-if="erreur" class="form-error" role="alert">{{ erreur }}</p>
+      <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
       <table class="materiel">
         <thead>
           <tr>
@@ -67,6 +67,8 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import { useAction } from '@/composables/useAction'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { evenementsApi } from '@/services/evenements'
@@ -84,8 +86,7 @@ const auth = useAuthStore()
 const materiel = ref([])
 const equipements = ref([])
 const chargement = ref(true)
-const erreur = ref('')
-const occupe = ref(false)
+const { enCours: occupe, erreur, lancer } = useAction()
 const recherche = ref('')
 
 function proprietaire(e) {
@@ -118,19 +119,13 @@ async function charger({ silencieux = false } = {}) {
   }
 }
 
-async function action(appel) {
-  erreur.value = ''
-  occupe.value = true
-  try {
+function action(appel) {
+  lancer(async () => {
     const data = await appel()
     sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
     materiel.value = data
     emit('maj')
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    occupe.value = false
-  }
+  })
 }
 
 function ajouter(e) {
