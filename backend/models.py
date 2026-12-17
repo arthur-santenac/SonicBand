@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     LargeBinary,
@@ -255,6 +256,23 @@ class UtilisateurGroupe(Base):
 
     utilisateur: Mapped["Utilisateur"] = relationship(back_populates="groupes_associes")
     groupe: Mapped["Groupe"] = relationship(back_populates="membres_associes")
+
+
+class MembreFonction(Base):
+    """Rôle d'un musicien dans un groupe (chant, batterie…) : une étiquette, sans droits."""
+
+    __tablename__ = "membre_fonction"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["id_user", "id_grp"],
+            ["utilisateur_groupe.id_user", "utilisateur_groupe.id_grp"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    id_user: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id_grp: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nom_fonction: Mapped[str] = mapped_column(String(50), primary_key=True)
 
 
 class Invitation(Base):

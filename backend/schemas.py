@@ -146,6 +146,27 @@ class MembreOut(BaseModel):
     email_user: str
     role: str
     date_rejoint: datetime | None = None
+    fonctions: list[str] = []
+
+
+class FonctionsIn(BaseModel):
+    """Rôles de musicien : suggestions ou texte libre."""
+
+    fonctions: list[str] = Field(max_length=10)
+
+    @field_validator("fonctions")
+    @classmethod
+    def fonctions_nettoyees(cls, value: list[str]) -> list[str]:
+        par_nom: dict[str, str] = {}
+        for nom in (v.strip() for v in value):
+            if not 1 <= len(nom) <= 50:
+                raise ValueError("Un rôle fait entre 1 et 50 caractères.")
+            par_nom.setdefault(nom.lower(), nom)
+        return list(par_nom.values())
+
+
+class FonctionsOut(BaseModel):
+    fonctions: list[str]
 
 
 class InvitationEnvoyeeOut(BaseModel):

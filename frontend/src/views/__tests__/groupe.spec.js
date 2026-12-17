@@ -179,6 +179,23 @@ describe('onglet Membres', () => {
     expect(groupesApi.retirerMembre).toHaveBeenCalledWith('jeton', 1, 2)
   })
 
+  it('un membre change ses propres rôles de musicien', async () => {
+    vi.spyOn(groupesApi, 'changerFonctions').mockResolvedValue({
+      fonctions: ['Chant', 'Thérémine'],
+    })
+    page = await monterPage('/groups/1?tab=membres', { groupes: MEMBRE })
+    const boutons = [...page.racine.querySelectorAll('.fonctions button')]
+    expect(boutons).toHaveLength(1) // seulement sur sa propre ligne
+    await page.cliquer('+ Ajouter un rôle')
+    await page.cliquer('Chant')
+    await page.saisir('.fonctions input', ' Thérémine ')
+    await page.envoyer('.edition')
+
+    const envoi = ['jeton', 1, 1, ['Chant', 'Thérémine']]
+    expect(groupesApi.changerFonctions).toHaveBeenCalledWith(...envoi)
+    expect(page.racine.querySelector('.member-row .fonctions').textContent).toContain('Thérémine')
+  })
+
   it('un membre voit la liste sans pouvoir la gérer', async () => {
     page = await monterPage('/groups/1?tab=membres', { groupes: MEMBRE })
     expect(page.texte()).toContain('Arthur')

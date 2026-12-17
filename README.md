@@ -11,6 +11,7 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 - **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Un admin peut supprimer le groupe. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin. Un admin peut ajouter une photo au groupe : elle remplace l'initiale partout où le groupe apparaît.
 - **Disponibilités** : chaque musicien saisit ses plages libres (ponctuelles ou chaque semaine). La heat map du groupe montre quand tout le monde est libre. Quand un musicien répond « Je viens » à un évènement, ce créneau devient « occupé » dans ses disponibilités et il n'est plus compté libre pour ses groupes.
 - **Évènements** : les admins fixent une date. Il y a trois types d'évènements : répétition, concert, ou « autre » avec un nom libre (enregistrement, séance photo…). Dans l'Aperçu, chacun répond « Je viens » ou « Je ne peux pas ».
+- **Rôles de musicien** : chant, batterie, technicien son… ou un texte libre, affichés dans l'onglet Membres. Simple étiquette, sans droits.
 - Chaque évènement a trois pages, que tous les membres consultent et que seuls les admins modifient :
   - **Infos pratiques** : heure d'arrivée et lieu, plus autant d'infos que voulu, chacune avec un titre et une description (logement, repas, contact sur place…) ;
   - **Setlist** : on ajoute un répertoire entier d'un coup (ou des morceaux un par un), puis on règle l'ordre. Elle s'exporte en PDF ;
@@ -123,6 +124,7 @@ backend/            API FastAPI
   evenements.py     évènements, réponses, infos pratiques, setlist, matériel
   disponibilites.py disponibilités et heat map du groupe
   repertoires.py    répertoires, morceaux, pièces jointes
+  fonctions.py      rôles de musicien (chant, batterie…)
   equipements.py    matériel des membres et du groupe
   permissions.py    rôles admin / membre
   temps_reel.py     WebSocket : prévient les pages ouvertes qu'une donnée a changé

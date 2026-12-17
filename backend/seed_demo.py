@@ -35,6 +35,7 @@ from backend.models import (
     GroupeEvenement,
     GroupePhoto,
     Invitation,
+    MembreFonction,
     Morceau,
     Participation,
     PieceJointe,
@@ -48,6 +49,18 @@ from backend.models import (
 from backend.security import hash_password
 
 DEMO_PASSWORD = "88888888"
+
+FONCTIONS = {
+    "Freddie Mercury": ("Chant", "Piano"),
+    "Montserrat Caballé": ("Chant",),
+    "Brian May": ("Guitare", "Chœurs"),
+    "Roger Taylor": ("Batterie", "Chœurs"),
+    "John Deacon": ("Basse",),
+    "Frah": ("Chant",),
+    "Samaha Sam": ("Chant", "Percussions"),
+    "Gaspard Augé": ("Clavier", "Lumières"),
+    "Xavier de Rosnay": ("Clavier", "Son"),
+}
 DEMO_USERS = {
     "Freddie Mercury": "freddie.mercury@example.com",
     "Montserrat Caballé": "montserrat.caballe@example.com",
@@ -886,6 +899,15 @@ def seed_demo_data() -> bool:
                         id_grp=groupes[nom_groupe].id_grp,
                         role=role,
                     )
+                )
+                db.flush()
+                db.add_all(
+                    MembreFonction(
+                        id_user=utilisateurs[nom_user].id_user,
+                        id_grp=groupes[nom_groupe].id_grp,
+                        nom_fonction=nom,
+                    )
+                    for nom in FONCTIONS[nom_user]
                 )
 
         for utilisateur in utilisateurs.values():

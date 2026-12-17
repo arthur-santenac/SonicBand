@@ -31,6 +31,12 @@
         <div class="member-info">
           <strong>{{ m.nom_user }}<span v-if="m.id_user === monId"> (toi)</span></strong>
           <span>{{ m.email_user }}</span>
+          <FonctionsMembre
+            :nom="m.nom_user"
+            :fonctions="m.fonctions"
+            :modifiable="peutGerer || m.id_user === monId"
+            :changer="(liste) => changerFonctions(m.id_user, liste)"
+          />
         </div>
         <span class="tag" :class="'tag-' + m.role">{{ libelleRole(m) }}</span>
         <button
@@ -64,6 +70,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import FonctionsMembre from '@/components/groupe/FonctionsMembre.vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 import { groupesApi } from '@/services/groupes'
@@ -126,13 +133,20 @@ function changerRole(m) {
   }, m.id_user)
 }
 
-const { chargement, erreur, charger } = useChargement(
+const { chargement, erreur, charger, ignorerEnCours } = useChargement(
   () => groupesApi.membres(auth.token, props.idGrp),
   (data) => {
     membres.value = data.membres
     invitations.value = data.invitations
   },
 )
+
+async function changerFonctions(idUser, liste) {
+  const maj = await groupesApi.changerFonctions(auth.token, props.idGrp, idUser, liste)
+  ignorerEnCours()
+  const membre = membres.value.find((m) => m.id_user === idUser)
+  if (membre) membre.fonctions = maj.fonctions
+}
 
 async function envoyerInvitation() {
   message.value = ''
@@ -300,7 +314,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   color: var(--texte-fort);
 }
 
-.member-info span {
+.member-info > span {
   font-size: 0.85rem;
   color: var(--texte-doux);
   overflow: hidden;

@@ -114,8 +114,4 @@ watch(
 .section-gap {
   margin-top: 32px;
 }
-
-/* Infobulle : le nom des musiciens qui ont donné cette réponse */
-
-/* Le formulaire apporte déjà son fond blanc et ses marges. */
 </style>

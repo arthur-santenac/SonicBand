@@ -101,6 +101,16 @@ CREATE TABLE Utilisateur_Groupe (
     FOREIGN KEY (id_grp) REFERENCES Groupe(id_grp) ON DELETE CASCADE
 );
 
+-- Rôles d'un musicien dans un groupe (chant, batterie…) : des étiquettes, sans droits.
+CREATE TABLE Membre_Fonction (
+    id_user INT NOT NULL,
+    id_grp INT NOT NULL,
+    nom_fonction VARCHAR(50) NOT NULL,
+    PRIMARY KEY (id_user, id_grp, nom_fonction),
+    FOREIGN KEY (id_user, id_grp)
+        REFERENCES Utilisateur_Groupe(id_user, id_grp) ON DELETE CASCADE
+);
+
 CREATE TABLE Repertoire (
     id_rep SERIAL PRIMARY KEY,
     nom_rep VARCHAR(255) NOT NULL,

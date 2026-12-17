@@ -29,6 +29,14 @@ export const groupesApi = {
       token,
     }),
 
+  // Rôles de musicien (chant, batterie…) : chacun les siens, un admin ceux de tous.
+  changerFonctions: (token, idGrp, idUser, fonctions) =>
+    apiFetch(`/api/groupes/${idGrp}/membres/${idUser}/fonctions`, {
+      method: 'PUT',
+      body: { fonctions },
+      token,
+    }),
+
   inviter: (token, idGrp, email) =>
     apiFetch(`/api/groupes/${idGrp}/invitations`, { method: 'POST', body: { email }, token }),
   annulerInvitation: (token, idGrp, idInvit) =>

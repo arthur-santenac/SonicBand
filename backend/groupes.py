@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, undefer
 from backend.auth import CurrentUser
 from backend.database import get_db
 from backend.evenements import oublier_membre, prochain_evenement, supprimer_evenements
+from backend.fonctions import fonctions_du_groupe
 from backend.models import (
     Equipement,
     EvenementEquipement,
@@ -311,6 +312,7 @@ def membres_groupe(
     id_grp: int, membership: Membership, db: DbSession
 ) -> MembresGroupeOut:
     ordre_role = {ADMIN: 0, MEMBRE: 1}
+    fonctions = fonctions_du_groupe(db, id_grp)
     rows = db.execute(
         select(UtilisateurGroupe, Utilisateur)
         .join(Utilisateur, Utilisateur.id_user == UtilisateurGroupe.id_user)
@@ -325,6 +327,7 @@ def membres_groupe(
                 email_user=u.email_user,
                 role=ug.role or MEMBRE,
                 date_rejoint=ug.date_rejoint,
+                fonctions=fonctions.get(u.id_user, []),
             )
             for ug, u in rows
         ),
@@ -417,6 +420,7 @@ def changer_role(
         email_user=utilisateur.email_user,
         role=cible.role,
         date_rejoint=cible.date_rejoint,
+        fonctions=fonctions_du_groupe(db, id_grp).get(id_user, []),
     )
 
 

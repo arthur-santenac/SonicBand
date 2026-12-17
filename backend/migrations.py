@@ -10,6 +10,7 @@ TABLES_AJOUTEES = (
     "groupe_photo",
     "tentative_connexion",
     "code_verification",
+    "membre_fonction",
 )
 
 COLONNES_AJOUTEES = {
