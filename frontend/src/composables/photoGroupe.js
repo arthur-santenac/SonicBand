@@ -5,14 +5,14 @@
 // adresse locale (blob:). Chaque photo n'est téléchargée qu'une fois : son
 // adresse change quand un admin la remplace.
 import { ref, watch, toValue } from 'vue'
-import { apiBlob } from '@/services/api'
+import { groupesApi } from '@/services/groupes'
 import { useAuthStore } from '@/stores/auth'
 
 const cache = new Map() // url de l'API -> Promise<adresse blob:>
 
 function charger(url, token) {
   if (!cache.has(url)) {
-    const promesse = apiBlob(url, { token }).then((blob) => URL.createObjectURL(blob))
+    const promesse = groupesApi.photo(token, url).then((blob) => URL.createObjectURL(blob))
     // En cas d'échec, on retentera au prochain affichage.
     promesse.catch(() => cache.delete(url))
     cache.set(url, promesse)

@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { apiFetch } from '@/services/api'
+import { authApi } from '@/services/auth'
 import { useGroupesStore } from '@/stores/groupes'
 
 const TOKEN_KEY = 'sonicband_token'
@@ -35,25 +35,17 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function register(nom, email, motDePasse) {
-    const data = await apiFetch('/api/auth/register', {
-      method: 'POST',
-      body: { nom, email, mot_de_passe: motDePasse },
-    })
-    setSession(data)
+    setSession(await authApi.inscrire(nom, email, motDePasse))
   }
 
   async function login(email, motDePasse) {
-    const data = await apiFetch('/api/auth/login', {
-      method: 'POST',
-      body: { email, mot_de_passe: motDePasse },
-    })
-    setSession(data)
+    setSession(await authApi.connecter(email, motDePasse))
   }
 
   async function fetchMe() {
     if (!token.value) return null
     try {
-      user.value = await apiFetch('/api/auth/me', { token: token.value })
+      user.value = await authApi.moi(token.value)
     } catch (err) {
       if (err.status === 401) logout()
       else throw err

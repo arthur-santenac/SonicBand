@@ -1,5 +1,5 @@
 // Appels à l'API des groupes, membres et invitations (voir backend/groupes.py).
-import { apiFetch } from '@/services/api'
+import { apiBlob, apiFetch } from '@/services/api'
 
 export const groupesApi = {
   mesGroupes: (token) => apiFetch('/api/groupes', { token }),
@@ -8,6 +8,8 @@ export const groupesApi = {
   supprimer: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}`, { method: 'DELETE', token }),
   quitter: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}/quitter`, { method: 'POST', token }),
 
+  // `url` : url_photo renvoyée par l'API. Renvoie l'image (Blob).
+  photo: (token, url) => apiBlob(url, { token }),
   // `photo` : image (Blob ou File), déjà réduite par utils/photo.js.
   changerPhoto: (token, idGrp, photo) => {
     const body = new FormData()
