@@ -1,8 +1,10 @@
+import asyncio
 import json
 
 import pytest
 from backend.security import create_access_token
-from backend.temps_reel import diffuseur, evenement_pour
+from backend.temps_reel import diffuseur, evenement_pour, temps_reel
+from fastapi import WebSocket
 from starlette.websockets import WebSocketDisconnect
 
 
@@ -65,3 +67,23 @@ def test_onglet_auteur_pas_notifie_et_lecture_ignoree(ctx):
         assert session.receive_json() == {"type": "maj", "id_grp": None}
     finally:
         ws.__exit__(None, None, None)
+
+
+def test_onglet_ferme_avant_de_s_authentifier():
+    """Le navigateur coupe avant d'envoyer son jeton : aucune erreur ne doit remonter."""
+    recus = iter(
+        [{"type": "websocket.connect"}, {"type": "websocket.disconnect", "code": 1001}]
+    )
+    envoyes = []
+
+    async def receive():
+        return next(recus)
+
+    async def send(message):
+        envoyes.append(message["type"])
+        # Comme uvicorn : écrire sur une connexion déjà coupée lève une OSError.
+        if message["type"] == "websocket.close":
+            raise OSError
+
+    asyncio.run(temps_reel(WebSocket({"type": "websocket"}, receive, send)))
+    assert envoyes == ["websocket.accept", "websocket.close"]

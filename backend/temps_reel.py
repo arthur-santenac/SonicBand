@@ -67,7 +67,7 @@ async def temps_reel(ws: WebSocket) -> None:
     except (TimeoutError, ValueError, AttributeError, WebSocketDisconnect):
         id_user = None
     if id_user is None:
-        with suppress(RuntimeError):
+        with suppress(RuntimeError, WebSocketDisconnect):
             await ws.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
