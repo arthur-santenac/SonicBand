@@ -8,37 +8,32 @@ SonicBand est une application web de gestion de groupes de musique (calendrier, 
 
 ## Commandes
 
-Les commandes backend se lancent depuis la **racine du dépôt** (le paquet s'importe sous le nom `backend.*`), venv activé :
+Le projet se lance **uniquement avec Docker**, depuis la racine du dépôt :
 
 ```bash
-./install.sh                      # première fois : crée backend/venv, installe les dépendances Python et npm
-./start.sh                        # API (:8000) sur SQLite ./db.sqlite3 + frontend (:8080)
-docker compose up -d --build      # les trois services sur PostgreSQL ; pas de rechargement à chaud, reconstruire après un changement
+docker compose up -d --build      # mode dev : front Vite (:8080), API (:8000), PostgreSQL ; rechargement à chaud
+docker compose run --rm tests     # tous les tests backend ; vérifie aussi que l'API se charge
+docker compose run --rm tests python -m pytest backend/tests/test_roles_api.py::test_le_createur_est_admin  # un seul test
+docker compose exec backend python -m backend.seed_demo   # données de démo
 
-source backend/venv/bin/activate
-python -m pytest backend/tests                                              # tous les tests ; vérifie aussi que l'API se charge
-python -m pytest backend/tests/test_roles_api.py::test_le_createur_est_admin  # un seul test
-
-# Données de démo, dans une base neuve (efface la base SQLite locale)
-rm -f db.sqlite3 && DATABASE_URL=sqlite:///./db.sqlite3 python -m backend.seed_demo
-
-ruff format backend && ruff check backend --fix   # Ruff s'installe à part (pipx install ruff)
+docker compose -f docker-compose.prod.yml up -d --build   # mode démo : front compilé servi par nginx (voir .env.example)
 ```
 
-Sans `DATABASE_URL`, le backend vise PostgreSQL sur localhost:5432, pas SQLite. Documentation de l'API : http://localhost:8000/docs.
+Le code est monté en volume en mode dev : ne reconstruire que si les dépendances Python changent. Pour npm, `docker compose restart frontend` suffit. `docker compose down` garde les données ; ne jamais ajouter `-v` sans accord. Documentation de l'API : http://localhost:8000/docs.
 
-Frontend, depuis `frontend/` :
+Frontend, quand le mode dev tourne :
 
 ```bash
-npm run dev                                       # port 8080
-npx vitest run                                    # tous les tests (`npm run test:unit` reste en mode watch)
-npx vitest run src/utils/__tests__/semaine.spec.js  # un fichier ; ajouter -t "nom" pour un seul test
-npm run lint                                      # oxlint + eslint, modifie les fichiers (--fix)
-npm run format                                    # Prettier ; la CI lance format:check
-npm run build
+docker compose exec frontend npx vitest run       # tous les tests (`npm run test:unit` reste en mode watch)
+docker compose exec frontend npx vitest run src/utils/__tests__/semaine.spec.js  # un fichier ; ajouter -t "nom" pour un seul test
+docker compose exec frontend npm run lint         # oxlint + eslint, modifie les fichiers (--fix)
+docker compose exec frontend npm run format       # Prettier ; la CI lance format:check
+docker compose exec frontend npm run build
 ```
 
-La CI (`.github/workflows/ci.yml`) lance pytest, la vérification Prettier, oxlint, eslint, vitest et le build à chaque push. Elle ne lance pas Ruff.
+Les hooks de Claude Code formatent le code depuis l'hôte : ils utilisent Ruff (`pipx install ruff`) et `frontend/node_modules` (`npm ci` dans `frontend/`). Sans eux, ils ne vérifient rien. Pour Ruff à la main : `ruff format backend && ruff check backend --fix`.
+
+La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), la vérification Prettier, oxlint, eslint, vitest et le build à chaque push. Elle ne lance pas Ruff.
 
 ## Règles à ne jamais casser
 
@@ -47,7 +42,7 @@ La CI (`.github/workflows/ci.yml`) lance pytest, la vérification Prettier, oxli
 3. **Login** : même message 401 pour un e-mail inconnu et un mauvais mot de passe. L'e-mail est recherché sans tenir compte de la casse.
 4. **Mots de passe** : uniquement `bcrypt`, via `security.py`. On dit « haché », jamais « chiffré ». Jamais de mot de passe ni de jeton dans les logs ou dans une URL (le WebSocket envoie le jeton dans son premier message).
 5. **Schéma de la base** : un changement touche plusieurs fichiers, sans perte de données (voir « Architecture backend »).
-6. **Suppressions explicites** : SQLite n'applique pas les cascades, le code supprime lui-même les données liées.
+6. **Suppressions** : PostgreSQL supprime les données liées (`ON DELETE CASCADE`). Toute nouvelle clé étrangère doit avoir sa règle `ON DELETE`, dans `init.sql` et dans `models.py`.
 7. **Fichiers binaires** : colonne `deferred`, jamais chargée dans une liste. Limites vérifiées côté serveur : 10 pièces jointes par morceau, 10 Mo par pièce jointe, 5 Mo pour la photo d'un groupe.
 8. **Temps réel** : la notification ne contient que `{"type": "maj", "id_grp": …}`, jamais de données.
 9. **SQL** : toujours via SQLAlchemy (`select()`, paramètres). Jamais de f-string dans une requête ; seule exception, le DDL de `migrations.py`, construit à partir de constantes du code.
@@ -70,11 +65,11 @@ Un module par domaine (`groupes`, `evenements`, `disponibilites`, `repertoires`,
 
 **Changer le schéma** touche plusieurs endroits, car il n'y a pas d'Alembic :
 - `models.py`
-- `database/init.sql`, qui crée le schéma PostgreSQL au premier démarrage de Docker. `create_all` ne tourne que sur SQLite.
-- `migrations.py` (`TABLES_AJOUTEES` / `COLONNES_AJOUTEES`), qui met à jour les bases existantes à chaque démarrage. Doit rester idempotent et marcher sur SQLite et PostgreSQL.
+- `database/init.sql`, qui crée le schéma PostgreSQL au premier démarrage de Docker. Les tests l'utilisent aussi.
+- `migrations.py` (`TABLES_AJOUTEES` / `COLONNES_AJOUTEES`), qui met à jour les bases existantes à chaque démarrage. Doit rester idempotent.
 - Les tests de modèles `test_<table>.py`, qui peuvent vérifier l'ensemble exact des colonnes.
 
-**Suppressions** : les clés étrangères de SQLite ne sont pas activées (pas de `PRAGMA foreign_keys`), donc `ON DELETE CASCADE` ne marche que sur PostgreSQL. Le code supprime les lignes liées à la main (fonctions de suppression de `evenements.py` et `groupes.py`) et nettoie les morceaux et équipements orphelins. Une nouvelle table qui référence un évènement, un groupe, un morceau ou un équipement doit être ajoutée à ces fonctions.
+**Suppressions** : supprimer un groupe, un évènement ou un morceau suffit, la base supprime en cascade les lignes liées. Le code ne gère que ce que la cascade ne sait pas faire : les évènements, morceaux et équipements peuvent être partagés entre groupes, donc on supprime ensuite ceux qui ne servent plus (`_supprimer_groupe` dans `groupes.py`, `_supprimer_si_orphelin` dans `equipements.py`, `retirer_morceau` dans `repertoires.py`). Quand un musicien quitte un groupe, `oublier_membre` (`evenements.py`) efface ses réponses et son matériel des évènements du groupe.
 
 **Disponibilités** (`disponibilites.py`) : une ligne `Disponibilite` est `ponctuelle` (une date), `hebdo` (chaque semaine à partir de `date_dispo`, jusqu'à `date_fin_repet` si renseignée) ou `retiree` (annule une occurrence de la ligne `hebdo` désignée par `id_dispo_type`). Une heure de fin à 23:59 signifie minuit. Les créneaux « occupés » ne sont jamais stockés : ils sont calculés à partir des évènements auxquels l'utilisateur a répondu `present`, tous groupes confondus, et retirés des créneaux libres.
 
@@ -94,11 +89,13 @@ Les composants qui affichent des données du serveur s'abonnent avec `useTempsRe
 - Les stores Pinia ne couvrent que l'authentification et les groupes/invitations de l'utilisateur. Le reste est chargé dans les vues et composants qui l'affichent.
 - `router/index.js` protège les pages avec `meta.requiresAuth` et `meta.guestOnly`.
 - Les photos de groupe exigent le jeton, donc un simple `<img src>` vers l'API échoue : utiliser `usePhotoGroupe` (`composables/photoGroupe.js`), qui télécharge et met en cache des URL blob.
-- Vite redirige `/api` (WebSocket compris) vers le backend ; `API_PROXY_TARGET` change la cible. Le conteneur `frontend` lance le serveur de développement Vite, pas un build de production.
+- Vite redirige `/api` (WebSocket compris) vers le backend ; `API_PROXY_TARGET` change la cible. C'est le cas du mode dev ; en mode démo, nginx (`frontend/nginx.conf`) sert le build et fait cette redirection.
 
 ## Tests backend
 
-Les tests `*_api.py` utilisent la fixture `ctx` (`tests/conftest.py`) : SQLite en mémoire, un groupe créé par Paul (admin) avec Arthur et Louis comme membres. L'authentification est remplacée ; pour changer d'utilisateur : `ctx.courant["id"] = ctx.ids["Arthur"]`.
+Les tests tournent sur PostgreSQL, dans le service `db-test` (en mémoire, sur un réseau séparé de la base de dev). `tests/conftest.py` lit `TEST_DATABASE_URL`, refuse toute base dont le nom ne finit pas par `_test`, et recrée le schéma depuis `database/init.sql` avant chaque test de l'API.
+
+Fixtures : `engine` (base propre), `api` (client et utilisateur courant, base vide) et `ctx` (un groupe créé par Paul, admin, avec Arthur et Louis comme membres). L'authentification est remplacée ; pour changer d'utilisateur : `ctx.courant["id"] = ctx.ids["Arthur"]`.
 
 ## Sous-agents (`.claude/agents/`)
 

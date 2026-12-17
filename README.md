@@ -2,7 +2,7 @@
 
 Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les répétitions et les concerts, préparer les setlists et le matériel, et partager les infos pratiques.
 
-- **Backend** : FastAPI + SQLAlchemy 2 (`backend/`), base PostgreSQL (Docker) ou SQLite (sans Docker).
+- **Backend** : FastAPI + SQLAlchemy 2 (`backend/`), base PostgreSQL 16.
 - **Frontend** : Vue 3 + Vite + Pinia (`frontend/`).
 
 ## Fonctionnalités
@@ -19,88 +19,58 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 - **Équipement** : le matériel de chaque membre et celui du groupe.
 - **Temps réel** : quand un membre modifie quelque chose (évènement, réponse, setlist, dispos, invitation…), les pages ouvertes chez les autres se mettent à jour seules, sans recharger. Une saisie en cours n'est pas écrasée.
 
-## Lancer avec Docker
+## Lancer le projet
 
-Docker lance tout : PostgreSQL, le backend et le frontend. Seul Docker est nécessaire, pas besoin de Python ni de Node :
-
-```bash
-docker compose up -d --build  # application sur http://localhost:8080, API sur http://localhost:8000
-```
-
-Après une modification du code, relancer `docker compose up -d --build` pour reconstruire les conteneurs. `docker compose down` arrête tout. `docker compose ps` affiche l'état des conteneurs. À la première création de la base, `database/init.sql` crée les tables.
-
-## Lancer sans Docker (SQLite)
-
-La première fois :
+Seul Docker est nécessaire :
 
 ```bash
-./install.sh
-```
-
-Ce script crée `backend/venv`, installe les dépendances Python et installe celles du frontend.
-
-Ensuite, à chaque fois :
-
-```bash
-./start.sh
-```
-
-Ce script lance l'API avec la base `db.sqlite3` et le frontend. Ouvre ensuite http://localhost:8080.
-
-Si tu préfères lancer à la main :
-
-```bash
-# Terminal 1 : backend
-source backend/venv/bin/activate
-export DATABASE_URL=sqlite:///./db.sqlite3
-python -m uvicorn backend.main:app --reload
-
-# Terminal 2 : frontend
-cd frontend
-npm run dev
-```
-
-## Données de démonstration avec docker
-
-```bash
-docker compose down -v
 docker compose up -d --build
-docker compose exec backend python -m backend.seed_demo
 ```
 
-Ouvrir http://localhost:8080
+- Application : http://localhost:8080
+- API et sa documentation : http://localhost:8000/docs
 
-## Données de démonstration sans docker
+Le code est monté dans les conteneurs : une modification de `backend/` ou de `frontend/` est prise en compte sans rien relancer. Relance la commande ci-dessus seulement si les dépendances Python changent (`backend/requirements*.txt`) ; pour les dépendances npm, `docker compose restart frontend` suffit.
+
+| But | Commande |
+|---|---|
+| État des conteneurs | `docker compose ps` |
+| Journaux | `docker compose logs -f backend` |
+| Arrêter (les données sont gardées) | `docker compose down` |
+| Ajouter les données de démonstration | `docker compose exec backend python -m backend.seed_demo` |
+
+La commande des données de démonstration affiche les comptes créés et leur mot de passe. Pour repartir d'une base vide, `docker compose down -v` **efface toutes les données**.
+
+### Mode démo
+
+Pour une démonstration, le frontend est compilé et servi par nginx, et seul le port de l'application est ouvert. Ce mode a sa propre base : il ne touche pas aux données de développement.
 
 ```bash
-./install.sh
-rm -f db.sqlite3
-source backend/venv/bin/activate
-DATABASE_URL=sqlite:///./db.sqlite3 python -m backend.seed_demo
-./start.sh
+cp .env.example .env    # puis remplir JWT_SECRET et POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec backend python -m backend.seed_demo   # facultatif
 ```
 
-Ouvrir http://localhost:8080
-
+L'application est sur http://localhost:8080. Si le mode développement tourne en même temps, choisis un autre port avec `DEMO_PORT` dans `.env`. Tous les réglages sont décrits dans `.env.example`.
 
 ## Base de données
 
+- À la première création de la base, `database/init.sql` crée les tables. Les suppressions en cascade (`ON DELETE CASCADE`) sont faites par PostgreSQL.
 - Les modèles SQLAlchemy sont dans `backend/models.py`. Ils correspondent à `database/init.sql`.
-- **Mise à jour automatique d'une base existante** : au démarrage, `backend/migrations.py` ajoute les tables et les colonnes apparues depuis sa création, sans perdre de données. Les anciennes infos pratiques à champs fixes (logement, repas, transport, contact, autres infos) y deviennent des infos libres avec un titre et une description. Ça vaut pour SQLite comme pour PostgreSQL. Avec SQLite, les tables manquantes sont aussi créées au démarrage.
+- **Mise à jour automatique d'une base existante** : au démarrage, `backend/migrations.py` ajoute les tables et les colonnes apparues depuis sa création, sans perdre de données. Les anciennes infos pratiques à champs fixes (logement, repas, transport, contact, autres infos) y deviennent des infos libres avec un titre et une description.
 
 ## Tests
 
 ```bash
-# Backend
-source backend/venv/bin/activate
-python -m pytest backend/tests
+# Backend, sur une base PostgreSQL de test séparée et effacée avant chaque test
+docker compose run --rm tests
+docker compose run --rm tests python -m pytest backend/tests/test_roles_api.py   # un seul fichier
 
-# Frontend
-cd frontend
-npx vitest run        # tests unitaires
-npm run lint          # oxlint + eslint
-npm run format:check  # Prettier
-npm run build
+# Frontend (le mode développement doit tourner)
+docker compose exec frontend npx vitest run        # tests unitaires
+docker compose exec frontend npm run lint          # oxlint + eslint
+docker compose exec frontend npm run format:check  # Prettier
+docker compose exec frontend npm run build
 ```
 
 La CI GitHub (`.github/workflows/ci.yml`) lance tout cela à chaque push.
@@ -120,7 +90,9 @@ backend/            API FastAPI
   temps_reel.py     WebSocket : prévient les pages ouvertes qu'une donnée a changé
   migrations.py     mise à jour d'une base existante
   tests/            tests pytest (fixture commune dans conftest.py)
-database/init.sql   schéma PostgreSQL (Docker)
+database/init.sql   schéma PostgreSQL
+docker-compose.yml       mode développement et tests
+docker-compose.prod.yml  mode démo (frontend compilé, nginx)
 frontend/           application Vue (Vite)
   src/views/        pages (accueil, groupe, évènement, disponibilités…)
   src/components/   composants (formulaires, listes, pages d'un évènement…)

@@ -34,7 +34,7 @@ Objectif : supprimer ce qui ne sert à rien **sans rien casser**. Argument optio
 - `migrations.py`, `database/init.sql`, modèles SQLAlchemy (même sans requête : ils définissent le schéma).
 - Routes d'auth et `/api/auth/me`, la route WebSocket, routes utiles pour `/docs`.
 - Imports dynamiques `() => import(...)` du router, composants enregistrés globalement dans `main.js`.
-- Fichiers de config (`vite.config.*`, `eslint.config.*`, `Dockerfile`, `start.sh`).
+- Fichiers de config (`vite.config.*`, `eslint.config.*`, `Dockerfile`, `docker-compose*.yml`, `nginx.conf`).
 
 ## 4. Rapport puis suppression
 
@@ -45,7 +45,7 @@ Présente un tableau : élément, fichier:ligne, preuve (« 0 référence trouv�
 ## 5. Vérification
 
 - Front : `npm run build` puis `npx eslint src`.
-- Back : `ruff check backend` puis `python -m pytest backend/tests -q` depuis la racine, venv activé (`source backend/venv/bin/activate`).
+- Back : `ruff check backend` puis `docker compose run --rm tests`.
 - Si quelque chose casse, restaure l'élément (`git checkout -- <fichier>`).
 
 ## 6. Bilan
