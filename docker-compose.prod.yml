@@ -1,0 +1,53 @@
+# Mode démo : docker compose -f docker-compose.prod.yml up -d --build
+# Fichier autonome, avec sa propre base : il ne touche pas aux données de développement.
+# JWT_SECRET et POSTGRES_PASSWORD sont obligatoires (voir .env.example).
+
+name: sonicband-demo
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sonicband}
+      POSTGRES_USER: ${POSTGRES_USER:-sonicband}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant, voir .env.example}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: prod
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-sonicband}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-sonicband}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant, voir .env.example}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${DEMO_PORT:-8080},http://127.0.0.1:${DEMO_PORT:-8080}}
+
+  # Seul service publié : nginx sert le front et relaie /api vers le backend.
+  frontend:
+    build:
+      context: ./frontend
+      target: prod
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${DEMO_PORT:-8080}:80"
+
+volumes:
+  postgres_data:

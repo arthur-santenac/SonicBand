@@ -1,0 +1,14 @@
+# Contexte de build du backend : tout est exclu sauf le dossier backend/.
+*
+!backend
+
+backend/venv
+backend/.venv
+backend/tests
+backend/Dockerfile
+backend/ruff.toml
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/*.sqlite3
