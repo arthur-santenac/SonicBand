@@ -164,7 +164,11 @@ CREATE TABLE Participation (
 CREATE TABLE Evenement_Equipement (
     id_event INT NOT NULL,
     id_equipement INT NOT NULL,
+    -- Musicien qui l'apporte, et matériel déjà chargé ou non.
+    apporte_par INT,
+    charge BOOLEAN NOT NULL DEFAULT FALSE,
     PRIMARY KEY (id_event, id_equipement),
+    FOREIGN KEY (apporte_par) REFERENCES Utilisateur(id_user) ON DELETE SET NULL,
     FOREIGN KEY (id_event) REFERENCES Evenement(id_event) ON DELETE CASCADE,
     FOREIGN KEY (id_equipement) REFERENCES Equipement(id_equipement) ON DELETE CASCADE
 );

@@ -13,10 +13,10 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 - **Évènements** : les admins fixent une date. Il y a trois types d'évènements : répétition, concert, ou « autre » avec un nom libre (enregistrement, séance photo…). Un évènement peut se répéter chaque semaine ou toutes les deux semaines (52 dates au maximum) ; chaque date se modifie seule, et se supprime seule ou avec les suivantes. Dans l'Aperçu, chacun répond « Je viens », « Peut-être » ou « Je ne peux pas », avec un commentaire s'il le souhaite. « Peut-être » ne bloque pas ses disponibilités.
 - **Rôles de musicien** : chant, batterie, technicien son… ou un texte libre, affichés dans l'onglet Membres. Simple étiquette, sans droits.
 - **Suivi des concerts** : idée de date, salle non réservée, salle réservée, planifié, en préparation ou assuré. Un admin le change sur la page du concert ; tout le groupe le voit.
-- Chaque évènement a trois pages, que tous les membres consultent et que seuls les admins modifient :
+- Chaque évènement a trois pages, que tous les membres consultent et que seuls les admins modifient (sauf les cases du matériel) :
   - **Infos pratiques** : heure d'arrivée et lieu, plus autant d'infos que voulu, chacune avec un titre et une description (logement, repas, contact sur place…) ;
   - **Setlist** : on ajoute un répertoire entier d'un coup (ou des morceaux un par un), puis on règle l'ordre. La durée totale s'affiche, comparée si besoin à une durée visée. Elle s'exporte en PDF ;
-  - **Matériel** : matériel du groupe et des membres à emporter.
+  - **Matériel** : matériel du groupe et des membres à emporter. Chaque membre coche ce qui est chargé et peut dire « Je l'apporte » ; un admin désigne qui apporte quoi.
 - **Répertoires** : un répertoire par style, avec des morceaux, leur durée, des liens d'écoute et des pièces jointes (partitions, tablatures…).
 - **Équipement** : le matériel de chaque membre et celui du groupe.
 - **Paramètres** : thème clair, sombre ou identique à celui de l'appareil (retenu dans le navigateur).
@@ -127,6 +127,7 @@ backend/            API FastAPI
   suggestions.py    meilleures dates pour le groupe
   repertoires.py    répertoires, morceaux, pièces jointes
   fonctions.py      rôles de musicien (chant, batterie…)
+  materiel.py       matériel d'un évènement : qui l'apporte, ce qui est chargé
   equipements.py    matériel des membres et du groupe
   permissions.py    rôles admin / membre
   temps_reel.py     WebSocket : prévient les pages ouvertes qu'une donnée a changé

@@ -12,6 +12,7 @@ from backend.evenements import router as evenements_router
 from backend.fonctions import router as fonctions_router
 from backend.google import router as google_router
 from backend.groupes import router as groupes_router
+from backend.materiel import router as materiel_router
 from backend.repertoires import router as repertoires_router
 from backend.suggestions import router as suggestions_router
 from backend.temps_reel import MiddlewareTempsReel
@@ -49,6 +50,7 @@ app.include_router(repertoires_router)
 app.include_router(disponibilites_router)
 app.include_router(suggestions_router)
 app.include_router(evenements_router)
+app.include_router(materiel_router)
 app.include_router(temps_reel_router)
 
 

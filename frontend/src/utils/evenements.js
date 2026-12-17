@@ -116,6 +116,13 @@ export function nbMusiciens(ev) {
   return ev.presents.length + ev.peut_etre.length + ev.absents.length + ev.sans_reponse.length
 }
 
+// Ces musiciens, par ordre alphabétique.
+export function tousLesMusiciens(ev) {
+  return [...ev.presents, ...ev.peut_etre, ...ev.absents, ...ev.sans_reponse].sort((a, b) =>
+    a.nom_user.localeCompare(b.nom_user, 'fr'),
+  )
+}
+
 // Nombre de dates d'un évènement récurrent, ou 0 tant que le formulaire est incomplet.
 export function nombreDates(f) {
   if (!f.semaines || !f.dateDebut || !f.jusquAu || f.jusquAu < f.dateDebut) return 0

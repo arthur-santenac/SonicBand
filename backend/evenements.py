@@ -3,17 +3,15 @@ from datetime import date, time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import (
-    Equipement,
     Evenement,
     EvenementEquipement,
     EvenementInfo,
     EvenementMorceau,
-    Groupe,
     GroupeEquipement,
     GroupeEvenement,
     Morceau,
@@ -33,8 +31,6 @@ from backend.schemas import (
     EvenementUpdate,
     InfoEvenementIn,
     InfoEvenementOut,
-    MaterielAjoutIn,
-    MaterielOut,
     MusicienOut,
     ParticipationIn,
     ProchainEvenementOut,
@@ -223,7 +219,7 @@ def _sortie(
     ]
 
 
-def _get_evenement(db: Session, id_grp: int, id_event: int) -> Evenement:
+def get_evenement(db: Session, id_grp: int, id_event: int) -> Evenement:
     evenement = db.scalar(
         _requete_evenements(id_grp).where(Evenement.id_event == id_event)
     )
@@ -241,14 +237,22 @@ def supprimer_evenements(db: Session, ids_event: Collection[int]) -> None:
 def oublier_membre(db: Session, id_user: int, id_grp: int) -> None:
     """Un musicien quitte le groupe (ou en est retiré).
 
-    On efface ses réponses aux évènements du groupe, et son matériel personnel des
-    listes de matériel de ces évènements (sauf s'il appartient aussi au groupe).
+    Dans les évènements du groupe, on efface ses réponses, ce qu'il devait apporter, et
+    son matériel personnel (sauf s'il appartient aussi au groupe).
     """
     ids_event = select(GroupeEvenement.id_event).where(GroupeEvenement.id_grp == id_grp)
     db.execute(
         Participation.__table__.delete().where(
             Participation.id_user == id_user, Participation.id_event.in_(ids_event)
         )
+    )
+    db.execute(
+        update(EvenementEquipement)
+        .where(
+            EvenementEquipement.apporte_par == id_user,
+            EvenementEquipement.id_event.in_(ids_event),
+        )
+        .values(apporte_par=None)
     )
     ses_equipements = select(UtilisateurEquipement.id_equipement).where(
         UtilisateurEquipement.id_user == id_user
@@ -318,7 +322,7 @@ def creer_evenement(
 def detail_evenement(
     id_grp: int, id_event: int, membership: Membership, db: DbSession
 ) -> EvenementOut:
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
 
@@ -331,7 +335,7 @@ def modifier_evenement(
     db: DbSession,
 ) -> EvenementOut:
     """Modifie une seule date : horaires, heure d'arrivée, lieu ou nom (évènement « autre »)."""
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     envoyes = data.model_fields_set
 
     if "heure_arrivee" in envoyes:
@@ -393,7 +397,7 @@ def supprimer_evenement(
         bool, Query(description="Supprimer aussi les dates suivantes de la série")
     ] = False,
 ) -> Response:
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     ids = {id_event}
     if suivants and evenement.id_serie is not None:
         ids.update(
@@ -429,7 +433,7 @@ def repondre(
     membership: Membership,
     db: DbSession,
 ) -> EvenementOut:
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     participation = db.get(Participation, (membership.id_user, id_event))
     if participation is None:
         participation = Participation(id_user=membership.id_user, id_event=id_event)
@@ -462,7 +466,7 @@ def ajouter_info(
     db: DbSession,
 ) -> EvenementOut:
     """Ajoute une info pratique : un titre (ex. « Logement ») et une description."""
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     db.add(
         EvenementInfo(
             id_event=id_event, titre_info=data.titre, description_info=data.description
@@ -481,7 +485,7 @@ def modifier_info(
     membership: GestionnaireMembership,
     db: DbSession,
 ) -> EvenementOut:
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     info = _get_info(db, id_event, id_info)
     info.titre_info, info.description_info = data.titre, data.description
     db.commit()
@@ -496,7 +500,7 @@ def supprimer_info(
     membership: GestionnaireMembership,
     db: DbSession,
 ) -> EvenementOut:
-    evenement = _get_evenement(db, id_grp, id_event)
+    evenement = get_evenement(db, id_grp, id_event)
     db.delete(_get_info(db, id_event, id_info))
     db.commit()
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
@@ -547,7 +551,7 @@ def _renumeroter(db: Session, id_event: int, ordre: list[int]) -> None:
 def lire_setlist(
     id_grp: int, id_event: int, _membership: Membership, db: DbSession
 ) -> list[SetlistMorceauOut]:
-    _get_evenement(db, id_grp, id_event)
+    get_evenement(db, id_grp, id_event)
     return _setlist(db, id_grp, id_event)
 
 
@@ -563,7 +567,7 @@ def ajouter_a_la_setlist(
     _membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
-    _get_evenement(db, id_grp, id_event)
+    get_evenement(db, id_grp, id_event)
     dans_un_repertoire = db.scalar(
         select(RepertoireMorceau.id_song)
         .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
@@ -609,7 +613,7 @@ def ajouter_un_repertoire(
 
     Les morceaux déjà présents restent à leur place (pas de doublon).
     """
-    _get_evenement(db, id_grp, id_event)
+    get_evenement(db, id_grp, id_event)
     repertoire = db.scalar(
         select(Repertoire).where(
             Repertoire.id_rep == id_rep, Repertoire.id_grp == id_grp
@@ -652,7 +656,7 @@ def vider_setlist(
     id_grp: int, id_event: int, _membership: GestionnaireMembership, db: DbSession
 ) -> list[SetlistMorceauOut]:
     """Retire tous les morceaux de la setlist."""
-    _get_evenement(db, id_grp, id_event)
+    get_evenement(db, id_grp, id_event)
     db.execute(
         EvenementMorceau.__table__.delete().where(EvenementMorceau.id_event == id_event)
     )
@@ -668,7 +672,7 @@ def ordonner_setlist(
     _membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
-    _get_evenement(db, id_grp, id_event)
+    get_evenement(db, id_grp, id_event)
     actuels = set(
         db.scalars(
             select(EvenementMorceau.id_song).where(
@@ -696,7 +700,7 @@ def retirer_de_la_setlist(
     _membership: GestionnaireMembership,
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
-    _get_evenement(db, id_grp, id_event)
+    get_evenement(db, id_grp, id_event)
     ligne = db.get(EvenementMorceau, (id_event, id_song))
     if ligne is None:
         raise HTTPException(
@@ -712,127 +716,3 @@ def retirer_de_la_setlist(
     _renumeroter(db, id_event, list(restants))
     db.commit()
     return _setlist(db, id_grp, id_event)
-
-
-def _materiel(db: Session, id_grp: int, id_event: int) -> list[MaterielOut]:
-    groupe = db.get(Groupe, id_grp)
-    equipements = db.scalars(
-        select(Equipement)
-        .join(
-            EvenementEquipement,
-            EvenementEquipement.id_equipement == Equipement.id_equipement,
-        )
-        .where(EvenementEquipement.id_event == id_event)
-    ).all()
-    ids = [e.id_equipement for e in equipements]
-    du_groupe = set(
-        db.scalars(
-            select(GroupeEquipement.id_equipement).where(
-                GroupeEquipement.id_grp == id_grp,
-                GroupeEquipement.id_equipement.in_(ids),
-            )
-        )
-    )
-    proprietaires: dict[int, list[str]] = {i: [] for i in ids}
-    for id_equipement, nom in db.execute(
-        select(UtilisateurEquipement.id_equipement, Utilisateur.nom_user)
-        .join(Utilisateur, Utilisateur.id_user == UtilisateurEquipement.id_user)
-        .where(UtilisateurEquipement.id_equipement.in_(ids))
-        .order_by(Utilisateur.nom_user)
-    ):
-        proprietaires[id_equipement].append(nom)
-    sortie = [
-        MaterielOut(
-            id_equipement=e.id_equipement,
-            nom_equipement=e.nom_equipement,
-            proprietaire=(
-                f"{groupe.nom_grp} (groupe)"
-                if e.id_equipement in du_groupe
-                else ", ".join(proprietaires[e.id_equipement]) or None
-            ),
-            est_equipement_groupe=e.id_equipement in du_groupe,
-        )
-        for e in equipements
-    ]
-    return sorted(
-        sortie,
-        key=lambda m: (
-            m.est_equipement_groupe,
-            (m.proprietaire or "").lower(),
-            m.nom_equipement.lower(),
-        ),
-    )
-
-
-def _equipement_disponible(db: Session, id_grp: int, id_equipement: int) -> bool:
-    """Matériel du groupe, ou matériel personnel d'un membre du groupe."""
-    du_groupe = db.get(GroupeEquipement, (id_grp, id_equipement)) is not None
-    if du_groupe:
-        return True
-    return (
-        db.scalar(
-            select(UtilisateurEquipement.id_equipement)
-            .join(
-                UtilisateurGroupe,
-                UtilisateurGroupe.id_user == UtilisateurEquipement.id_user,
-            )
-            .where(
-                UtilisateurGroupe.id_grp == id_grp,
-                UtilisateurEquipement.id_equipement == id_equipement,
-            )
-            .limit(1)
-        )
-        is not None
-    )
-
-
-@router.get("/evenements/{id_event}/materiel", response_model=list[MaterielOut])
-def lire_materiel(
-    id_grp: int, id_event: int, _membership: Membership, db: DbSession
-) -> list[MaterielOut]:
-    _get_evenement(db, id_grp, id_event)
-    return _materiel(db, id_grp, id_event)
-
-
-@router.post(
-    "/evenements/{id_event}/materiel",
-    response_model=list[MaterielOut],
-    status_code=status.HTTP_201_CREATED,
-)
-def ajouter_materiel(
-    id_grp: int,
-    id_event: int,
-    data: MaterielAjoutIn,
-    _membership: GestionnaireMembership,
-    db: DbSession,
-) -> list[MaterielOut]:
-    _get_evenement(db, id_grp, id_event)
-    if not _equipement_disponible(db, id_grp, data.id_equipement):
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            "Cet équipement n'appartient ni au groupe ni à l'un de ses membres.",
-        )
-    if db.get(EvenementEquipement, (id_event, data.id_equipement)) is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Ce matériel est déjà prévu.")
-    db.add(EvenementEquipement(id_event=id_event, id_equipement=data.id_equipement))
-    db.commit()
-    return _materiel(db, id_grp, id_event)
-
-
-@router.delete(
-    "/evenements/{id_event}/materiel/{id_equipement}", response_model=list[MaterielOut]
-)
-def retirer_materiel(
-    id_grp: int,
-    id_event: int,
-    id_equipement: int,
-    _membership: GestionnaireMembership,
-    db: DbSession,
-) -> list[MaterielOut]:
-    _get_evenement(db, id_grp, id_event)
-    ligne = db.get(EvenementEquipement, (id_event, id_equipement))
-    if ligne is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ce matériel n'est pas prévu.")
-    db.delete(ligne)
-    db.commit()
-    return _materiel(db, id_grp, id_event)

@@ -606,3 +606,12 @@ class MaterielOut(BaseModel):
     nom_equipement: str
     proprietaire: str | None = None
     est_equipement_groupe: bool = False
+    apporte_par: MusicienOut | None = None
+    charge: bool = False
+
+
+class MaterielUpdate(BaseModel):
+    """Seuls les champs envoyés changent ; `apporte_par` null : plus personne."""
+
+    apporte_par: int | None = None
+    charge: bool | None = None

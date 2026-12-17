@@ -55,6 +55,13 @@ export const evenementsApi = {
       body: { id_equipement: idEquipement },
       token,
     }),
+  // `champs` : { charge } ou { apporte_par: id_user | null }.
+  cocherMateriel: (token, idGrp, idEvent, idEquipement, champs) =>
+    apiFetch(url(idGrp, idEvent, `/materiel/${idEquipement}`), {
+      method: 'PATCH',
+      body: champs,
+      token,
+    }),
   retirerMateriel: (token, idGrp, idEvent, idEquipement) =>
     apiFetch(url(idGrp, idEvent, `/materiel/${idEquipement}`), { method: 'DELETE', token }),
 }

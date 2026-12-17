@@ -9,4 +9,6 @@ def test_evenement_equipement_columns():
     assert set(EvenementEquipement.__table__.columns.keys()) == {
         "id_event",
         "id_equipement",
+        "apporte_par",
+        "charge",
     }

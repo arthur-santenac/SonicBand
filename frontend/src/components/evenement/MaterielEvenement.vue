@@ -5,8 +5,8 @@
       <table class="materiel">
         <thead>
           <tr>
-            <th>Matériel prévu ({{ materiel.length }})</th>
-            <th>Membre</th>
+            <th>Matériel chargé ({{ nbCharges }}/{{ materiel.length }})</th>
+            <th>Apporté par</th>
             <th v-if="estAdmin"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
@@ -21,8 +21,47 @@
             </td>
           </tr>
           <tr v-for="m in materiel" :key="m.id_equipement">
-            <td>{{ m.nom_equipement }}</td>
-            <td>{{ m.proprietaire || '—' }}</td>
+            <td>
+              <label class="case" :class="{ charge: m.charge }">
+                <input
+                  type="checkbox"
+                  :checked="m.charge"
+                  :disabled="occupe"
+                  :aria-label="`${m.nom_equipement} chargé`"
+                  @click.prevent="modifier(m, { charge: !m.charge })"
+                />
+                <span>
+                  {{ m.nom_equipement }}
+                  <small>{{ m.proprietaire || '—' }}</small>
+                </span>
+              </label>
+            </td>
+            <td>
+              <select
+                v-if="estAdmin"
+                :value="m.apporte_par?.id_user ?? ''"
+                :disabled="occupe"
+                :aria-label="`Qui apporte ${m.nom_equipement} ?`"
+                @change="designer(m, $event.target)"
+              >
+                <option value="">Personne</option>
+                <option v-for="p in musiciens" :key="p.id_user" :value="p.id_user">
+                  {{ p.nom_user }}
+                </option>
+              </select>
+              <template v-else>
+                <span v-if="m.apporte_par" class="porteur">{{ m.apporte_par.nom_user }}</span>
+                <button
+                  v-if="!m.apporte_par || m.apporte_par.id_user === monId"
+                  type="button"
+                  class="btn-light"
+                  :disabled="occupe"
+                  @click="modifier(m, { apporte_par: m.apporte_par ? null : monId })"
+                >
+                  {{ m.apporte_par ? 'Annuler' : "Je l'apporte" }}
+                </button>
+              </template>
+            </td>
             <td v-if="estAdmin" class="action">
               <button type="button" class="btn-remove" :disabled="occupe" @click="retirer(m)">
                 Retirer
@@ -66,7 +105,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
 import { useChargement } from '@/composables/useChargement'
@@ -74,7 +113,7 @@ import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
-import { normaliser } from '@/utils/evenements'
+import { normaliser, tousLesMusiciens } from '@/utils/evenements'
 
 const props = defineProps({
   idGrp: { type: Number, required: true },
@@ -126,6 +165,29 @@ function ajouter(e) {
       e.id_equipement,
     ),
   )
+}
+
+const monId = computed(() => auth.user?.id_user)
+const nbCharges = computed(() => materiel.value.filter((m) => m.charge).length)
+const musiciens = computed(() => tousLesMusiciens(props.evenement))
+
+function modifier(m, champs) {
+  action(() =>
+    evenementsApi.cocherMateriel(
+      auth.token,
+      props.idGrp,
+      props.evenement.id_event,
+      m.id_equipement,
+      champs,
+    ),
+  )
+}
+
+function designer(m, liste) {
+  const choix = liste.value
+  modifier(m, { apporte_par: choix === '' ? null : Number(choix) })
+  // La liste suit ce qui est enregistré : elle change quand le serveur a répondu.
+  nextTick(() => (liste.value = m.apporte_par?.id_user ?? ''))
 }
 
 function retirer(m) {
@@ -188,8 +250,50 @@ watch(
 }
 
 .materiel td:first-child {
-  width: 55%;
+  width: 50%;
   padding-right: 12px;
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.case input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.case small {
+  display: block;
+  color: var(--texte-doux);
+}
+
+.charge {
+  color: var(--texte-doux);
+  text-decoration: line-through;
+}
+
+.charge small {
+  text-decoration: none;
+}
+
+.porteur {
+  margin-right: 8px;
+}
+
+.materiel select {
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 10px;
+  background: var(--fond);
+  color: var(--texte);
+  font: inherit;
+  font-size: 0.85rem;
 }
 
 .materiel .action {

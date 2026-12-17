@@ -26,6 +26,10 @@ COLONNES_AJOUTEES = {
             "INTEGER REFERENCES disponibilite(id_dispo) ON DELETE CASCADE",
         ),
     ],
+    "evenement_equipement": [
+        ("apporte_par", "INTEGER REFERENCES utilisateur(id_user) ON DELETE SET NULL"),
+        ("charge", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ],
     "morceau": [("duree_song", "INTEGER")],
     "participation": [("commentaire", "VARCHAR(300)")],
     "evenement": [

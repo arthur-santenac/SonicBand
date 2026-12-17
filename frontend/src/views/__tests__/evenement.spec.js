@@ -113,6 +113,32 @@ describe("pages d'un évènement", () => {
     expect(evenementsApi.retirerMateriel).toHaveBeenCalledWith('jeton', 1, 5, 1)
   })
 
+  it('matériel : un membre coche et dit « Je l’apporte », un admin désigne', async () => {
+    const paul = { id_user: 1, nom_user: 'Paul' }
+    vi.spyOn(equipementsApi, 'duGroupe').mockResolvedValue([])
+    vi.spyOn(evenementsApi, 'materiel').mockResolvedValue([AMPLI])
+    vi.spyOn(evenementsApi, 'cocherMateriel')
+      .mockResolvedValueOnce([{ ...AMPLI, apporte_par: paul }])
+      .mockResolvedValue([{ ...AMPLI, apporte_par: paul, charge: true }])
+    page = await monterPage('/groups/1/evenements/5/materiel', { groupes: MEMBRE })
+    await page.cliquer("Je l'apporte")
+    expect(evenementsApi.cocherMateriel).toHaveBeenLastCalledWith('jeton', 1, 5, 1, {
+      apporte_par: 1,
+    })
+    await page.cliquer(page.racine.querySelector('.case input'))
+    expect(evenementsApi.cocherMateriel).toHaveBeenLastCalledWith('jeton', 1, 5, 1, {
+      charge: true,
+    })
+    expect(page.texte()).toContain('Matériel chargé (1/1)')
+    page.demonter()
+
+    page = await monterPage('/groups/1/evenements/5/materiel')
+    await page.saisir('.materiel select', '2')
+    expect(evenementsApi.cocherMateriel).toHaveBeenLastCalledWith('jeton', 1, 5, 1, {
+      apporte_par: 2,
+    })
+  })
+
   it("un évènement supprimé affiche l'erreur", async () => {
     evenementsApi.detail.mockRejectedValue(new ApiError('Évènement introuvable.', 404))
     page = await monterPage('/groups/1/evenements/5/infos')

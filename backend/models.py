@@ -455,6 +455,12 @@ class EvenementEquipement(Base):
     id_equipement: Mapped[int] = mapped_column(
         ForeignKey("equipement.id_equipement", ondelete="CASCADE"), primary_key=True
     )
+    apporte_par: Mapped[int | None] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="SET NULL")
+    )
+    charge: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
 
     evenement: Mapped["Evenement"] = relationship(back_populates="equipements_associes")
     equipement: Mapped["Equipement"] = relationship(
