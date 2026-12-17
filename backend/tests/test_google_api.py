@@ -157,3 +157,20 @@ def test_mot_de_passe_oublie_ferme_un_acces_google_inconnu(client_reel, jeton, b
     assert r.status_code == 204
     r = google_connecte(client_reel, le_sien)
     assert r.json()["utilisateur"]["email_user"] == "intrus@gmail.com"
+
+
+def test_supprimer_un_compte_google_sans_mot_de_passe(client_reel, jeton):
+    session = {
+        "Authorization": f"Bearer {google_connecte(client_reel, jeton()).json()['access_token']}"
+    }
+    url = "/api/auth/compte/supprimer"
+    assert client_reel.post(url, json={}, headers=session).status_code == 400
+    for faux in (
+        jeton(sub="9999"),
+        jeton(iat=datetime.now(UTC) - timedelta(minutes=10)),
+    ):
+        r = client_reel.post(url, json={"credential": faux}, headers=session)
+        assert r.status_code == 400
+    r = client_reel.post(url, json={"credential": jeton()}, headers=session)
+    assert r.status_code == 204
+    assert client_reel.get("/api/auth/me", headers=session).status_code == 401

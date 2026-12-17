@@ -1,11 +1,14 @@
 """Mot de passe oublié, double authentification et réglages (connexion et inscription : auth.py)."""
 
+from datetime import UTC, datetime, timedelta
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 import backend.database
 from backend import courriel
-from backend.auth import CurrentUser, DbSession, find_by_email
+from backend.auth import CurrentUser, DbSession, find_by_email, ouvrir_session
 from backend.codes import (
     ACTIVATION,
     CODE_REFUSE,
@@ -16,17 +19,32 @@ from backend.codes import (
     envoyer_code,
     verifier_code,
 )
-from backend.models import Utilisateur
+from backend.equipements import supprimer_equipements_orphelins
+from backend.evenements import oublier_membre
+from backend.google import verifier_jeton_google
+from backend.groupes import supprimer_donnees_groupe
+from backend.models import (
+    EvenementEquipement,
+    Groupe,
+    GroupeEquipement,
+    Utilisateur,
+    UtilisateurEquipement,
+    UtilisateurGroupe,
+)
+from backend.permissions import ADMIN
 from backend.schemas import (
+    AuthOut,
+    ChangementMotDePasseIn,
     CompteOut,
     DoubleAuthIn,
     NomIn,
     OubliIn,
     RappelsIn,
     ReinitialisationIn,
+    SuppressionCompteIn,
 )
-from backend.security import hash_password
-from backend.tentatives import oublier_essais
+from backend.security import hash_password, verify_password
+from backend.tentatives import compter_essai, oublier_essais
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -76,6 +94,138 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
     user.version_session += 1  # ferme les sessions ouvertes avec l'ancien mot de passe
     db.commit()
     oublier_essais(db, data.email)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _verifier_mot_de_passe(db: Session, user: Utilisateur, mot_de_passe: str) -> None:
+    """Mot de passe redemandé : une session volée ne doit pas suffire. Essais limités."""
+    compter_essai(db, user.email_user)
+    if not verify_password(mot_de_passe, user.mdp_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mot de passe incorrect.")
+    oublier_essais(db, user.email_user)
+
+
+@router.put("/mot-de-passe", response_model=AuthOut)
+def changer_mot_de_passe(
+    data: ChangementMotDePasseIn, user: CurrentUser, db: DbSession
+) -> AuthOut:
+    """Ferme les autres sessions, et renvoie un jeton pour garder celle-ci ouverte."""
+    if user.mdp_hash is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Ton compte n'a pas de mot de passe : utilise « Mot de passe oublié ».",
+        )
+    _verifier_mot_de_passe(db, user, data.actuel)
+    user.mdp_hash = hash_password(data.nouveau)
+    # Calculé par la base : deux changements simultanés donnent deux versions.
+    user.version_session = Utilisateur.version_session + 1
+    db.commit()
+    db.refresh(user)
+    return ouvrir_session(user)
+
+
+DELAI_JETON_GOOGLE = timedelta(minutes=5)
+
+
+def _jeton_google_frais(jeton: str, user: Utilisateur) -> bool:
+    """Jeton du compte Google relié, obtenu à l'instant (pas un ancien jeton réutilisé)."""
+    contenu = verifier_jeton_google(jeton)
+    emis = datetime.fromtimestamp(contenu["iat"], UTC)
+    return (
+        contenu["sub"] == user.google_sub
+        and datetime.now(UTC) - emis <= DELAI_JETON_GOOGLE
+    )
+
+
+def _groupes_sans_autre_admin(db: Session, id_user: int) -> list[str]:
+    """Groupes que l'utilisateur laisserait sans admin, alors qu'il y reste des membres."""
+    autres = UtilisateurGroupe.__table__.alias("autres")
+    nb_admins = (
+        select(func.count())
+        .where(autres.c.id_grp == UtilisateurGroupe.id_grp, autres.c.role == ADMIN)
+        .scalar_subquery()
+    )
+    nb_membres = (
+        select(func.count())
+        .where(autres.c.id_grp == UtilisateurGroupe.id_grp)
+        .scalar_subquery()
+    )
+    return list(
+        db.scalars(
+            select(Groupe.nom_grp)
+            .join(UtilisateurGroupe, UtilisateurGroupe.id_grp == Groupe.id_grp)
+            .where(
+                UtilisateurGroupe.id_user == id_user,
+                UtilisateurGroupe.role == ADMIN,
+                nb_admins == 1,
+                nb_membres > 1,
+            )
+            .order_by(Groupe.nom_grp)
+        )
+    )
+
+
+@router.post("/compte/supprimer", status_code=status.HTTP_204_NO_CONTENT)
+def supprimer_compte(
+    data: SuppressionCompteIn, user: CurrentUser, db: DbSession
+) -> Response:
+    """Supprime le compte, ses groupes sans autre membre et ce qui n'était qu'à lui."""
+    if user.mdp_hash is not None:
+        _verifier_mot_de_passe(db, user, data.mot_de_passe or "")
+    elif not data.credential or not _jeton_google_frais(data.credential, user):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "Confirme avec le compte Google relié."
+        )
+
+    # Verrou sur ses groupes : un autre admin qui part en même temps, ou un nouveau
+    # membre qui arrive, attend la fin de cette suppression.
+    ids_grp = db.scalars(
+        select(UtilisateurGroupe.id_grp).where(
+            UtilisateurGroupe.id_user == user.id_user
+        )
+    ).all()
+    db.execute(
+        select(Groupe.id_grp)
+        .where(Groupe.id_grp.in_(ids_grp))
+        .order_by(Groupe.id_grp)
+        .with_for_update()
+    )
+
+    bloquants = _groupes_sans_autre_admin(db, user.id_user)
+    if bloquants:
+        noms = ", ".join(f"« {nom} »" for nom in bloquants)
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Tu es le seul admin de {noms} : nomme d'abord un autre admin, "
+            "ou supprime le groupe.",
+        )
+
+    for id_grp in ids_grp:
+        nb_membres = db.scalar(
+            select(func.count()).where(UtilisateurGroupe.id_grp == id_grp)
+        )
+        if nb_membres == 1:
+            supprimer_donnees_groupe(db, id_grp)
+        else:
+            oublier_membre(db, user.id_user, id_grp)
+    ids_equipement = db.scalars(
+        select(UtilisateurEquipement.id_equipement).where(
+            UtilisateurEquipement.id_user == user.id_user
+        )
+    ).all()
+    # Son matériel n'est plus apporté nulle part, même dans un évènement partagé.
+    db.execute(
+        delete(EvenementEquipement).where(
+            EvenementEquipement.id_equipement.in_(ids_equipement),
+            EvenementEquipement.id_equipement.not_in(
+                select(GroupeEquipement.id_equipement)
+            ),
+        )
+    )
+    db.delete(user)
+    db.flush()
+    supprimer_equipements_orphelins(db, ids_equipement)
+    db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -79,4 +79,36 @@ describe('paramètres', () => {
     expect(page.racine.querySelector('.subtitle').textContent).toContain('Polo')
     expect(page.texte()).toContain('Nom enregistré.')
   })
+
+  it('change le mot de passe et garde la session', async () => {
+    vi.spyOn(authApi, 'changerMotDePasse').mockResolvedValue({
+      access_token: 'nouveau-jeton',
+      utilisateur: PAUL,
+    })
+    page = await monterPage('/parametres')
+    await page.saisir('#mdp-actuel', 'ancien-mdp')
+    await page.saisir('#mdp-nouveau', 'nouveau-mdp')
+    await page.saisir('#mdp-confirmation', 'autre-mdp')
+    await page.envoyer('.mot-de-passe')
+    expect(page.texte()).toContain('sont différents')
+    expect(authApi.changerMotDePasse).not.toHaveBeenCalled()
+
+    await page.saisir('#mdp-confirmation', 'nouveau-mdp')
+    await page.envoyer('.mot-de-passe')
+    expect(authApi.changerMotDePasse).toHaveBeenCalledWith('jeton', 'ancien-mdp', 'nouveau-mdp')
+    expect(page.auth.token).toBe('nouveau-jeton')
+    expect(page.texte()).toContain('Mot de passe changé.')
+  })
+
+  it('supprime le compte après confirmation du mot de passe', async () => {
+    vi.spyOn(authApi, 'supprimerCompte').mockResolvedValue(null)
+    page = await monterPage('/parametres')
+    await page.cliquer('Supprimer mon compte')
+    expect(authApi.supprimerCompte).not.toHaveBeenCalled()
+    await page.saisir('#mdp-suppression', 'mon-mdp')
+    await page.envoyer('.supprimer-compte form')
+    expect(authApi.supprimerCompte).toHaveBeenCalledWith('jeton', { mot_de_passe: 'mon-mdp' })
+    expect(page.auth.token).toBeNull()
+    expect(page.router.currentRoute.value.name).toBe('login')
+  })
 })

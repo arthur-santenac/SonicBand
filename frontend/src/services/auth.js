@@ -34,6 +34,11 @@ export const authApi = {
     apiFetch('/api/auth/double-auth/code', { method: 'POST', token }),
   reglerDoubleAuth: (token, active, code) =>
     apiFetch('/api/auth/double-auth', { method: 'PUT', token, body: { active, code } }),
+  changerMotDePasse: (token, actuel, nouveau) =>
+    apiFetch('/api/auth/mot-de-passe', { method: 'PUT', token, body: { actuel, nouveau } }),
+  // `preuve` : { mot_de_passe } ou, pour un compte sans mot de passe, { credential } (Google).
+  supprimerCompte: (token, preuve) =>
+    apiFetch('/api/auth/compte/supprimer', { method: 'POST', token, body: preuve }),
   changerNom: (token, nom) => apiFetch('/api/auth/nom', { method: 'PUT', token, body: { nom } }),
   demanderCodeRappels: (token) => apiFetch('/api/auth/rappels/code', { method: 'POST', token }),
   // `code` : demandé seulement pour activer.

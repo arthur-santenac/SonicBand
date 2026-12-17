@@ -16,11 +16,10 @@ from sqlalchemy.orm import Session, undefer
 
 from backend.auth import CurrentUser
 from backend.database import get_db
+from backend.equipements import supprimer_equipements_orphelins
 from backend.evenements import oublier_membre, prochain_evenement, supprimer_evenements
 from backend.fonctions import fonctions_du_groupe
 from backend.models import (
-    Equipement,
-    EvenementEquipement,
     Groupe,
     GroupeEquipement,
     GroupeEvenement,
@@ -29,7 +28,6 @@ from backend.models import (
     Repertoire,
     RepertoireMorceau,
     Utilisateur,
-    UtilisateurEquipement,
     UtilisateurGroupe,
 )
 from backend.permissions import (
@@ -141,7 +139,7 @@ def modifier_groupe(
     return _groupe_out(db, groupe, membership.role)
 
 
-def _supprimer_groupe(db: Session, id_grp: int) -> None:
+def supprimer_donnees_groupe(db: Session, id_grp: int) -> None:
     """Supprime le groupe et ce qui n'appartenait qu'à lui.
 
     La base supprime en cascade les lignes liées au groupe. Les évènements, morceaux et
@@ -170,19 +168,7 @@ def _supprimer_groupe(db: Session, id_grp: int) -> None:
     )
     supprimer_evenements(db, set(ids_event) - partages)
     supprimer_morceaux_orphelins(db, ids_song)
-    db.execute(
-        delete(Equipement).where(
-            Equipement.id_equipement.in_(ids_equipement),
-            *(
-                Equipement.id_equipement.not_in(select(table.id_equipement))
-                for table in (
-                    UtilisateurEquipement,
-                    GroupeEquipement,
-                    EvenementEquipement,
-                )
-            ),
-        )
-    )
+    supprimer_equipements_orphelins(db, ids_equipement)
 
 
 @router.delete("/groupes/{id_grp}", status_code=status.HTTP_204_NO_CONTENT)
@@ -190,7 +176,7 @@ def supprimer_groupe(
     id_grp: int, _membership: GestionnaireMembership, db: DbSession
 ) -> Response:
     """Supprime définitivement le groupe (réservé aux admins)."""
-    _supprimer_groupe(db, id_grp)
+    supprimer_donnees_groupe(db, id_grp)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

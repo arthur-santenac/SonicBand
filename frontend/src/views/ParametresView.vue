@@ -4,11 +4,13 @@
       <h1>Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
       <NomParametres />
+      <MotDePasseParametres />
       <ApparenceParametres />
       <RappelsParametres />
       <CalendrierParametres />
       <DoubleAuthParametres v-if="auth.user?.a_mot_de_passe" />
       <GoogleParametres />
+      <SupprimerCompteParametres />
     </main>
   </AppLayout>
 </template>
@@ -19,8 +21,10 @@ import ApparenceParametres from '@/components/parametres/ApparenceParametres.vue
 import CalendrierParametres from '@/components/parametres/CalendrierParametres.vue'
 import DoubleAuthParametres from '@/components/parametres/DoubleAuthParametres.vue'
 import GoogleParametres from '@/components/parametres/GoogleParametres.vue'
+import MotDePasseParametres from '@/components/parametres/MotDePasseParametres.vue'
 import NomParametres from '@/components/parametres/NomParametres.vue'
 import RappelsParametres from '@/components/parametres/RappelsParametres.vue'
+import SupprimerCompteParametres from '@/components/parametres/SupprimerCompteParametres.vue'
 import { useAuthStore } from '@/stores/auth'
 import '@/assets/parametres.css'
 

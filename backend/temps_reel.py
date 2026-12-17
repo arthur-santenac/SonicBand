@@ -15,8 +15,8 @@ METHODES_MODIFIANTES = {"POST", "PUT", "PATCH", "DELETE"}
 
 # Ces routes ne concernent que leur auteur.
 PREFIXES_IGNORES = ("/api/auth/", "/api/notifications")
-# Le nom affiché, lui, est visible dans tous ses groupes.
-CHEMIN_NOM = "/api/auth/nom"
+# Le nom affiché et le compte, eux, sont visibles dans tous ses groupes.
+CHEMINS_PARTAGES = ("/api/auth/nom", "/api/auth/compte/supprimer")
 CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d+)(?:/|$)")
 DELAI_AUTHENTIFICATION = 10
 
@@ -105,7 +105,7 @@ class MiddlewareTempsReel:
             or not scope["path"].startswith("/api/")
             or (
                 scope["path"].startswith(PREFIXES_IGNORES)
-                and scope["path"] != CHEMIN_NOM
+                and scope["path"] not in CHEMINS_PARTAGES
             )
         ):
             await self.app(scope, receive, send)

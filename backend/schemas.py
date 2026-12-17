@@ -48,6 +48,18 @@ class LoginIn(BaseModel):
     mot_de_passe: str = Field(min_length=1)
 
 
+class ChangementMotDePasseIn(BaseModel):
+    actuel: str = Field(min_length=1)
+    nouveau: MotDePasse
+
+
+class SuppressionCompteIn(BaseModel):
+    """Preuve que c'est bien le titulaire : son mot de passe, ou Google sans mot de passe."""
+
+    mot_de_passe: str | None = Field(default=None, min_length=1)
+    credential: str | None = Field(default=None, min_length=1, max_length=5000)
+
+
 class OubliIn(BaseModel):
     email: EmailStr
 

@@ -1,7 +1,8 @@
+from collections.abc import Collection
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
@@ -21,6 +22,23 @@ from backend.schemas import EquipementIn, EquipementOut
 
 router = APIRouter(prefix="/api", tags=["équipements"])
 DbSession = Annotated[Session, Depends(get_db)]
+
+
+def supprimer_equipements_orphelins(db: Session, ids: Collection[int]) -> None:
+    """Supprime, parmi ces équipements, ceux que plus personne ni aucun évènement n'a."""
+    db.execute(
+        delete(Equipement).where(
+            Equipement.id_equipement.in_(ids),
+            *(
+                Equipement.id_equipement.not_in(select(table.id_equipement))
+                for table in (
+                    UtilisateurEquipement,
+                    GroupeEquipement,
+                    EvenementEquipement,
+                )
+            ),
+        )
+    )
 
 
 def _supprimer_si_orphelin(db: Session, equipement: Equipement) -> None:

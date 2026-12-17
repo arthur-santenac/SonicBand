@@ -67,6 +67,16 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value
   }
 
+  // Les autres sessions sont fermées ; le serveur renvoie un jeton pour garder celle-ci.
+  async function changerMotDePasse(actuel, nouveau) {
+    setSession(await authApi.changerMotDePasse(token.value, actuel, nouveau))
+  }
+
+  async function supprimerCompte(preuve) {
+    await authApi.supprimerCompte(token.value, preuve)
+    logout()
+  }
+
   function logout() {
     token.value = null
     user.value = null
@@ -90,6 +100,8 @@ export const useAuthStore = defineStore('auth', () => {
     loginAvecCode,
     loginGoogle,
     fetchMe,
+    changerMotDePasse,
+    supprimerCompte,
     logout,
     expirer,
   }
