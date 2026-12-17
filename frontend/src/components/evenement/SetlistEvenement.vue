@@ -44,7 +44,7 @@
             Tout retirer
           </button>
         </div>
-        <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
+        <BaseAlerte v-if="erreurAction || erreur">{{ erreurAction || erreur }}</BaseAlerte>
         <p v-if="chargement" class="muted">Chargement…</p>
         <p v-else-if="setlist.length === 0" class="muted">
           Aucun morceau pour le moment.
@@ -176,6 +176,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import { useAction } from '@/composables/useAction'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { repertoiresApi } from '@/services/repertoires'
@@ -200,8 +201,8 @@ const auth = useAuthStore()
 const setlist = ref([])
 const repertoires = ref([])
 const chargement = ref(true)
-const erreur = ref('')
-const occupe = ref(false)
+const erreur = ref('') // échec d'un chargement
+const { enCours: occupe, erreur: erreurAction, lancer } = useAction()
 const filtre = ref(null)
 const recherche = ref('')
 
@@ -237,20 +238,19 @@ async function charger({ silencieux = false } = {}) {
 }
 
 // Après chaque changement, l'API renvoie la setlist à jour.
-async function action(appel) {
-  erreur.value = ''
-  occupe.value = true
-  try {
-    const data = await appel()
-    sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
-    setlist.value = data
-    emit('maj', { ...props.evenement, nb_morceaux: setlist.value.length })
-  } catch (err) {
-    erreur.value = err.message
-    if (err.status === 409) charger()
-  } finally {
-    occupe.value = false
-  }
+function action(appel) {
+  lancer(async () => {
+    try {
+      const data = await appel()
+      sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
+      setlist.value = data
+      emit('maj', { ...props.evenement, nb_morceaux: setlist.value.length })
+    } catch (err) {
+      // 409 : un autre admin a modifié la setlist, on affiche sa version avec le message.
+      if (err.status === 409) await charger({ silencieux: true })
+      throw err
+    }
+  })
 }
 
 const resumeRepertoires = computed(() => resumer(repertoires.value, dansLaSetlist.value))

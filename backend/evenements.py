@@ -635,7 +635,7 @@ def ordonner_setlist(
     if len(data.ordre) != len(set(data.ordre)) or set(data.ordre) != actuels:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "La setlist a changé entre-temps : recharge la page.",
+            "La setlist a changé entre-temps : vérifie l'ordre et recommence.",
         )
     _renumeroter(db, id_event, data.ordre)
     db.commit()
