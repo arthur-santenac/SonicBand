@@ -177,6 +177,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
+import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { repertoiresApi } from '@/services/repertoires'
@@ -200,8 +201,6 @@ const auth = useAuthStore()
 
 const setlist = ref([])
 const repertoires = ref([])
-const chargement = ref(true)
-const erreur = ref('') // échec d'un chargement
 const { enCours: occupe, erreur: erreurAction, lancer } = useAction()
 const filtre = ref(null)
 const recherche = ref('')
@@ -221,28 +220,17 @@ const catalogueFiltre = computed(() =>
   }),
 )
 
-let sequence = 0
-// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
-async function charger({ silencieux = false } = {}) {
-  const n = ++sequence
-  if (!silencieux) chargement.value = true
-  erreur.value = ''
-  try {
-    const data = await evenementsApi.setlist(auth.token, props.idGrp, props.evenement.id_event)
-    if (n === sequence) setlist.value = data
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    chargement.value = false
-  }
-}
+const { chargement, erreur, charger, ignorerEnCours } = useChargement(
+  () => evenementsApi.setlist(auth.token, props.idGrp, props.evenement.id_event),
+  (data) => (setlist.value = data),
+)
 
 // Après chaque changement, l'API renvoie la setlist à jour.
 function action(appel) {
   lancer(async () => {
     try {
       const data = await appel()
-      sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
+      ignorerEnCours()
       setlist.value = data
       emit('maj', { ...props.evenement, nb_morceaux: setlist.value.length })
     } catch (err) {

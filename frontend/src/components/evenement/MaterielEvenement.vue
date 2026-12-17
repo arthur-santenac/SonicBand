@@ -1,7 +1,7 @@
 <template>
   <div class="ev-grid" :class="{ seul: !estAdmin }">
     <section class="card">
-      <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
+      <BaseAlerte v-if="erreurAction || erreur">{{ erreurAction || erreur }}</BaseAlerte>
       <table class="materiel">
         <thead>
           <tr>
@@ -69,6 +69,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
+import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { equipementsApi } from '@/services/equipements'
 import { evenementsApi } from '@/services/evenements'
@@ -85,8 +86,7 @@ const emit = defineEmits(['maj'])
 const auth = useAuthStore()
 const materiel = ref([])
 const equipements = ref([])
-const chargement = ref(true)
-const { enCours: occupe, erreur, lancer } = useAction()
+const { enCours: occupe, erreur: erreurAction, lancer } = useAction()
 const recherche = ref('')
 
 function proprietaire(e) {
@@ -103,26 +103,15 @@ const disponibles = computed(() => {
   )
 })
 
-let sequence = 0
-// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
-async function charger({ silencieux = false } = {}) {
-  const n = ++sequence
-  if (!silencieux) chargement.value = true
-  erreur.value = ''
-  try {
-    const data = await evenementsApi.materiel(auth.token, props.idGrp, props.evenement.id_event)
-    if (n === sequence) materiel.value = data
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    chargement.value = false
-  }
-}
+const { chargement, erreur, charger, ignorerEnCours } = useChargement(
+  () => evenementsApi.materiel(auth.token, props.idGrp, props.evenement.id_event),
+  (data) => (materiel.value = data),
+)
 
 function action(appel) {
   lancer(async () => {
     const data = await appel()
-    sequence += 1 // un rechargement encore en cours ne doit pas écraser ce résultat
+    ignorerEnCours()
     materiel.value = data
     emit('maj')
   })

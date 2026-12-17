@@ -1,0 +1,182 @@
+<!-- Onglet Aperçu : évènements à venir du groupe, réponses et « Fixer une date ». -->
+<template>
+  <section>
+    <div class="section-head">
+      <h2 class="section-title">Prochains événements</h2>
+      <button v-if="estAdmin" type="button" class="btn-dark" @click="formulaireOuvert = true">
+        + Fixer une date
+      </button>
+    </div>
+
+    <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
+    <p v-else-if="chargement" class="empty-state">Chargement…</p>
+    <p v-else-if="evenements.length === 0" class="empty-state">
+      Aucun événement prévu pour le moment.
+      <template v-if="estAdmin">Clique sur « Fixer une date » pour en ajouter un.</template>
+    </p>
+
+    <BaseAlerte v-if="erreurAction">{{ erreurAction }}</BaseAlerte>
+
+    <ul v-if="!chargement && evenements.length" class="events-list">
+      <CarteEvenement
+        v-for="event in evenements"
+        :key="event.id_event"
+        :id-grp="groupe.id_grp"
+        :event="event"
+        :est-admin="estAdmin"
+        :occupe="enCours === event.id_event"
+        @repondre="repondre(event, $event)"
+        @supprimer="supprimer(event)"
+      />
+    </ul>
+
+    <!-- Fixer une date depuis l'aperçu (admins) -->
+    <BaseModal v-if="formulaireOuvert" class="fixer-date" @fermer="formulaireOuvert = false">
+      <FormulaireEvenement
+        :id-grp="groupe.id_grp"
+        annulable
+        @annuler="formulaireOuvert = false"
+        @cree="evenementCree"
+      />
+    </BaseModal>
+  </section>
+</template>
+
+<script setup>
+import { onActivated, ref, watch } from 'vue'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import BaseModal from '@/components/ui/BaseModal.vue'
+import CarteEvenement from '@/components/groupe/CarteEvenement.vue'
+import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import { useAction } from '@/composables/useAction'
+import { useChargement } from '@/composables/useChargement'
+import { useTempsReel } from '@/composables/useTempsReel'
+import { evenementsApi } from '@/services/evenements'
+import { useAuthStore } from '@/stores/auth'
+import { useGroupesStore } from '@/stores/groupes'
+import { libelleJours } from '@/utils/evenements'
+
+const props = defineProps({
+  groupe: { type: Object, required: true },
+  estAdmin: { type: Boolean, default: false },
+})
+
+const auth = useAuthStore()
+const store = useGroupesStore()
+
+const evenements = ref([])
+const { chargement, erreur, charger } = useChargement(
+  () => evenementsApi.aVenir(auth.token, props.groupe.id_grp),
+  (data) => (evenements.value = data),
+)
+const recharger = () => charger({ silencieux: true })
+
+const { enCours, erreur: erreurAction, lancer } = useAction()
+const formulaireOuvert = ref(false)
+
+// La page garde cet onglet en mémoire (KeepAlive) : on recharge à chaque retour.
+onActivated(recharger)
+watch(
+  () => props.groupe.id_grp,
+  () => {
+    evenements.value = []
+    charger()
+  },
+)
+// Les évènements à venir et les réponses des autres se mettent à jour seuls.
+useTempsReel(recharger, { idGrp: () => props.groupe.id_grp, occupe: enCours })
+
+function remplacer(maj) {
+  const i = evenements.value.findIndex((e) => e.id_event === maj.id_event)
+  if (i !== -1) evenements.value[i] = maj
+}
+
+function repondre(event, reponse) {
+  lancer(async () => {
+    remplacer(
+      await evenementsApi.repondre(auth.token, props.groupe.id_grp, event.id_event, reponse),
+    )
+  }, event.id_event)
+}
+
+function supprimer(event) {
+  if (!window.confirm(`Supprimer « ${event.titre} » (${libelleJours(event)}) ?`)) return
+  lancer(async () => {
+    await evenementsApi.supprimer(auth.token, props.groupe.id_grp, event.id_event)
+    evenements.value = evenements.value.filter((e) => e.id_event !== event.id_event)
+    store.rafraichirGroupe(props.groupe.id_grp).catch(() => {})
+  }, event.id_event)
+}
+
+function evenementCree() {
+  formulaireOuvert.value = false
+  recharger()
+}
+</script>
+
+<style scoped>
+button {
+  font-family: inherit;
+}
+
+.section-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #000;
+  margin: 0 0 16px 0;
+}
+
+.empty-state {
+  color: #65676b;
+  font-size: 0.95rem;
+}
+
+.events-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.section-head .section-title {
+  margin: 0;
+}
+
+.btn-dark {
+  background: #111;
+  color: white;
+  border: 1px solid #111;
+  border-radius: 30px;
+  padding: 9px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-dark:hover {
+  background: #000;
+}
+
+/* Infobulle : le nom des musiciens qui ont donné cette réponse */
+
+/* Le formulaire apporte déjà son fond blanc et ses marges. */
+.fixer-date :deep(.modale) {
+  max-width: 420px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 0;
+  background: none;
+  border-radius: 20px;
+}
+</style>

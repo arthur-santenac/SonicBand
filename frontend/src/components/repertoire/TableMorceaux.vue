@@ -1,0 +1,283 @@
+<!-- Morceaux d'un répertoire, avec leurs liens d'écoute et leurs pièces jointes. -->
+<template>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Titre</th>
+          <th scope="col">Artiste</th>
+          <th scope="col">Écouter</th>
+          <th scope="col">Pièces jointes</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="morceau in morceaux" :key="morceau.id_song">
+          <td class="song-title">
+            <img v-if="morceau.url_img" :src="morceau.url_img" alt="" />
+            {{ morceau.titre_song }}
+          </td>
+          <td class="song-artist">{{ morceau.compositeur || 'Artiste inconnu' }}</td>
+          <td>
+            <a
+              v-if="morceau.lien_youtube"
+              :href="morceau.lien_youtube"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ libelleLien(morceau.lien_youtube) }}
+            </a>
+            <span v-else class="no-link">—</span>
+          </td>
+          <td class="song-files">
+            <ul v-if="morceau.pieces_jointes?.length" class="file-list">
+              <li v-for="pj in morceau.pieces_jointes" :key="pj.id_pj" class="file-chip">
+                <button
+                  type="button"
+                  class="file-open"
+                  :title="`Télécharger ${pj.nom_fichier} (${tailleLisible(pj.taille)})`"
+                  @click="emit('telecharger', morceau, pj)"
+                >
+                  <span aria-hidden="true">{{ iconeFichier(pj) }}</span>
+                  {{ pj.nom_fichier }}
+                </button>
+                <button
+                  type="button"
+                  class="file-remove"
+                  :aria-label="`Supprimer ${pj.nom_fichier}`"
+                  title="Supprimer la pièce jointe"
+                  @click="emit('supprimer-fichier', morceau, pj)"
+                >
+                  ×
+                </button>
+              </li>
+            </ul>
+            <label class="file-add" :class="{ busy: envoi === morceau.id_song }">
+              <input
+                type="file"
+                multiple
+                class="sr-only"
+                :disabled="envoi === morceau.id_song"
+                @change="joindre(morceau, $event)"
+              />
+              {{ envoi === morceau.id_song ? 'Envoi…' : '+ Joindre' }}
+            </label>
+          </td>
+          <td class="song-actions">
+            <button
+              type="button"
+              class="btn-delete"
+              :disabled="suppression === morceau.id_song"
+              @click="emit('retirer', morceau)"
+            >
+              {{ suppression === morceau.id_song ? 'Suppression…' : 'Supprimer' }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<script setup>
+import { iconeFichier, tailleLisible } from '@/utils/fichiers'
+
+defineProps({
+  morceaux: { type: Array, required: true },
+  // id du morceau dont on envoie les fichiers, ou false
+  envoi: { type: [Number, Boolean], default: false },
+  // id du morceau en cours de suppression, ou false
+  suppression: { type: [Number, Boolean], default: false },
+})
+const emit = defineEmits(['joindre', 'telecharger', 'supprimer-fichier', 'retirer'])
+
+function joindre(morceau, event) {
+  const fichiers = [...event.target.files]
+  event.target.value = ''
+  if (fichiers.length) emit('joindre', morceau, fichiers)
+}
+
+function libelleLien(url) {
+  try {
+    const hote = new URL(url).hostname.replace(/^www\./, '')
+    if (hote.includes('youtu')) return 'YouTube'
+    if (hote.includes('spotify')) return 'Spotify'
+    if (hote.includes('deezer')) return 'Deezer'
+    if (hote.includes('soundcloud')) return 'SoundCloud'
+    return hote
+  } catch {
+    return 'Lien'
+  }
+}
+</script>
+
+<style scoped>
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #eceef2;
+  font-size: 0.9rem;
+}
+
+th {
+  color: #777d89;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.song-title {
+  min-width: 140px;
+  color: #292a30;
+  font-weight: 600;
+}
+
+.song-title img {
+  width: 38px;
+  height: 38px;
+  margin-right: 8px;
+  border-radius: 6px;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.song-artist,
+.no-link {
+  color: #737986;
+}
+
+td a {
+  color: #292a30;
+  text-decoration: underline;
+}
+
+.song-actions {
+  text-align: right;
+}
+
+.song-files {
+  min-width: 150px;
+}
+
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid #e1e4eb;
+  border-radius: 16px;
+  background: #f6f7fa;
+}
+
+.file-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
+  overflow: hidden;
+  padding: 4px 4px 4px 10px;
+  border: 0;
+  color: #292a30;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-open:hover {
+  text-decoration: underline;
+}
+
+.file-remove {
+  padding: 2px 9px 2px 4px;
+  border: 0;
+  color: #8a8f9b;
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.file-remove:hover {
+  color: #c53930;
+}
+
+.file-add {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px dashed #c8ccd5;
+  border-radius: 16px;
+  color: #5f6470;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.file-add:hover {
+  border-color: #17171c;
+  color: #17171c;
+}
+
+.file-add.busy {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.btn-delete {
+  padding: 7px 12px;
+  border: 1px solid #d84339;
+  border-radius: 22px;
+  color: #c53930;
+  background: white;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  th,
+  td {
+    padding-inline: 6px;
+  }
+
+  .btn-delete {
+    padding: 6px 9px;
+  }
+}
+</style>

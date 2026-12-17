@@ -96,60 +96,21 @@
       </section>
     </main>
 
-    <BaseModal
+    <AjoutEquipement
       v-if="modalType"
-      class="ajout-equipement"
-      id-titre="equipment-modal-title"
-      @fermer="closeModal"
-    >
-      <div class="modal-header">
-        <h2 id="equipment-modal-title">
-          Ajouter un équipement {{ modalType === 'groupe' ? 'du groupe' : 'personnel' }}
-        </h2>
-      </div>
-      <div class="modal-body">
-        <p class="modal-subtitle">
-          {{
-            modalType === 'groupe'
-              ? 'Il sera enregistré au nom du groupe.'
-              : 'Il sera visible par tous les membres du groupe.'
-          }}
-        </p>
-
-        <form @submit.prevent="addEquipment">
-          <div class="form-group">
-            <label for="equipment-name">Nom de l'équipement</label>
-            <input
-              id="equipment-name"
-              v-model="newEquipmentName"
-              type="text"
-              maxlength="255"
-              placeholder="Ex. Table de mixage 12 pistes"
-              class="form-input"
-              required
-              autofocus
-            />
-          </div>
-
-          <p v-if="modalError" class="error-message" role="alert">{{ modalError }}</p>
-          <div class="modal-actions">
-            <button type="button" class="btn-secondary" :disabled="busy" @click="closeModal">
-              Annuler
-            </button>
-            <button type="submit" class="btn-primary" :disabled="busy || !newEquipmentName.trim()">
-              {{ busy ? 'Ajout…' : 'Ajouter' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </BaseModal>
+      :type="modalType"
+      :busy="busy"
+      :erreur="modalError"
+      @ajouter="addEquipment"
+      @fermer="modalType = null"
+    />
   </PageGroupe>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import BaseModal from '@/components/ui/BaseModal.vue'
+import AjoutEquipement from '@/components/AjoutEquipement.vue'
 import PageGroupe from '@/components/PageGroupe.vue'
 import { useAction } from '@/composables/useAction'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
@@ -169,7 +130,6 @@ const { enCours: suppression, erreur: errorMessage, lancer: lancerSuppression } 
 const { enCours: ajout, erreur: modalError, lancer: lancerAjout } = useAction()
 const busy = computed(() => suppression.value || ajout.value)
 const modalType = ref(null)
-const newEquipmentName = ref('')
 let loadSequence = 0
 let loadedGroupId = null // groupe dont les listes sont affichées
 
@@ -228,21 +188,10 @@ useTempsReel(loadEquipment, {
 
 function openModal(type) {
   modalType.value = type
-  newEquipmentName.value = ''
   modalError.value = ''
 }
 
-function closeModal() {
-  if (busy.value) return
-  modalType.value = null
-  newEquipmentName.value = ''
-  modalError.value = ''
-}
-
-function addEquipment() {
-  const name = newEquipmentName.value.trim()
-  if (!name || !modalType.value) return
-
+function addEquipment(name) {
   lancerAjout(async () => {
     if (modalType.value === 'groupe') {
       await equipementsApi.ajouterAuGroupe(auth.token, idGrp.value, name)
@@ -461,60 +410,6 @@ h2 {
   clip-path: inset(50%);
 }
 
-.ajout-equipement {
-  padding: 20px;
-}
-
-.ajout-equipement :deep(.modale) {
-  max-width: 450px;
-  padding: 32px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-}
-
-.modal-header h2 {
-  margin-bottom: 8px;
-  font-size: 1.5rem;
-}
-
-.modal-subtitle {
-  margin: 0 0 24px;
-  color: #65676b;
-  font-size: 0.95rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 24px;
-}
-
-.form-group label {
-  color: #1c1e21;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.form-input {
-  padding: 14px 16px;
-  border: 1px solid #ccd0d5;
-  border-radius: 12px;
-  background: #f8f9fa;
-  font: inherit;
-}
-
-.form-input:focus {
-  border-color: #1c1e21;
-  outline: none;
-  background: #fff;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
 @media (max-width: 768px) {
   .main-content {
     padding: 12px 20px 32px;
@@ -533,14 +428,6 @@ h2 {
   .table-header,
   .equipment-item {
     grid-template-columns: minmax(0, 1fr) 100px;
-  }
-
-  .modal-actions {
-    flex-direction: column-reverse;
-  }
-
-  .modal-actions button {
-    width: 100%;
   }
 }
 </style>

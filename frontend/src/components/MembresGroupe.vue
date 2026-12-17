@@ -68,6 +68,7 @@ import { useAuthStore } from '@/stores/auth'
 import { couleur, initiale, useGroupesStore } from '@/stores/groupes'
 import { groupesApi } from '@/services/groupes'
 import { useAction } from '@/composables/useAction'
+import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 
 const props = defineProps({
@@ -84,8 +85,6 @@ const store = useGroupesStore()
 
 const membres = ref([])
 const invitations = ref([])
-const chargement = ref(true)
-const erreur = ref('')
 
 const email = ref('')
 const envoi = ref(false)
@@ -127,20 +126,13 @@ function changerRole(m) {
   }, m.id_user)
 }
 
-// `silencieux` : rechargement en temps réel, sans afficher « Chargement… ».
-async function charger({ silencieux = false } = {}) {
-  if (!silencieux) chargement.value = true
-  erreur.value = ''
-  try {
-    const data = await groupesApi.membres(auth.token, props.idGrp)
+const { chargement, erreur, charger } = useChargement(
+  () => groupesApi.membres(auth.token, props.idGrp),
+  (data) => {
     membres.value = data.membres
     invitations.value = data.invitations
-  } catch (err) {
-    erreur.value = err.message
-  } finally {
-    chargement.value = false
-  }
-}
+  },
+)
 
 async function envoyerInvitation() {
   message.value = ''

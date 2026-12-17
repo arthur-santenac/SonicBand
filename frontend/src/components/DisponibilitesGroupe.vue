@@ -37,6 +37,7 @@
 import { computed, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import CalendrierSemaine from '@/components/CalendrierSemaine.vue'
+import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
 import { useAuthStore } from '@/stores/auth'
@@ -51,28 +52,25 @@ const emit = defineEmits(['update:lundi'])
 const auth = useAuthStore()
 const membres = ref([])
 const creneaux = ref([])
-const erreur = ref('')
 
 const degrade = degradeHeatmap()
 
-let sequence = 0
-async function charger() {
-  const n = ++sequence
-  erreur.value = ''
-  try {
-    const data = await disponibilitesApi.duGroupe(auth.token, props.idGrp, toIso(props.lundi))
-    if (n !== sequence) return
+const { erreur, charger } = useChargement(
+  () => disponibilitesApi.duGroupe(auth.token, props.idGrp, toIso(props.lundi)),
+  (data) => {
     membres.value = data.membres
     creneaux.value = data.creneaux
-  } catch (err) {
-    if (n === sequence) erreur.value = err.message
-  }
-}
+  },
+)
 
-watch(() => [props.idGrp, toIso(props.lundi)], charger, { immediate: true })
+watch(
+  () => [props.idGrp, toIso(props.lundi)],
+  () => charger(),
+  { immediate: true },
+)
 
 // Temps réel : la carte du groupe suit les dispos des autres membres.
-useTempsReel(charger, { idGrp: () => props.idGrp })
+useTempsReel(() => charger({ silencieux: true }), { idGrp: () => props.idGrp })
 
 const nomsParId = computed(() => new Map(membres.value.map((m) => [m.id_user, m.nom_user])))
 const nonRenseignes = computed(() => membres.value.filter((m) => !m.renseigne))

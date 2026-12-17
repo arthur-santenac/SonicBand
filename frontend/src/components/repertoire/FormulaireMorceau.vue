@@ -1,0 +1,255 @@
+<!-- Ajout d'un morceau au répertoire, avec ses pièces jointes. -->
+<template>
+  <aside class="add-card">
+    <h3>Ajouter un morceau</h3>
+    <form class="manual-form" @submit.prevent="envoyer">
+      <label for="titre-morceau">Titre</label>
+      <input id="titre-morceau" v-model="titre" maxlength="255" required />
+      <label for="artiste-morceau">Artiste</label>
+      <input id="artiste-morceau" v-model="artiste" maxlength="255" />
+      <label for="youtube-morceau">Lien d'écoute (YouTube, Spotify…)</label>
+      <input
+        id="youtube-morceau"
+        v-model="lien"
+        type="url"
+        maxlength="255"
+        placeholder="https://youtube.com/…"
+      />
+      <label for="pj-morceau">Pièces jointes</label>
+      <div class="file-drop">
+        <input id="pj-morceau" type="file" multiple @change="choisirFichiers" />
+        <p class="hint">
+          Partition, tablature, maquette audio, paroles… {{ NB_MAX_PJ }} fichiers de
+          {{ TAILLE_MAX_MO }} Mo maximum.
+        </p>
+        <ul v-if="fichiers.length" class="file-list">
+          <li v-for="(f, i) in fichiers" :key="i" class="file-chip">
+            <span class="file-open static">
+              <span aria-hidden="true">{{
+                iconeFichier({ type_mime: f.type, nom_fichier: f.name })
+              }}</span>
+              {{ f.name }}
+            </span>
+            <button
+              type="button"
+              class="file-remove"
+              :aria-label="`Ne pas joindre ${f.name}`"
+              @click="fichiers.splice(i, 1)"
+            >
+              ×
+            </button>
+          </li>
+        </ul>
+      </div>
+      <button type="submit" class="btn-primary" :disabled="envoi">
+        {{ envoi ? 'Ajout…' : 'Ajouter au répertoire' }}
+      </button>
+    </form>
+  </aside>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import { NB_MAX_PJ, TAILLE_MAX_MO, iconeFichier, verifierFichiers } from '@/utils/fichiers'
+
+defineProps({
+  envoi: { type: Boolean, default: false },
+})
+// `probleme` : message d'erreur à afficher, ou '' pour l'effacer.
+const emit = defineEmits(['ajouter', 'probleme'])
+
+const titre = ref('')
+const artiste = ref('')
+const lien = ref('')
+const fichiers = ref([])
+
+function choisirFichiers(event) {
+  const nouveaux = [...fichiers.value, ...event.target.files]
+  event.target.value = ''
+  const probleme = verifierFichiers(nouveaux)
+  emit('probleme', probleme)
+  if (!probleme) fichiers.value = nouveaux
+}
+
+function envoyer() {
+  if (!titre.value.trim()) return
+  const morceau = {
+    titre_song: titre.value.trim(),
+    compositeur: artiste.value.trim() || null,
+    lien_youtube: lien.value.trim() || null,
+    url_img: null,
+  }
+  emit('ajouter', morceau, [...fichiers.value])
+}
+
+// Appelé par le répertoire une fois le morceau enregistré.
+function vider() {
+  titre.value = ''
+  artiste.value = ''
+  lien.value = ''
+  fichiers.value = []
+}
+
+defineExpose({ vider })
+</script>
+
+<style scoped>
+.manual-form input {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #e1e4eb;
+  border-radius: 12px;
+  color: #202127;
+  background: #f6f7fa;
+  font: inherit;
+}
+
+.btn-primary {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 22px;
+  color: white;
+  background: #17171c;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.add-card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e6e8ed;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 3%);
+}
+
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid #e1e4eb;
+  border-radius: 16px;
+  background: #f6f7fa;
+}
+
+.file-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
+  overflow: hidden;
+  padding: 4px 4px 4px 10px;
+  border: 0;
+  color: #292a30;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.file-open:hover {
+  text-decoration: underline;
+}
+
+.file-open.static {
+  cursor: default;
+  text-decoration: none;
+}
+
+.file-remove {
+  padding: 2px 9px 2px 4px;
+  border: 0;
+  color: #8a8f9b;
+  background: none;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.file-remove:hover {
+  color: #c53930;
+}
+
+.file-drop {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed #d4d8e0;
+  border-radius: 12px;
+  background: #fafbfc;
+}
+
+.file-drop input[type='file'] {
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  background: none;
+  font-size: 0.85rem;
+}
+
+.file-drop .hint {
+  margin: 0;
+  color: #747987;
+  font-size: 0.78rem;
+}
+
+.file-drop .file-list {
+  margin: 0;
+}
+
+.add-card h3 {
+  margin: 0 0 16px;
+  color: #22232a;
+  font-size: 1.05rem;
+}
+
+.manual-form {
+  display: grid;
+  gap: 8px;
+}
+
+.manual-form label {
+  margin-top: 4px;
+  color: #34353b;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.manual-form .btn-primary {
+  width: 100%;
+  margin-top: 4px;
+}
+
+@media (max-width: 1000px) {
+  .add-card {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .add-card {
+    padding: 16px;
+  }
+}
+</style>
