@@ -326,13 +326,13 @@ describe('onglet Répertoires', () => {
     vi.spyOn(repertoiresApi, 'retirerMorceau').mockResolvedValue(null)
     vi.spyOn(repertoiresApi, 'creer').mockResolvedValue({ id_rep: 3, nom_rep: 'Pop', morceaux: [] })
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
-    await page.cliquer(page.racine.querySelector('.song-actions .btn-delete'))
+    await page.cliquer(page.racine.querySelector('.song-actions .btn-danger'))
     expect(page.texte()).toContain('Aucun morceau pour le moment')
     await page.cliquer('Annuler')
     expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo')
     expect(repertoiresApi.retirerMorceau).not.toHaveBeenCalled()
 
-    await page.cliquer(page.racine.querySelector('.song-actions .btn-delete'))
+    await page.cliquer(page.racine.querySelector('.song-actions .btn-danger'))
     expect(page.texte()).toContain('Innuendo retiré du répertoire.')
 
     await page.saisir('#nouveau-repertoire', 'Pop')
@@ -380,10 +380,10 @@ describe('onglet Membres', () => {
     await page.cliquer('Nommer admin')
     expect(groupesApi.changerRole).toHaveBeenCalledWith('jeton', QUEEN.code_grp, 2, 'admin')
 
-    await page.cliquer(page.racine.querySelectorAll('.member-row .btn-remove')[0])
+    await page.cliquer(page.racine.querySelectorAll('.member-row .btn-danger')[0])
     await page.cliquer(page.racine.querySelector('.confirmation-modale button')) // Annuler
     expect(groupesApi.retirerMembre).not.toHaveBeenCalled()
-    await page.cliquer(page.racine.querySelectorAll('.member-row .btn-remove')[0])
+    await page.cliquer(page.racine.querySelectorAll('.member-row .btn-danger')[0])
     await page.cliquer(page.racine.querySelector('.confirmation-modale .danger'))
     expect(groupesApi.retirerMembre).toHaveBeenCalledWith('jeton', QUEEN.code_grp, 2)
   })
@@ -428,7 +428,7 @@ describe('onglet Membres', () => {
     expect(page.texte()).toContain('Arthur')
     expect(page.racine.querySelector('.invite-form')).toBeNull()
     expect(page.racine.querySelector('.identite')).toBeNull()
-    expect(page.racine.querySelector('.member-row .btn-remove')).toBeNull()
+    expect(page.racine.querySelector('.member-row .btn-danger')).toBeNull()
   })
 })
 

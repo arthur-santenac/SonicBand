@@ -140,24 +140,24 @@
     opacity 0.15s;
 }
 
-.auth-page .btn-primary {
+.auth-page .btn-dark {
   margin-top: 4px;
   color: var(--sur-bouton);
   background: var(--ink);
   border: none;
 }
 
-.auth-page .btn-primary:hover {
+.auth-page .btn-dark:hover {
   background: var(--bouton-survol);
 }
 
-.auth-page .btn-secondary {
+.auth-page .btn-outline {
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--line);
 }
 
-.auth-page .btn-secondary:hover {
+.auth-page .btn-outline:hover {
   background: var(--field);
 }
 

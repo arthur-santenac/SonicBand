@@ -11,7 +11,7 @@
           autocomplete="off"
           required
         />
-        <button type="submit" class="btn-inviter" :disabled="envoi">
+        <button type="submit" class="btn-dark" :disabled="envoi">
           {{ envoi ? 'Envoi…' : 'Inviter' }}
         </button>
       </div>
@@ -42,13 +42,18 @@
         <button
           v-if="peutChangerRole(m)"
           type="button"
-          class="btn-role"
+          class="btn-outline btn-petit"
           :disabled="enCours === m.id_user"
           @click="changerRole(m)"
         >
           {{ m.role === 'admin' ? 'Retirer admin' : 'Nommer admin' }}
         </button>
-        <button v-if="peutRetirer(m)" type="button" class="btn-remove" @click="retirerMembre(m)">
+        <button
+          v-if="peutRetirer(m)"
+          type="button"
+          class="btn-danger btn-petit"
+          @click="retirerMembre(m)"
+        >
           Retirer
         </button>
       </li>
@@ -60,7 +65,7 @@
           <span>{{ inv.email_invit }}</span>
         </div>
         <span class="tag tag-invite">Invitation envoyée</span>
-        <button v-if="peutGerer" type="button" class="btn-remove" @click="annuler(inv)">
+        <button v-if="peutGerer" type="button" class="btn-danger btn-petit" @click="annuler(inv)">
           Retirer
         </button>
       </li>
@@ -259,23 +264,6 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   background: var(--surface);
 }
 
-.btn-inviter {
-  font-family: inherit;
-  background: var(--encre);
-  color: var(--sur-bouton);
-  border: none;
-  border-radius: 30px;
-  padding: 10px 22px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-inviter:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .feedback {
   margin: 8px 0 0 0;
   font-size: 0.85rem;
@@ -354,48 +342,9 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   color: var(--bleu-texte);
 }
 
-.btn-role {
-  font-family: inherit;
-  background: var(--surface);
-  border: 1px solid var(--bord-fort);
-  color: var(--texte);
-  border-radius: 30px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn-role:hover {
-  background: var(--fond);
-  border-color: var(--encre);
-}
-
-.btn-role:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 .tag-invite {
   background: var(--fond-gris);
   color: var(--texte);
-}
-
-.btn-remove {
-  font-family: inherit;
-  background: var(--surface);
-  border: 1px solid var(--rouge-bord);
-  color: var(--rouge);
-  border-radius: 30px;
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-remove:hover {
-  background: var(--rouge-pale);
 }
 
 .bg-grey {

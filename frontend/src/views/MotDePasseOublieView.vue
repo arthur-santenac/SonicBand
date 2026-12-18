@@ -13,7 +13,7 @@
         <label for="email">Adresse e-mail</label>
         <input id="email" v-model="email" type="email" autocomplete="email" required />
       </div>
-      <button type="submit" class="btn btn-primary" :disabled="enCours">
+      <button type="submit" class="btn btn-dark" :disabled="enCours">
         {{ enCours ? 'Envoi…' : 'Recevoir un code' }}
       </button>
     </form>
@@ -33,10 +33,10 @@
           required
         />
       </div>
-      <button type="submit" class="btn btn-primary" :disabled="enCours">
+      <button type="submit" class="btn btn-dark" :disabled="enCours">
         {{ enCours ? 'Enregistrement…' : 'Changer mon mot de passe' }}
       </button>
-      <button type="button" class="btn btn-secondary" :disabled="enCours" @click="recommencer">
+      <button type="button" class="btn btn-outline" :disabled="enCours" @click="recommencer">
         Demander un autre code
       </button>
     </form>

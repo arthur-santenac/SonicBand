@@ -24,7 +24,7 @@
       </div>
       <div class="rangee">
         <input v-model="libre" maxlength="50" placeholder="Autre rôle" aria-label="Autre rôle" />
-        <button type="submit" class="btn-enregistrer" :disabled="enCours">Enregistrer</button>
+        <button type="submit" class="btn-dark btn-petit" :disabled="enCours">Enregistrer</button>
         <button type="button" class="lien" :disabled="enCours" @click="edition = false">
           Annuler
         </button>
@@ -149,18 +149,6 @@ input {
   color: var(--texte);
   font: inherit;
   font-size: 0.85rem;
-}
-
-.btn-enregistrer {
-  padding: 7px 14px;
-  border: none;
-  border-radius: 30px;
-  background: var(--bouton);
-  color: var(--sur-bouton);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .erreur {

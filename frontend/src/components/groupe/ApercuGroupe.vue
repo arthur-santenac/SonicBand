@@ -199,11 +199,6 @@ button {
   margin: 0;
 }
 
-.btn-dark {
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* Le formulaire apporte déjà son fond blanc et ses marges. */
 .fixer-date :deep(.modale) {
   max-width: 420px;

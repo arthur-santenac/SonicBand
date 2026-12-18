@@ -1,81 +1,101 @@
-/* Boutons arrondis communs. Une page peut ajuster taille et graisse avec une règle locale. */
+/*
+ * Quatre variantes de bouton, une par rôle, pour que le même rôle ait partout le même aspect :
+ *   .btn-dark     action principale (plein)
+ *   .btn-outline  action secondaire (contour)
+ *   .btn-discret  action mineure (sans contour)
+ *   .btn-danger   action destructrice (contour rouge) ; .btn-danger.plein confirme une suppression
+ * .btn-petit réduit la taille (tableaux, listes). Une page peut ajuster la largeur avec une règle
+ * locale, jamais les couleurs.
+ */
 
-.btn-outline,
 .btn-dark,
+.btn-outline,
+.btn-discret,
 .btn-danger {
-  border-radius: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 40px;
   padding: 9px 18px;
+  border: 1px solid transparent;
+  border-radius: 30px;
+  font: inherit;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
-.btn-outline {
-  background: var(--surface);
-  color: var(--texte);
-  border: 1px solid var(--bord);
+.btn-petit {
+  min-height: 32px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
 }
 
-.btn-outline:hover {
-  background: var(--fond);
+.btn-dark:disabled,
+.btn-outline:disabled,
+.btn-discret:disabled,
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-dark {
   background: var(--bouton);
   color: var(--sur-bouton);
-  border: 1px solid var(--bouton);
+  border-color: var(--bouton);
 }
 
-.btn-dark:hover {
+.btn-dark:hover:not(:disabled) {
   background: var(--bouton-survol);
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--texte);
+  border-color: var(--bord-fort);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--fond);
+  border-color: var(--encre);
+}
+
+.btn-discret {
+  background: transparent;
+  color: var(--texte-doux);
+}
+
+.btn-discret:hover:not(:disabled) {
+  background: var(--fond-appuye);
+  color: var(--texte);
 }
 
 .btn-danger {
   background: var(--surface);
-  color: var(--rouge-fonce);
-  border: 1px solid var(--rouge-fonce);
+  color: var(--rouge);
+  border-color: var(--rouge-bord);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
   background: var(--rouge-pale);
 }
 
-/* Bouton à contour gris (pages et modale de l'équipement). */
-.btn-contour {
-  padding: 12px 24px;
-  border-radius: 30px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    border-color 0.2s;
-  border: 1px solid var(--bord-fort);
-  background: transparent;
-  color: var(--texte);
+.btn-danger.plein {
+  background: var(--rouge);
+  color: #ffffff;
+  border-color: var(--rouge);
 }
 
-.btn-contour:hover:not(:disabled) {
-  border-color: var(--encre);
-  background: var(--surface);
-}
-
-.btn-contour:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-/* Bouton plein du répertoire (créer un répertoire, ajouter un morceau). */
-.btn-plein {
-  min-height: 42px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 22px;
-  color: var(--sur-bouton);
-  background: var(--bouton);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
+.btn-danger.plein:hover:not(:disabled) {
+  background: var(--rouge-fonce);
 }

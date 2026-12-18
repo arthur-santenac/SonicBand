@@ -47,10 +47,15 @@
               <p class="hint">Sans photo, la pastille affiche l'initiale du groupe.</p>
             </div>
             <div class="photo-actions">
-              <button v-if="photo" type="button" class="btn-small" @click="choisirPhoto(null)">
+              <button
+                v-if="photo"
+                type="button"
+                class="btn-outline btn-petit"
+                @click="choisirPhoto(null)"
+              >
                 Retirer
               </button>
-              <button type="button" class="btn-small" @click="inputPhoto?.click()">
+              <button type="button" class="btn-outline btn-petit" @click="inputPhoto?.click()">
                 {{ photo ? 'Changer' : 'Choisir une photo' }}
               </button>
               <input
@@ -65,10 +70,10 @@
         </form>
 
         <div class="actions">
-          <button type="submit" form="create-form" class="btn-primary" :disabled="envoi">
+          <button type="submit" form="create-form" class="btn-dark" :disabled="envoi">
             {{ envoi ? 'Création…' : 'Créer le groupe' }}
           </button>
-          <RouterLink to="/home" class="btn-secondary">Annuler</RouterLink>
+          <RouterLink to="/home" class="btn-outline">Annuler</RouterLink>
         </div>
       </template>
 
@@ -81,7 +86,7 @@
         <div class="actions">
           <RouterLink
             :to="{ name: 'group', params: { groupe: route.params.groupe } }"
-            class="btn-primary"
+            class="btn-dark"
           >
             Terminer
           </RouterLink>
@@ -273,23 +278,6 @@ h1 {
   flex-shrink: 0;
 }
 
-.btn-small {
-  font-family: inherit;
-  background: var(--surface);
-  border: 1px solid var(--bord);
-  color: var(--texte);
-  border-radius: 30px;
-  padding: 7px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn-small:hover {
-  background: var(--fond-appuye);
-}
-
 .photo-preview {
   width: 64px;
   height: 64px;
@@ -319,40 +307,12 @@ h1 {
   margin-top: 24px;
 }
 
-.btn-primary,
-.btn-secondary {
+.actions > .btn-dark,
+.actions > .btn-outline {
   flex: 1;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 52px;
-  line-height: 1.2;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  border-radius: 30px;
   padding: 14px 24px;
-  cursor: pointer;
-  text-align: center;
-  text-decoration: none;
-}
-
-.btn-primary {
-  margin-top: 4px;
-  background: var(--encre);
-  color: var(--sur-bouton);
-  border: none;
-}
-
-.btn-primary:disabled {
-  opacity: 0.6;
-}
-
-.btn-secondary {
-  background: var(--surface);
-  color: var(--texte);
-  border: 1px solid var(--bord-fort);
+  font-size: 1rem;
 }
 
 @media (max-width: 768px) {

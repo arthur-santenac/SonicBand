@@ -10,7 +10,7 @@
         <input :id="`titre-morceau${suffixe}`" v-model="titre" maxlength="255" required />
         <button
           type="button"
-          class="btn-chercher"
+          class="btn-outline btn-petit"
           :disabled="enRecherche || texteRecherche.length < 2"
           title="Chercher sur Apple Music à partir du titre, de l'artiste ou des deux"
           @click="chercher"
@@ -106,7 +106,7 @@
         </ul>
       </div>
       <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-      <button type="submit" class="btn-plein" :disabled="envoi">
+      <button type="submit" class="btn-dark" :disabled="envoi">
         <template v-if="morceau">{{ envoi ? 'Enregistrement…' : 'Enregistrer' }}</template>
         <template v-else>{{ envoi ? 'Ajout…' : 'Ajouter au répertoire' }}</template>
       </button>
@@ -278,7 +278,6 @@ button:disabled {
   min-width: 0;
 }
 
-.btn-chercher,
 .propositions button {
   padding: 0 14px;
   border: 1px solid var(--bord-fort);
@@ -403,7 +402,7 @@ button:disabled {
   font-weight: 600;
 }
 
-.manual-form .btn-plein {
+.manual-form > .btn-dark {
   width: 100%;
   margin-top: 4px;
 }

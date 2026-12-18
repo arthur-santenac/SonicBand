@@ -56,10 +56,10 @@
           </div>
         </div>
         <div class="invit-actions">
-          <button class="btn-accept" :disabled="busyId === invit.id_invit" @click="accepter(invit)">
+          <button class="btn-dark" :disabled="busyId === invit.id_invit" @click="accepter(invit)">
             Accepter
           </button>
-          <button class="btn-decline" :disabled="busyId === invit.id_invit" @click="refuser(invit)">
+          <button class="btn-outline" :disabled="busyId === invit.id_invit" @click="refuser(invit)">
             Supprimer
           </button>
         </div>
@@ -288,44 +288,6 @@ button {
 .invit-actions {
   display: flex;
   gap: 10px;
-}
-
-.btn-accept,
-.btn-decline {
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  border-radius: 30px;
-  padding: 10px 20px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.btn-accept {
-  background-color: var(--encre);
-  color: var(--sur-bouton);
-  border: none;
-}
-
-.btn-accept:hover {
-  background-color: var(--bouton-survol);
-}
-
-.btn-decline {
-  background-color: transparent;
-  color: var(--texte);
-  border: 1px solid var(--bord-fort);
-}
-
-.btn-decline:hover {
-  background-color: var(--fond);
-  border-color: var(--encre);
-}
-
-.btn-accept:disabled,
-.btn-decline:disabled {
-  opacity: 0.6;
-  cursor: default;
 }
 
 .alerte {

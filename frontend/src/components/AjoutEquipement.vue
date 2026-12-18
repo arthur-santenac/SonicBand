@@ -32,10 +32,10 @@
 
         <p v-if="erreur" class="error-message" role="alert">{{ erreur }}</p>
         <div class="modal-actions">
-          <button type="button" class="btn-contour" :disabled="busy" @click="fermer">
+          <button type="button" class="btn-outline" :disabled="busy" @click="fermer">
             Annuler
           </button>
-          <button type="submit" class="btn-primary" :disabled="busy || !nom.trim()">
+          <button type="submit" class="btn-dark" :disabled="busy || !nom.trim()">
             {{ busy ? 'Ajout…' : 'Ajouter' }}
           </button>
         </div>
@@ -74,31 +74,6 @@ h2 {
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.5px;
-}
-
-.btn-primary {
-  padding: 12px 24px;
-  border-radius: 30px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    border-color 0.2s;
-  margin-top: 4px;
-  border: 0;
-  background: var(--encre);
-  color: var(--sur-bouton);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--bouton-survol);
-}
-
-.btn-primary:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .ajout-equipement {

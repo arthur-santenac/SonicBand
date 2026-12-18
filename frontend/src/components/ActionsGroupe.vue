@@ -18,7 +18,7 @@
       <BaseAlerte v-if="erreurIdentite" compacte>{{ erreurIdentite }}</BaseAlerte>
       <button
         type="submit"
-        class="btn-action"
+        class="btn-outline"
         :disabled="envoiIdentite || identiteInchangee || !identite.nom.trim()"
       >
         Enregistrer
@@ -42,7 +42,7 @@
       <button
         v-if="urlPhoto"
         type="button"
-        class="btn-action"
+        class="btn-outline"
         :disabled="photo.envoi.value"
         @click="photo.retirer()"
       >
@@ -50,7 +50,7 @@
       </button>
       <button
         type="button"
-        class="btn-action"
+        class="btn-outline"
         :disabled="photo.envoi.value"
         @click="inputPhoto?.click()"
       >
@@ -75,7 +75,7 @@
       </div>
       <button
         type="button"
-        class="btn-danger-outline"
+        class="btn-danger"
         :disabled="seulAdmin"
         :title="seulAdmin ? 'Nomme d\'abord un autre admin' : undefined"
         @click="ouvrir('quitter')"
@@ -92,7 +92,7 @@
           événements et son matériel.
         </span>
       </div>
-      <button type="button" class="btn-action-danger" @click="ouvrir('supprimer')">
+      <button type="button" class="btn-danger plein" @click="ouvrir('supprimer')">
         Supprimer le groupe
       </button>
     </div>
@@ -122,8 +122,8 @@
         <BaseAlerte v-if="erreur" compacte>{{ erreur }}</BaseAlerte>
 
         <div class="modal-actions">
-          <button type="button" class="btn-action" @click="fermer">Annuler</button>
-          <button type="submit" class="btn-action-danger" :disabled="envoi || !confirmable">
+          <button type="button" class="btn-outline" @click="fermer">Annuler</button>
+          <button type="submit" class="btn-danger plein" :disabled="envoi || !confirmable">
             {{ confirmation === 'supprimer' ? 'Supprimer définitivement' : 'Quitter' }}
           </button>
         </div>
@@ -287,36 +287,6 @@ button:disabled {
 
 .action-text .photo-error {
   color: var(--rouge);
-}
-
-.btn-action:not(:disabled):hover {
-  background: var(--fond-appuye);
-}
-
-.btn-danger-outline {
-  background: var(--surface);
-  border: 1px solid var(--rouge-bord);
-  color: var(--rouge);
-}
-
-.btn-danger-outline:not(:disabled):hover {
-  background: var(--rouge-pale);
-}
-
-.btn-action-danger {
-  background: #c0322b;
-  border: 1px solid var(--rouge);
-  color: #ffffff;
-}
-
-.btn-action-danger:not(:disabled):hover {
-  background: #a5281f;
-}
-
-.btn-action {
-  background: var(--surface);
-  border: 1px solid var(--bord);
-  color: var(--texte);
 }
 
 .confirmation :deep(.modale) {

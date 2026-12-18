@@ -57,7 +57,9 @@
               />
               <div class="info-actions">
                 <button type="submit" class="btn-dark" :disabled="envoiInfo">Enregistrer</button>
-                <button type="button" class="btn-light" @click="edition = null">Annuler</button>
+                <button type="button" class="btn-outline btn-petit" @click="edition = null">
+                  Annuler
+                </button>
               </div>
             </form>
             <template v-else>
@@ -66,10 +68,12 @@
                 <p v-if="info.description">{{ info.description }}</p>
               </div>
               <div class="info-actions">
-                <button type="button" class="btn-light" @click="modifier(info)">Modifier</button>
+                <button type="button" class="btn-outline btn-petit" @click="modifier(info)">
+                  Modifier
+                </button>
                 <button
                   type="button"
-                  class="btn-remove"
+                  class="btn-danger btn-petit"
                   :disabled="envoiInfo"
                   @click="retirer(info)"
                 >

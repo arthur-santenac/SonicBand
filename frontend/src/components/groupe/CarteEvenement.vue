@@ -22,7 +22,7 @@
       <RouterLink
         v-for="lien in LIENS_EVENEMENT"
         :key="lien.section"
-        class="btn-outline"
+        class="btn-outline btn-petit"
         :to="lienEvenement(groupe, event, lien.section)"
       >
         {{ lien.libelle }}
@@ -46,7 +46,7 @@
       <button
         v-if="estAdmin && aRelancer"
         type="button"
-        class="btn-relancer"
+        class="btn-outline btn-petit"
         title="Envoyer un rappel à ceux qui n'ont pas répondu"
         :disabled="occupe"
         @click="emit('relancer')"
@@ -244,23 +244,6 @@ button {
   gap: 8px;
 }
 
-.btn-outline {
-  text-decoration: none;
-  background: var(--surface);
-  border: 1px solid var(--encre);
-  color: var(--texte);
-  border-radius: 30px;
-  padding: 7px 14px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.btn-outline:hover {
-  background-color: var(--fond);
-}
-
 .event-stats {
   display: flex;
   flex-direction: column;
@@ -321,17 +304,6 @@ button {
   color: var(--texte-fort);
   font-weight: 700;
   font-size: 0.95rem;
-}
-
-.btn-relancer {
-  padding: 4px 10px;
-  border: 1px solid var(--bord-fort);
-  border-radius: 20px;
-  background: var(--surface);
-  color: var(--texte);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .event-actions {

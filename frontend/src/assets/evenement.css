@@ -148,47 +148,6 @@
   font-family: inherit;
 }
 
-.ev-page .btn-dark,
-.ev-page .btn-light,
-.ev-page .btn-remove {
-  border-radius: 30px;
-  padding: 8px 16px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.ev-page .btn-dark {
-  background: var(--bouton);
-  color: var(--sur-bouton);
-  border: 1px solid var(--bouton);
-}
-
-.ev-page .btn-dark:hover {
-  background: var(--bouton-survol);
-}
-
-.ev-page .btn-light {
-  background: var(--surface);
-  color: var(--texte);
-  border: 1px solid var(--bord);
-}
-
-.ev-page .btn-light:hover {
-  border-color: var(--encre);
-}
-
-.ev-page .btn-remove {
-  background: var(--surface);
-  border: 1px solid var(--rouge-bord);
-  color: var(--rouge);
-}
-
-.ev-page .btn-remove:hover {
-  background: var(--rouge-pale);
-}
-
 .ev-page button:disabled {
   opacity: 0.5;
   cursor: default;

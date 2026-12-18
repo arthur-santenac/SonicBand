@@ -181,7 +181,7 @@ describe("pages d'un évènement", () => {
       CODE_CONCERT,
       2,
     )
-    expect(page.racine.querySelectorAll('.btn-remove')).toHaveLength(2)
+    expect(page.racine.querySelectorAll('.btn-danger')).toHaveLength(2)
 
     await page.cliquer('Retirer')
     expect(evenementsApi.retirerMateriel).toHaveBeenCalledWith(
@@ -268,7 +268,7 @@ describe('équipement du groupe', () => {
     )
     expect(page.racine.querySelector('#equipment-name')).toBeNull()
 
-    await page.cliquer(page.racine.querySelector('.my-equipment-section .btn-text-danger'))
+    await page.cliquer(page.racine.querySelector('.my-equipment-section .btn-danger'))
     expect(equipementsApi.retirerPersonnel).not.toHaveBeenCalled()
     window.dispatchEvent(new Event('pagehide'))
     expect(equipementsApi.retirerPersonnel).toHaveBeenCalledWith('jeton', 1, { keepalive: true })

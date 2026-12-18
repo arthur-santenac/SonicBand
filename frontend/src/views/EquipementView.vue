@@ -20,7 +20,7 @@
         <section class="equipment-section" aria-labelledby="group-equipment-title">
           <header class="section-header">
             <h2 id="group-equipment-title">Équipements du groupe</h2>
-            <button type="button" class="btn-contour" :disabled="busy" @click="openModal('groupe')">
+            <button type="button" class="btn-outline" :disabled="busy" @click="openModal('groupe')">
               + Ajouter un équipement du groupe
             </button>
           </header>
@@ -41,7 +41,7 @@
               <button
                 v-if="item.est_equipement_groupe"
                 type="button"
-                class="btn-text-danger"
+                class="btn-danger btn-petit"
                 :disabled="busy"
                 @click="removeGroupEquipment(item)"
               >
@@ -59,7 +59,7 @@
             <h2 id="my-equipment-title">Mes équipements</h2>
             <button
               type="button"
-              class="btn-contour"
+              class="btn-outline"
               :disabled="busy"
               @click="openModal('personnel')"
             >
@@ -76,7 +76,7 @@
               <span class="item-name">{{ item.nom_equipement }}</span>
               <button
                 type="button"
-                class="btn-text-danger"
+                class="btn-danger btn-petit"
                 :disabled="busy"
                 @click="removeMyEquipment(item)"
               >
@@ -316,10 +316,6 @@ h2 {
   grid-template-columns: minmax(0, 1fr) 100px;
 }
 
-.equipment-item .btn-text-danger {
-  justify-self: end;
-}
-
 .equipment-item:last-child {
   border-bottom: 0;
 }
@@ -353,26 +349,6 @@ h2 {
 .empty-state {
   padding: 28px 12px;
   text-align: center;
-}
-
-.btn-text-danger:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.btn-text-danger {
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 20px;
-  background: transparent;
-  color: var(--rouge-vif);
-  font-family: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-text-danger:hover:not(:disabled) {
-  background: var(--rouge-pale);
 }
 
 @media (max-width: 768px) {

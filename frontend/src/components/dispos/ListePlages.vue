@@ -28,7 +28,7 @@
           <template v-if="p.retiree">
             <button
               type="button"
-              class="btn-outline small"
+              class="btn-outline btn-petit"
               :disabled="occupe"
               @click="emit('remettre', p)"
             >
@@ -36,13 +36,13 @@
             </button>
           </template>
           <template v-else>
-            <button type="button" class="btn-outline small" @click="emit('modifier', p)">
+            <button type="button" class="btn-outline btn-petit" @click="emit('modifier', p)">
               Modifier
             </button>
             <button
               v-if="p.recurrente"
               type="button"
-              class="btn-outline small"
+              class="btn-outline btn-petit"
               :disabled="occupe"
               @click="emit('retirer', p)"
             >
@@ -51,7 +51,7 @@
           </template>
           <button
             type="button"
-            class="btn-danger small"
+            class="btn-danger btn-petit"
             :disabled="occupe"
             :title="
               p.recurrente
@@ -88,11 +88,6 @@ const horaires = (p) => formatPlage(versMinutes(p.heure_debut), versMinutes(p.he
 <style scoped>
 button {
   font-family: inherit;
-}
-
-.small {
-  padding: 7px 14px;
-  font-size: 0.85rem;
 }
 
 button:disabled {

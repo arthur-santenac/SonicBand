@@ -16,7 +16,7 @@
         placeholder="Nom du répertoire"
         required
       />
-      <button type="submit" class="btn-plein" :disabled="envoi">
+      <button type="submit" class="btn-dark" :disabled="envoi">
         {{ envoi ? 'Création…' : 'Créer un répertoire' }}
       </button>
     </form>

@@ -54,7 +54,7 @@
                 <button
                   v-if="!m.apporte_par || m.apporte_par.id_user === monId"
                   type="button"
-                  class="btn-light"
+                  class="btn-outline btn-petit"
                   :disabled="occupe"
                   @click="modifier(m, { apporte_par: m.apporte_par ? null : monId })"
                 >
@@ -63,7 +63,12 @@
               </template>
             </td>
             <td v-if="estAdmin" class="action">
-              <button type="button" class="btn-remove" :disabled="occupe" @click="retirer(m)">
+              <button
+                type="button"
+                class="btn-danger btn-petit"
+                :disabled="occupe"
+                @click="retirer(m)"
+              >
                 Retirer
               </button>
             </td>

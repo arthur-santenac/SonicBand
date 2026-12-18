@@ -70,10 +70,10 @@
             </label>
           </td>
           <td class="song-actions">
-            <button type="button" class="btn-edit" @click="emit('modifier', morceau)">
+            <button type="button" class="btn-outline btn-petit" @click="emit('modifier', morceau)">
               Modifier
             </button>
-            <button type="button" class="btn-delete" @click="emit('retirer', morceau)">
+            <button type="button" class="btn-danger btn-petit" @click="emit('retirer', morceau)">
               Supprimer
             </button>
           </td>
@@ -216,33 +216,10 @@ td a {
   opacity: 0.6;
 }
 
-.btn-edit,
-.btn-delete {
-  padding: 7px 12px;
-  border: 1px solid var(--bord-fort);
-  border-radius: 22px;
-  margin: 2px;
-  color: var(--texte);
-  background: var(--surface);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.btn-delete {
-  border-color: var(--rouge);
-  color: var(--rouge);
-}
-
 @media (max-width: 640px) {
   th,
   td {
     padding-inline: 6px;
-  }
-
-  .btn-edit,
-  .btn-delete {
-    padding: 6px 9px;
   }
 }
 </style>

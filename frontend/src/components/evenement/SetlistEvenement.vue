@@ -51,7 +51,7 @@
               </button>
               <button
                 type="button"
-                class="btn-remove no-print"
+                class="btn-danger btn-petit no-print"
                 :disabled="occupe"
                 @click="retirer(m)"
               >
@@ -142,7 +142,12 @@
                 [m.compositeur, m.repertoires.join(', ')].filter(Boolean).join(' · ')
               }}</span>
             </div>
-            <button type="button" class="btn-light" :disabled="occupe" @click="ajouter(m)">
+            <button
+              type="button"
+              class="btn-outline btn-petit"
+              :disabled="occupe"
+              @click="ajouter(m)"
+            >
               Ajouter
             </button>
           </li>

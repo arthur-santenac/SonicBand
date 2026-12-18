@@ -66,8 +66,8 @@ const demanderCode = (jetonCode) => router.push({ name: 'login', state: { jetonC
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
       <p v-else-if="codeRenvoye" class="auth-info" role="status">Nouveau code envoyé.</p>
       <ChampCode v-model="code" />
-      <button type="submit" class="btn btn-primary" :disabled="loading">Valider</button>
-      <button type="button" class="btn btn-secondary" :disabled="loading" @click="renvoyer">
+      <button type="submit" class="btn btn-dark" :disabled="loading">Valider</button>
+      <button type="button" class="btn btn-outline" :disabled="loading" @click="renvoyer">
         Renvoyer un code
       </button>
     </form>
@@ -120,7 +120,7 @@ const demanderCode = (jetonCode) => router.push({ name: 'login', state: { jetonC
         />
       </div>
 
-      <button type="submit" class="btn btn-primary" :disabled="loading">
+      <button type="submit" class="btn btn-dark" :disabled="loading">
         {{ loading ? 'Création…' : 'Créer mon compte' }}
       </button>
     </form>
