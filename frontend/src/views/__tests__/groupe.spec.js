@@ -139,6 +139,23 @@ describe('aperçu du groupe', () => {
     expect(page.racine.querySelectorAll('.event-card')).toHaveLength(2)
   })
 
+  it("les options rares du formulaire ne s'affichent que sur demande", async () => {
+    vi.spyOn(evenementsApi, 'creer').mockResolvedValue(concert())
+    page = await monterPage(ADRESSE_QUEEN)
+    await page.cliquer('+ Fixer une date')
+    const formulaire = page.racine.querySelector('.event-form')
+    expect(formulaire.querySelectorAll('input[type="date"]')).toHaveLength(1)
+    expect(formulaire.querySelector('select')).toBeNull()
+
+    await page.cliquer("+ Plus d'options")
+    await page.cliquer(formulaire.querySelector('.options input[type="checkbox"]'))
+    expect(formulaire.querySelectorAll('input[type="date"]')).toHaveLength(2)
+    expect(formulaire.querySelector('select')).not.toBeNull()
+
+    await page.envoyer('.event-form')
+    expect(evenementsApi.creer.mock.calls[0][2]).toMatchObject({ date_fin: null })
+  })
+
   it('un membre ne peut ni créer ni supprimer', async () => {
     page = await monterPage(ADRESSE_QUEEN, { groupes: MEMBRE })
     expect(page.bouton('+ Fixer une date')).toBeUndefined()

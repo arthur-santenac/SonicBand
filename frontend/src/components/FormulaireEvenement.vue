@@ -30,12 +30,13 @@
       />
     </label>
 
+    <!-- Hick : le cas courant (une date, des heures, un lieu) d'abord ; le reste sur demande. -->
     <div class="row">
       <label class="field">
-        <span class="field-label">Jour de début</span>
-        <input v-model="form.dateDebut" type="date" :min="aujourdHui" required @change="caler" />
+        <span class="field-label">{{ form.plusieursJours ? 'Jour de début' : 'Date' }}</span>
+        <input v-model="form.dateDebut" type="date" :min="aujourdHui" required />
       </label>
-      <label class="field">
+      <label v-if="form.plusieursJours" class="field">
         <span class="field-label">Jour de fin</span>
         <input v-model="form.dateFin" type="date" :min="form.dateDebut || aujourdHui" required />
       </label>
@@ -57,21 +58,6 @@
       </label>
     </div>
 
-    <div class="row">
-      <label class="field">
-        <span class="field-label">Répétition</span>
-        <select v-model="form.semaines" aria-label="Répéter l'événement">
-          <option :value="null">Une seule fois</option>
-          <option :value="1">Chaque semaine</option>
-          <option :value="2">Toutes les deux semaines</option>
-        </select>
-      </label>
-      <label v-if="form.semaines" class="field">
-        <span class="field-label">Jusqu'au{{ nbDates ? ` (${nbDates} dates)` : '' }}</span>
-        <input v-model="form.jusquAu" type="date" :min="form.dateDebut" required />
-      </label>
-    </div>
-
     <label class="field">
       <span class="field-label">Emplacement</span>
       <input
@@ -81,6 +67,36 @@
         :placeholder="{ concert: 'La Cave', repetition: 'Studio Nord' }[form.type] ?? 'Adresse'"
       />
     </label>
+
+    <button
+      v-if="!optionsVisibles"
+      type="button"
+      class="btn-discret btn-petit plus-options"
+      @click="options = true"
+    >
+      + Plus d'options (plusieurs jours, répétition)
+    </button>
+    <fieldset v-else class="options">
+      <legend class="field-label">Plus d'options</legend>
+      <label class="check">
+        <input v-model="form.plusieursJours" type="checkbox" />
+        Sur plusieurs jours
+      </label>
+      <div class="row">
+        <label class="field">
+          <span class="field-label">Répétition</span>
+          <select v-model="form.semaines" aria-label="Répéter l'événement">
+            <option :value="null">Une seule fois</option>
+            <option :value="1">Chaque semaine</option>
+            <option :value="2">Toutes les deux semaines</option>
+          </select>
+        </label>
+        <label v-if="form.semaines" class="field">
+          <span class="field-label">Jusqu'au{{ nbDates ? ` (${nbDates} dates)` : '' }}</span>
+          <input v-model="form.jusquAu" type="date" :min="form.dateDebut" required />
+        </label>
+      </div>
+    </fieldset>
 
     <BaseAlerte v-if="erreur" compacte>{{ erreur }}</BaseAlerte>
     <BaseAlerte v-if="succes" type="succes" compacte>{{ succes }}</BaseAlerte>
@@ -126,6 +142,7 @@ function formulaireVide() {
     type: 'repetition',
     dateDebut: aujourdHui,
     dateFin: aujourdHui,
+    plusieursJours: false,
     touteJournee: false,
     heureDebut: '19:00',
     heureFin: '22:00',
@@ -141,10 +158,18 @@ const { enCours: envoi, erreur, lancer } = useAction()
 const succes = ref('')
 const nbDates = computed(() => nombreDates(form))
 
-// Le jour de fin suit le jour de début s'il se retrouve avant.
+// Sur un seul jour, le jour de fin est le jour de début ; sinon il ne peut pas être avant.
 function caler() {
-  if (!form.dateFin || form.dateFin < form.dateDebut) form.dateFin = form.dateDebut
+  if (!form.plusieursJours || !form.dateFin || form.dateFin < form.dateDebut) {
+    form.dateFin = form.dateDebut
+  }
 }
+
+watch(() => [form.dateDebut, form.plusieursJours], caler)
+
+// Les options restent ouvertes tant qu'elles sont utilisées : rien de caché ne s'applique.
+const options = ref(false)
+const optionsVisibles = computed(() => options.value || form.plusieursJours || !!form.semaines)
 
 watch(
   () => props.creneau,
@@ -153,6 +178,7 @@ watch(
     Object.assign(form, {
       dateDebut: c.date,
       dateFin: c.date,
+      plusieursJours: false,
       touteJournee: false,
       heureDebut: c.heure_debut,
       heureFin: c.heure_fin,
@@ -178,6 +204,7 @@ function envoyer() {
     const evenement = await evenementsApi.creer(auth.token, props.codeGrp, corpsEvenement(form))
     succes.value = messageAjout(evenement, nb)
     Object.assign(form, formulaireVide())
+    options.value = false
     store.rafraichirGroupe(props.codeGrp).catch(() => {})
     emit('cree', evenement)
   })
@@ -301,6 +328,25 @@ select:focus {
 .check input {
   width: 16px;
   height: 16px;
+}
+
+.plus-options {
+  margin-bottom: 14px;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 14px;
+  margin-bottom: 14px;
+}
+
+.options legend {
+  padding: 0 6px;
 }
 
 .actions {
