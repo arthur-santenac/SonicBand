@@ -64,7 +64,10 @@
         </div>
       </template>
 
-      <p v-else-if="!store.charge" class="empty-state">{{ store.erreur || 'Chargement…' }}</p>
+      <template v-else-if="!store.charge">
+        <p v-if="store.erreur" class="empty-state">{{ store.erreur }}</p>
+        <Squelette v-else :lignes="2" :hauteur="240" />
+      </template>
 
       <template v-else>
         <h1 class="titre-page">Groupe introuvable</h1>
@@ -78,6 +81,7 @@
 </template>
 
 <script setup>
+import Squelette from '@/components/ui/Squelette.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageGroupe from '@/components/PageGroupe.vue'

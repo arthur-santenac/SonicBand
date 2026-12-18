@@ -4,8 +4,13 @@
     <h2 class="titre-activite">Activité</h2>
 
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-    <p v-if="chargement" class="vide">Chargement…</p>
-    <p v-else-if="activites.length === 0" class="vide">Rien pour le moment.</p>
+    <Squelette v-if="chargement" :lignes="5" :hauteur="36" />
+    <EtatVide
+      v-else-if="activites.length === 0"
+      :icone="ICONES.activite"
+      titre="Rien pour le moment"
+      texte="Les ajouts et modifications faits dans le groupe apparaîtront ici."
+    />
 
     <div v-for="j in jours" :key="j.jour" class="jour">
       <h3>{{ j.jour }}</h3>
@@ -24,6 +29,9 @@
 </template>
 
 <script setup>
+import EtatVide from '@/components/ui/EtatVide.vue'
+import Squelette from '@/components/ui/Squelette.vue'
+import { ICONES } from '@/utils/icones'
 import { computed, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import { useAction } from '@/composables/useAction'
@@ -89,12 +97,6 @@ useTempsReel(() => charger({ silencieux: true }), { codeGrp: () => props.codeGrp
   margin: 0 0 16px;
   font-size: 1.2rem;
   color: var(--texte-fort);
-}
-
-.vide {
-  margin: 0 0 20px;
-  color: var(--texte-doux);
-  font-size: 0.9rem;
 }
 
 .jour {

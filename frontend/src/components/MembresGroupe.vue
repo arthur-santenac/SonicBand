@@ -21,7 +21,7 @@
     </form>
 
     <p class="list-title">Dans le groupe</p>
-    <p v-if="chargement" class="muted">Chargement…</p>
+    <Squelette v-if="chargement" :lignes="3" :hauteur="60" />
     <p v-else-if="erreur" class="feedback error" role="alert">{{ erreur }}</p>
 
     <p v-if="erreurAction" class="feedback error" role="alert">{{ erreurAction }}</p>
@@ -74,6 +74,7 @@
 </template>
 
 <script setup>
+import Squelette from '@/components/ui/Squelette.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import FonctionsMembre from '@/components/groupe/FonctionsMembre.vue'
 import { useAuthStore } from '@/stores/auth'

@@ -9,7 +9,7 @@
       </RouterLink>
 
       <BaseAlerte v-if="erreur" class="no-print">{{ erreur }}</BaseAlerte>
-      <p v-else-if="!evenement" class="muted">Chargement…</p>
+      <Squelette v-else-if="!evenement" class="no-print" :lignes="3" :hauteur="72" />
 
       <template v-if="evenement">
         <header class="ev-header">
@@ -87,6 +87,7 @@
 </template>
 
 <script setup>
+import Squelette from '@/components/ui/Squelette.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'

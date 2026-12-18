@@ -3,17 +3,32 @@
   <section>
     <div class="section-head">
       <h2 class="section-title">Prochains événements</h2>
-      <button v-if="estAdmin" type="button" class="btn-dark" @click="formulaireOuvert = true">
+      <button
+        v-if="estAdmin && !chargement && evenements.length"
+        type="button"
+        class="btn-dark"
+        @click="formulaireOuvert = true"
+      >
         + Fixer une date
       </button>
     </div>
 
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-    <p v-else-if="chargement" class="empty-state">Chargement…</p>
-    <p v-else-if="evenements.length === 0" class="empty-state">
-      Aucun événement prévu pour le moment.
-      <template v-if="estAdmin">Clique sur « Fixer une date » pour en ajouter un.</template>
-    </p>
+    <Squelette v-else-if="chargement" :lignes="3" :hauteur="84" />
+    <EtatVide
+      v-else-if="evenements.length === 0"
+      :icone="ICONES.dispos"
+      titre="Aucun évènement prévu pour le moment"
+      :texte="
+        estAdmin
+          ? 'Fixe une répétition ou un concert : les membres pourront y répondre.'
+          : 'Les admins du groupe fixent les dates ; elles apparaîtront ici.'
+      "
+    >
+      <button v-if="estAdmin" type="button" class="btn-dark" @click="formulaireOuvert = true">
+        + Fixer une date
+      </button>
+    </EtatVide>
 
     <BaseAlerte v-if="erreurAction">{{ erreurAction }}</BaseAlerte>
     <BaseAlerte v-else-if="message" type="succes">{{ message }}</BaseAlerte>
@@ -52,6 +67,9 @@
 </template>
 
 <script setup>
+import EtatVide from '@/components/ui/EtatVide.vue'
+import Squelette from '@/components/ui/Squelette.vue'
+import { ICONES } from '@/utils/icones'
 import { onActivated, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'

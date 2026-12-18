@@ -14,7 +14,7 @@
       <p v-if="loadError" class="error-message" role="alert">
         {{ loadError }}
       </p>
-      <p v-if="loading" class="empty-state" aria-live="polite">Chargement des équipements…</p>
+      <Squelette v-if="loading" :lignes="4" :hauteur="52" />
 
       <template v-else-if="groupe">
         <section class="equipment-section" aria-labelledby="group-equipment-title">
@@ -48,9 +48,12 @@
                 Supprimer
               </button>
             </div>
-            <p v-if="visibleGroupEquipment.length === 0" class="empty-state">
-              Aucun équipement du groupe ni des autres musiciens.
-            </p>
+            <EtatVide
+              v-if="visibleGroupEquipment.length === 0"
+              :icone="ICONES.equipement"
+              titre="Aucun équipement du groupe ni des autres musiciens"
+              texte="Ajoute le matériel commun (sono, câbles…) : il pourra être prévu pour chaque date."
+            />
           </div>
         </section>
 
@@ -83,9 +86,12 @@
                 Supprimer
               </button>
             </div>
-            <p v-if="visibleMyEquipment.length === 0" class="empty-state">
-              Tu n'as pas encore ajouté d'équipement personnel.
-            </p>
+            <EtatVide
+              v-if="visibleMyEquipment.length === 0"
+              :icone="ICONES.equipement"
+              titre="Tu n'as pas encore ajouté d'équipement personnel"
+              texte="Ajoute ton matériel : les autres membres sauront ce que tu peux apporter."
+            />
           </div>
         </section>
       </template>
@@ -111,6 +117,9 @@
 </template>
 
 <script setup>
+import EtatVide from '@/components/ui/EtatVide.vue'
+import Squelette from '@/components/ui/Squelette.vue'
+import { ICONES } from '@/utils/icones'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AjoutEquipement from '@/components/AjoutEquipement.vue'

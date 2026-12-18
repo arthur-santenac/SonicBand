@@ -88,7 +88,7 @@ describe('aperçu du groupe', () => {
       QUEEN.code_grp,
       codeEvenement(5),
     ])
-    expect(page.texte()).toContain('Aucun événement prévu')
+    expect(page.texte()).toContain('Aucun évènement prévu')
   })
 
   it('un admin relance ceux qui n’ont pas répondu', async () => {
