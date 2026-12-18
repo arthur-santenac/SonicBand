@@ -1,10 +1,9 @@
 <template>
   <PageGroupe onglet="equipement">
     <template #aide>
-      <li>Tout le matériel du groupe et à qui il appartient.</li>
-      <li>« Équipements du groupe » réunit le matériel commun et celui des autres musiciens.</li>
-      <li>« Mes équipements » liste ton matériel, visible par tous les membres du groupe.</li>
-      <li>Après une suppression, le bouton « Annuler » reste affiché quelques secondes.</li>
+      <li><strong>Équipements du groupe</strong> : le matériel commun et celui des autres.</li>
+      <li><strong>Mes équipements</strong> : ton matériel, visible par tous les membres.</li>
+      <li><strong>Annuler</strong> : après une suppression, le bouton reste quelques secondes.</li>
     </template>
     <main class="main-content equipment-page">
       <header class="content-header">

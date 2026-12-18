@@ -2,13 +2,13 @@
   <PageGroupe onglet="dispos">
     <template #aide>
       <template v-if="vue === 'groupe'">
-        <li>Plus le bleu est foncé, plus il y a de musiciens libres.</li>
-        <li>Passe la souris sur une plage pour voir qui est libre.</li>
         <li>
-          Les suggestions donnent les créneaux où le plus de musiciens sont libres, dans les quatre
-          semaines à venir, pour la durée choisie.
+          <strong>Plus le bleu est foncé</strong>, plus il y a de libres ; survole pour voir qui.
         </li>
-        <li>Seuls les admins peuvent fixer une date à partir d'un créneau.</li>
+        <li>
+          <strong>Suggestions</strong> : les créneaux où le plus de monde est libre, sur 4 semaines.
+        </li>
+        <li><strong>Admins</strong> : eux seuls fixent une date à partir d'un créneau.</li>
       </template>
       <AideMesDispos v-else />
     </template>

@@ -2,12 +2,12 @@
   <AppLayout>
     <template #aide>
       <template v-if="etape === 1">
-        <li>Tu seras l'admin du groupe que tu crées.</li>
-        <li>Tu inviteras les musiciens à l'étape suivante.</li>
+        <li><strong>Admin</strong> : tu seras l'admin du groupe que tu crées.</li>
+        <li><strong>Musiciens</strong> : tu les inviteras à l'étape suivante.</li>
       </template>
       <template v-else>
-        <li>Invite un musicien par son e-mail : l'invitation arrive dans sa boîte de réception.</li>
-        <li>Tu peux retirer quelqu'un à tout moment, depuis l'onglet Membres du groupe.</li>
+        <li><strong>Invitation</strong> : par e-mail ; elle arrive dans sa boîte de réception.</li>
+        <li><strong>Retirer</strong> : à tout moment, depuis l'onglet Membres du groupe.</li>
       </template>
     </template>
     <main class="wizard">

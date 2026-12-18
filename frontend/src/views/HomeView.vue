@@ -1,11 +1,13 @@
 <template>
   <AppLayout>
     <template #aide>
-      <li>Tes prochaines dates, tous groupes confondus.</li>
-      <li>Les dates où tu dois encore répondre, avec une réponse directe.</li>
-      <li>Le matériel que tu dois apporter.</li>
-      <li>Les invitations reçues arrivent dans la boîte de réception (la cloche).</li>
-      <li>Le « + » de la barre de gauche crée un nouveau groupe, dont tu seras l'admin.</li>
+      <li>
+        <strong>Tableau de bord</strong> : tes prochaines dates, celles où répondre, le matériel.
+      </li>
+      <li><strong>Invitations</strong> : elles arrivent dans la boîte de réception (la cloche).</li>
+      <li>
+        <strong>Nouveau groupe</strong> : le « + » de la barre de gauche ; tu en seras l'admin.
+      </li>
     </template>
     <main class="main-content">
       <header class="content-header">
