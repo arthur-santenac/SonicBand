@@ -87,6 +87,11 @@
   font-size: 0.9rem;
 }
 
+/* Dans une colonne, flex-basis jouerait sur la hauteur du champ. */
+.reglage .field .champ {
+  flex: none;
+}
+
 .reglage .field input {
   max-width: 220px;
   padding: 11px 14px;
