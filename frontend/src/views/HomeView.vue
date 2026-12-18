@@ -1,11 +1,15 @@
 <template>
   <AppLayout>
+    <template #aide>
+      <li>Tes prochaines dates, tous groupes confondus.</li>
+      <li>Les dates où tu dois encore répondre, avec une réponse directe.</li>
+      <li>Le matériel que tu dois apporter.</li>
+      <li>Les invitations reçues arrivent dans la boîte de réception (la cloche).</li>
+      <li>Le « + » de la barre de gauche crée un nouveau groupe, dont tu seras l'admin.</li>
+    </template>
     <main class="main-content">
       <header class="content-header">
-        <div>
-          <h1>Salut {{ userName }}</h1>
-          <p class="subtitle">Tes prochaines dates et tous tes groupes.</p>
-        </div>
+        <h1>Salut {{ userName }}</h1>
       </header>
 
       <BaseAlerte v-if="store.erreur">{{ store.erreur }}</BaseAlerte>
@@ -80,17 +84,10 @@ const groups = computed(() =>
 
 .content-header h1 {
   font-size: 2.5rem;
-  margin: 0 0 8px 0;
+  margin: 0;
   font-weight: 700;
   color: var(--texte-fort);
   letter-spacing: -0.5px;
-}
-
-.subtitle {
-  font-size: 1rem;
-  color: var(--texte-doux);
-  margin: 0;
-  font-weight: 400;
 }
 
 .groups-grid {

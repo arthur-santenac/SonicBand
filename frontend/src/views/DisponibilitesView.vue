@@ -1,16 +1,20 @@
 <template>
   <PageGroupe onglet="dispos">
+    <template #aide>
+      <template v-if="vue === 'groupe'">
+        <li>Plus le bleu est foncé, plus il y a de musiciens libres.</li>
+        <li>Passe la souris sur une plage pour voir qui est libre.</li>
+        <li>
+          Les suggestions donnent les créneaux où le plus de musiciens sont libres, dans les quatre
+          semaines à venir, pour la durée choisie.
+        </li>
+        <li>Seuls les admins peuvent fixer une date à partir d'un créneau.</li>
+      </template>
+      <AideMesDispos v-else />
+    </template>
     <main class="main-content">
       <template v-if="groupe">
         <EnTetePage :titre="vue === 'groupe' ? 'Disponibilités du groupe' : 'Disponibilités'">
-          <template v-if="vue === 'groupe'">
-            Plus le bleu est foncé, plus il y a de musiciens libres. Passe la souris sur une plage
-            pour voir qui est libre.
-          </template>
-          <template v-else>
-            Ajoute tes plages horaires libres pour chaque jour. Elles sont les mêmes dans tous tes
-            groupes.
-          </template>
           <template #actions>
             <div class="toggle" role="tablist" aria-label="Affichage">
               <button
@@ -80,6 +84,7 @@ import PageGroupe from '@/components/PageGroupe.vue'
 import MesDisponibilites from '@/components/MesDisponibilites.vue'
 import DisponibilitesGroupe from '@/components/DisponibilitesGroupe.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
+import AideMesDispos from '@/components/dispos/AideMesDispos.vue'
 import SuggestionsDates from '@/components/dispos/SuggestionsDates.vue'
 import EnTetePage from '@/components/ui/EnTetePage.vue'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
@@ -116,10 +121,6 @@ function choisirVue(v) {
 <style scoped>
 button {
   font-family: inherit;
-}
-
-.content-header :deep(.subtitle) {
-  max-width: 640px;
 }
 
 .toggle {

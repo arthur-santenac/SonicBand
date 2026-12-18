@@ -12,8 +12,11 @@
         <slot name="header-center"></slot>
       </div>
 
-      <!-- Actions récurrentes : Boîte de réception + Profil -->
+      <!-- Actions récurrentes : aide de la page (facultative), boîte de réception, profil -->
       <div class="header-actions">
+        <AidePage v-if="$slots.aide">
+          <slot name="aide"></slot>
+        </AidePage>
         <BoiteReception />
 
         <MenuProfil />
@@ -83,6 +86,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import BoiteReception from '@/components/BoiteReception.vue'
 import MenuProfil from '@/components/MenuProfil.vue'
 import PhotoGroupe from '@/components/PhotoGroupe.vue'
+import AidePage from '@/components/ui/AidePage.vue'
 import BarreAnnuler from '@/components/ui/BarreAnnuler.vue'
 import ConfirmationModale from '@/components/ui/ConfirmationModale.vue'
 import { couleur, useGroupesStore } from '@/stores/groupes'

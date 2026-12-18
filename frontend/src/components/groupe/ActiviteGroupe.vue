@@ -2,7 +2,6 @@
 <template>
   <section class="activite">
     <h2 class="titre-activite">Activité</h2>
-    <p class="aide">Les 90 derniers jours. Les disponibilités et les réponses n'y figurent pas.</p>
 
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
     <p v-if="chargement" class="vide">Chargement…</p>
@@ -87,12 +86,11 @@ useTempsReel(() => charger({ silencieux: true }), { codeGrp: () => props.codeGrp
 }
 
 .titre-activite {
-  margin: 0 0 4px;
+  margin: 0 0 16px;
   font-size: 1.2rem;
   color: var(--texte-fort);
 }
 
-.aide,
 .vide {
   margin: 0 0 20px;
   color: var(--texte-doux);

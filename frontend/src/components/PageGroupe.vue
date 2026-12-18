@@ -11,6 +11,9 @@
         @select="allerOnglet"
       />
     </template>
+    <template v-if="$slots.aide" #aide>
+      <slot name="aide"></slot>
+    </template>
     <slot></slot>
   </AppLayout>
 </template>

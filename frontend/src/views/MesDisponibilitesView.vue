@@ -1,10 +1,11 @@
 <template>
   <AppLayout>
+    <template #aide>
+      <AideMesDispos />
+    </template>
     <main class="main-content">
       <button type="button" class="back" @click="retour">‹ Retour</button>
-      <EnTetePage titre="Mes disponibilités">
-        Ajoute tes plages horaires libres. Elles sont partagées avec tous tes groupes.
-      </EnTetePage>
+      <EnTetePage titre="Mes disponibilités" />
       <MesDisponibilites v-model:lundi="lundi" />
     </main>
   </AppLayout>
@@ -14,6 +15,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
+import AideMesDispos from '@/components/dispos/AideMesDispos.vue'
 import MesDisponibilites from '@/components/MesDisponibilites.vue'
 import EnTetePage from '@/components/ui/EnTetePage.vue'
 import { lundiDe } from '@/utils/semaine'

@@ -1,10 +1,6 @@
 <template>
   <section class="reglage">
     <h2 id="titre-plateforme">Écoute</h2>
-    <p class="aide">
-      Le lien de cette plateforme s'affiche en premier dans les répertoires. Sans lien, « Chercher »
-      y lance la recherche du morceau.
-    </p>
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
     <div class="rangee" role="group" aria-labelledby="titre-plateforme">
       <button

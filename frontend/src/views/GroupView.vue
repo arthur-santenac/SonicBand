@@ -8,6 +8,33 @@
       />
     </template>
 
+    <template v-if="groupe" #aide>
+      <template v-if="activeTab === 'apercu'">
+        <li>Les prochains évènements du groupe : réponds « Je viens » ou « Je ne peux pas ».</li>
+        <li>Tu peux ajouter un commentaire à ta réponse (« j'arrive en retard »…).</li>
+        <li>Ouvre un évènement pour ses infos pratiques, sa setlist et le matériel à apporter.</li>
+        <li>Seuls les admins créent, modifient et suppriment les évènements.</li>
+      </template>
+      <template v-else-if="activeTab === 'repertoires'">
+        <li>Un répertoire par style, avec ses morceaux, leurs liens d'écoute et pièces jointes.</li>
+        <li>Tous les membres peuvent ajouter, modifier et supprimer des morceaux.</li>
+        <li>
+          En tapant un titre, les morceaux semblables des autres répertoires sont proposés pour être
+          réutilisés.
+        </li>
+        <li>La plateforme d'écoute préférée se choisit dans les paramètres.</li>
+      </template>
+      <template v-else-if="activeTab === 'membres'">
+        <li>Les admins invitent par e-mail, retirent des membres et gèrent le groupe.</li>
+        <li>Les rôles de musicien (chant, batterie…) sont de simples étiquettes, sans droits.</li>
+        <li>Chacun peut quitter le groupe ; un admin seulement s'il reste un autre admin.</li>
+      </template>
+      <template v-else>
+        <li>Qui a fait quoi dans le groupe ces 90 derniers jours.</li>
+        <li>Les disponibilités et les réponses aux évènements n'y figurent pas.</li>
+      </template>
+    </template>
+
     <!-- Contenu principal -->
     <main class="main-content" v-if="groupe">
       <EnTeteGroupe :groupe="groupe" :est-admin="estAdmin" />

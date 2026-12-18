@@ -1,5 +1,22 @@
 <template>
   <AppLayout>
+    <template #aide>
+      <li>Nom affiché : c'est le nom que voient les membres de tes groupes.</li>
+      <li>Mot de passe : le changer déconnecte tes autres appareils.</li>
+      <li>Apparence : le thème choisi est retenu sur cet appareil seulement.</li>
+      <li>
+        Écoute : le lien de cette plateforme s'affiche en premier dans les répertoires. Sans lien, «
+        Chercher » y lance la recherche du morceau.
+      </li>
+      <li>
+        Rappels : trois jours avant un évènement si tu n'as pas répondu, et la veille si tu viens,
+        dans ta boîte de réception et, si tu le demandes, par e-mail.
+      </li>
+      <li>
+        Calendrier : les évènements de tous tes groupes, sauf ceux que tu as refusés. Le fichier
+        .ics est une copie figée ; le lien d'abonnement se met à jour tout seul dans ton agenda.
+      </li>
+    </template>
     <main class="main-content">
       <h1 class="titre-page">Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>

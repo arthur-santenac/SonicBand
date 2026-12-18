@@ -1,13 +1,14 @@
 <template>
   <PageGroupe onglet="equipement">
+    <template #aide>
+      <li>Tout le matériel du groupe et à qui il appartient.</li>
+      <li>« Équipements du groupe » réunit le matériel commun et celui des autres musiciens.</li>
+      <li>« Mes équipements » liste ton matériel, visible par tous les membres du groupe.</li>
+      <li>Après une suppression, le bouton « Annuler » reste affiché quelques secondes.</li>
+    </template>
     <main class="main-content equipment-page">
       <header class="content-header">
-        <div>
-          <h1>Équipement</h1>
-          <p class="subtitle">
-            Tout le matériel de {{ groupe?.nom_grp || 'ce groupe' }} et à qui il appartient.
-          </p>
-        </div>
+        <h1>Équipement</h1>
       </header>
 
       <p v-if="loadError" class="error-message" role="alert">
@@ -18,10 +19,7 @@
       <template v-else-if="groupe">
         <section class="equipment-section" aria-labelledby="group-equipment-title">
           <header class="section-header">
-            <div>
-              <h2 id="group-equipment-title">Équipements du groupe</h2>
-              <p class="subtitle">Le matériel du groupe et celui des autres musiciens.</p>
-            </div>
+            <h2 id="group-equipment-title">Équipements du groupe</h2>
             <button type="button" class="btn-contour" :disabled="busy" @click="openModal('groupe')">
               + Ajouter un équipement du groupe
             </button>
@@ -58,10 +56,7 @@
 
         <section class="my-equipment-section" aria-labelledby="my-equipment-title">
           <header class="section-header">
-            <div>
-              <h2 id="my-equipment-title">Mes équipements</h2>
-              <p class="subtitle">Visibles par tous les membres du groupe.</p>
-            </div>
+            <h2 id="my-equipment-title">Mes équipements</h2>
             <button
               type="button"
               class="btn-contour"
@@ -277,12 +272,6 @@ h1 {
 
 h2 {
   font-size: 1.5rem;
-}
-
-.subtitle {
-  margin: 0;
-  color: var(--texte-doux);
-  font-size: 1rem;
 }
 
 .equipment-section,

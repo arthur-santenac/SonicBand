@@ -1,7 +1,6 @@
 <template>
   <section class="reglage">
     <h2>Nom affiché</h2>
-    <p class="aide">C'est le nom que voient les membres de tes groupes.</p>
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
     <BaseAlerte v-else-if="enregistre && inchange" type="succes">Nom enregistré.</BaseAlerte>
     <form class="rangee" @submit.prevent="enregistrer">

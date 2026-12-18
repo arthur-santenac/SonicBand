@@ -1,10 +1,6 @@
 <template>
   <section class="reglage">
     <h2>Rappels</h2>
-    <p class="aide">
-      Trois jours avant un événement si tu n'as pas répondu, et la veille si tu viens. Ils arrivent
-      dans ta boîte de réception.
-    </p>
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
     <label class="case">
       <input

@@ -1,5 +1,15 @@
 <template>
   <AppLayout>
+    <template #aide>
+      <template v-if="etape === 1">
+        <li>Tu seras l'admin du groupe que tu crées.</li>
+        <li>Tu inviteras les musiciens à l'étape suivante.</li>
+      </template>
+      <template v-else>
+        <li>Invite un musicien par son e-mail : l'invitation arrive dans sa boîte de réception.</li>
+        <li>Tu peux retirer quelqu'un à tout moment, depuis l'onglet Membres du groupe.</li>
+      </template>
+    </template>
     <main class="wizard">
       <!-- Étapes -->
       <ol class="stepper">
@@ -15,9 +25,6 @@
       <!-- Étape 1 : nom du groupe -->
       <template v-if="etape === 1">
         <h1>Crée ton groupe</h1>
-        <p class="subtitle">
-          Tu en seras l'admin. Tu pourras inviter les musiciens à l'étape suivante.
-        </p>
 
         <form id="create-form" class="card" @submit.prevent="creerGroupe">
           <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
@@ -68,10 +75,6 @@
       <!-- Étape 2 : inviter les musiciens -->
       <template v-else>
         <h1>Gère les musiciens</h1>
-        <p class="subtitle">
-          Invite un musicien par e-mail : il recevra l'invitation dans sa boîte de réception. Tu
-          peux retirer quelqu'un à tout moment.
-        </p>
 
         <MembresGroupe :code-grp="codeGrp" :mon-role="groupe?.mon_role ?? 'membre'" />
 
@@ -216,15 +219,10 @@ function creerGroupe() {
 
 h1 {
   font-size: 2.2rem;
-  margin: 0 0 8px 0;
+  margin: 0 0 24px 0;
   font-weight: 700;
   color: var(--texte-fort);
   letter-spacing: -0.5px;
-}
-
-.subtitle {
-  color: var(--texte-doux);
-  margin: 0 0 24px 0;
 }
 
 .card {

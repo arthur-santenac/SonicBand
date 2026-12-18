@@ -1,9 +1,9 @@
-<!-- En-tête d'une page : titre, sous-titre (contenu du slot) et actions facultatives à droite. -->
+<!-- En-tête d'une page : titre, sous-titre facultatif (contenu du slot) et actions à droite. -->
 <template>
   <header class="content-header">
     <div>
       <h1 class="titre-page">{{ titre }}</h1>
-      <p class="subtitle"><slot></slot></p>
+      <p v-if="$slots.default" class="subtitle"><slot></slot></p>
     </div>
     <slot name="actions"></slot>
   </header>

@@ -65,10 +65,6 @@
         </div>
       </li>
     </ul>
-    <p v-if="plages.some((p) => p.recurrente)" class="hint">
-      Supprimer une plage du planning type la retire à partir de cette semaine, jamais des semaines
-      précédentes.
-    </p>
   </BaseModal>
 </template>
 
@@ -164,12 +160,6 @@ button:disabled {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-}
-
-.hint {
-  margin: 14px 0 0;
-  font-size: 0.8rem;
-  color: var(--texte-doux);
 }
 
 @media (max-width: 600px) {

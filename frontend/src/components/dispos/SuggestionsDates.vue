@@ -2,10 +2,7 @@
 <template>
   <section class="suggestions" aria-labelledby="titre-suggestions">
     <div class="tete">
-      <div>
-        <h2 id="titre-suggestions">Dates suggérées</h2>
-        <p class="aide">Quand le plus de musiciens sont libres, dans les quatre semaines.</p>
-      </div>
+      <h2 id="titre-suggestions">Dates suggérées</h2>
       <label>
         Durée
         <select v-model.number="duree">
@@ -81,6 +78,7 @@ useTempsReel(recharger, { codeGrp: () => props.codeGrp })
 .tete {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
 }

@@ -1,9 +1,6 @@
 <template>
   <section class="reglage">
     <h2>Calendrier</h2>
-    <p class="aide">
-      Retrouve dans ton agenda les événements de tes groupes, sauf ceux que tu as refusés.
-    </p>
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
     <div class="rangee">
       <button type="button" class="bouton" :disabled="enCours" @click="telecharger">

@@ -1,7 +1,6 @@
 <template>
   <section class="reglage">
     <h2 id="titre-apparence">Apparence</h2>
-    <p class="aide">Ce choix est retenu sur cet appareil.</p>
     <div class="rangee" role="group" aria-labelledby="titre-apparence">
       <button
         v-for="t in THEMES"
