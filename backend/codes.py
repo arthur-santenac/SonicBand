@@ -23,6 +23,7 @@ REINITIALISATION = "reinitialisation"
 CONNEXION = "connexion"
 ACTIVATION = "activation"
 RAPPELS = "rappels"
+VERIFICATION = "verification"
 
 CODE_REFUSE = "Code incorrect ou expiré. Demande un autre code."
 TROP_D_ENVOIS = (
@@ -111,6 +112,7 @@ SUJETS = {
     CONNEXION: "Ton code de connexion",
     ACTIVATION: "Ton code pour la double authentification",
     RAPPELS: "Ton code pour recevoir les rappels",
+    VERIFICATION: "Ton code pour vérifier ton adresse",
 }
 
 

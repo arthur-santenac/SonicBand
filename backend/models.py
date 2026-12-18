@@ -52,6 +52,10 @@ class Utilisateur(Base):
     rappels_email: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # L'adresse a été prouvée (code reçu par e-mail ou compte Google).
+    email_verifie: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # Jeton haché du lien d'abonnement au calendrier (voir calendrier.py).
     calendrier_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
     # Plateforme d'écoute préférée : youtube, spotify ou apple ; None = YouTube.
@@ -110,7 +114,8 @@ class CodeVerification(Base):
     __tablename__ = "code_verification"
     __table_args__ = (
         CheckConstraint(
-            "usage IN ('reinitialisation', 'connexion', 'activation', 'rappels')"
+            "usage IN ('reinitialisation', 'connexion', 'activation', 'rappels', "
+            "'verification')"
         ),
     )
 

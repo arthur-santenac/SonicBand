@@ -88,6 +88,7 @@ class CompteOut(UtilisateurOut):
     a_mot_de_passe: bool
     rappels_email: bool
     calendrier_lie: bool
+    email_verifie: bool
     plateforme_musique: str | None = None
 
 
@@ -148,9 +149,12 @@ class OptionsOut(BaseModel):
     google_client_id: str | None
 
 
-class DoubleAuthIn(BaseModel):
-    active: bool
+class CodeIn(BaseModel):
     code: Code
+
+
+class DoubleAuthIn(CodeIn):
+    active: bool
 
 
 class GroupeIn(BaseModel):

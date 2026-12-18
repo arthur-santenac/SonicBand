@@ -43,6 +43,10 @@ export const authApi = {
   choisirPlateforme: (token, plateforme) =>
     apiFetch('/api/auth/plateforme', { method: 'PUT', token, body: { plateforme } }),
   changerNom: (token, nom) => apiFetch('/api/auth/nom', { method: 'PUT', token, body: { nom } }),
+  demanderCodeVerification: (token) =>
+    apiFetch('/api/auth/verification/code', { method: 'POST', token }),
+  verifierAdresse: (token, code) =>
+    apiFetch('/api/auth/verification', { method: 'PUT', token, body: { code } }),
   demanderCodeRappels: (token) => apiFetch('/api/auth/rappels/code', { method: 'POST', token }),
   // `code` : demandé seulement pour activer.
   reglerRappels: (token, rappelsEmail, code = null) =>

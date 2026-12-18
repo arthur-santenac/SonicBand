@@ -4,6 +4,7 @@
       <h1>Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
       <NomParametres />
+      <VerificationParametres v-if="options.courriel" />
       <MotDePasseParametres />
       <ApparenceParametres />
       <PlateformeParametres />
@@ -27,10 +28,13 @@ import NomParametres from '@/components/parametres/NomParametres.vue'
 import PlateformeParametres from '@/components/parametres/PlateformeParametres.vue'
 import RappelsParametres from '@/components/parametres/RappelsParametres.vue'
 import SupprimerCompteParametres from '@/components/parametres/SupprimerCompteParametres.vue'
+import VerificationParametres from '@/components/parametres/VerificationParametres.vue'
+import { useOptionsServeur } from '@/composables/useOptionsServeur'
 import { useAuthStore } from '@/stores/auth'
 import '@/assets/parametres.css'
 
 const auth = useAuthStore()
+const options = useOptionsServeur()
 </script>
 
 <style scoped>

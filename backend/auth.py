@@ -88,6 +88,36 @@ def ouvrir_session(user: Utilisateur) -> AuthOut:
     )
 
 
+def adresse_fiable(user: Utilisateur) -> bool:
+    """Peut-on donner à ce compte ce qui est envoyé à son adresse (les invitations) ?
+
+    Il faut que l'adresse ait été prouvée : sinon, n'importe qui pourrait s'inscrire avec
+    l'adresse d'un invité et prendre sa place. Sans envoi d'e-mail configuré, aucune
+    adresse ne peut l'être : on fait alors confiance à l'adresse saisie.
+    """
+    return user.email_verifie or not get_settings().courriel_configure
+
+
+def rattacher_invitations(db: Session, user: Utilisateur) -> None:
+    """Rattache au compte les invitations envoyées à son adresse, si elle est fiable."""
+    if adresse_fiable(user):
+        db.execute(
+            update(Invitation)
+            .where(
+                Invitation.email_invit == user.email_user.lower(),
+                Invitation.id_user.is_(None),
+            )
+            .values(id_user=user.id_user)
+        )
+
+
+def marquer_verifie(db: Session, user: Utilisateur) -> None:
+    """L'utilisateur a prouvé son adresse (code reçu par e-mail) : à enregistrer."""
+    if not user.email_verifie:
+        user.email_verifie = True
+        rattacher_invitations(db, user)
+
+
 def creer_compte(
     db: Session,
     nom: str,
@@ -95,18 +125,21 @@ def creer_compte(
     mdp_hash: str | None = None,
     google_sub: str | None = None,
 ) -> Utilisateur:
-    """Crée le compte et lui rattache les invitations déjà envoyées à cet e-mail."""
+    """Crée le compte et lui rattache les invitations déjà envoyées à cet e-mail.
+
+    Un compte Google a une adresse vérifiée par Google.
+    """
     user = Utilisateur(
-        nom_user=nom, email_user=email, mdp_hash=mdp_hash, google_sub=google_sub
+        nom_user=nom,
+        email_user=email,
+        mdp_hash=mdp_hash,
+        google_sub=google_sub,
+        email_verifie=google_sub is not None,
     )
     db.add(user)
     try:
         db.flush()
-        db.execute(
-            update(Invitation)
-            .where(Invitation.email_invit == email, Invitation.id_user.is_(None))
-            .values(id_user=user.id_user)
-        )
+        rattacher_invitations(db, user)
         db.commit()
     except IntegrityError as err:
         db.rollback()
@@ -173,6 +206,8 @@ def login_code(data: ConnexionCodeIn, db: DbSession) -> AuthOut:
     user = _en_attente_de_code(db, data.jeton_code)
     if not verifier_code(db, user.id_user, CONNEXION, data.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
+    marquer_verifie(db, user)
+    db.commit()
     return ouvrir_session(user)
 
 

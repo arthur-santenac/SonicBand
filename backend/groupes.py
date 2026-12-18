@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, undefer
 
 from backend.activite import noter
-from backend.auth import CurrentUser
+from backend.auth import CurrentUser, adresse_fiable
 from backend.database import DbSession
 from backend.equipements import supprimer_equipements_orphelins
 from backend.evenements import oublier_membre, prochain_evenement, supprimer_evenements
@@ -80,14 +80,16 @@ def _groupe_out(db: Session, groupe: Groupe, role: str) -> GroupeOut:
 
 
 def _invitations_pour(user: Utilisateur):
-    """Filtre des invitations en attente adressées à cet utilisateur (par compte ou par e-mail)."""
-    return (
-        Invitation.statut == EN_ATTENTE,
-        or_(
-            Invitation.id_user == user.id_user,
-            Invitation.email_invit == user.email_user.lower(),
-        ),
-    )
+    """Filtre des invitations en attente adressées à cet utilisateur.
+
+    Par compte, ou par e-mail si son adresse est fiable (voir auth.adresse_fiable).
+    """
+    destinataire = Invitation.id_user == user.id_user
+    if adresse_fiable(user):
+        destinataire = or_(
+            destinataire, Invitation.email_invit == user.email_user.lower()
+        )
+    return (Invitation.statut == EN_ATTENTE, destinataire)
 
 
 def _get_invitation_recue(db: Session, id_invit: int, user: Utilisateur) -> Invitation:
@@ -458,10 +460,13 @@ def inviter(
             "Une invitation est déjà en attente pour cet e-mail.",
         )
 
+    # Un compte dont l'adresse n'est pas prouvée n'est peut-être pas celui de l'invité :
+    # l'invitation reste alors adressée à l'e-mail seulement.
+    destinataire = invite if invite is not None and adresse_fiable(invite) else None
     invitation = Invitation(
         id_grp=id_grp,
         email_invit=email,
-        id_user=invite.id_user if invite else None,
+        id_user=destinataire.id_user if destinataire else None,
         invite_par=membership.id_user,
         statut=EN_ATTENTE,
     )
@@ -479,7 +484,7 @@ def inviter(
     return InvitationEnvoyeeOut(
         id_invit=invitation.id_invit,
         email_invit=invitation.email_invit,
-        nom_user=invite.nom_user if invite else None,
+        nom_user=destinataire.nom_user if destinataire else None,
         date_invit=invitation.date_invit,
     )
 

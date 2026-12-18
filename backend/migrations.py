@@ -22,6 +22,7 @@ COLONNES_AJOUTEES = {
         ("version_session", "INTEGER NOT NULL DEFAULT 0"),
         ("double_auth", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("rappels_email", "BOOLEAN NOT NULL DEFAULT FALSE"),
+        ("email_verifie", "BOOLEAN NOT NULL DEFAULT FALSE"),
         ("calendrier_hash", "VARCHAR(64) UNIQUE"),
         ("google_sub", "VARCHAR(255) UNIQUE"),
         (
@@ -71,6 +72,7 @@ VALEURS_PERMISES = {
         "connexion",
         "activation",
         "rappels",
+        "verification",
     ),
 }
 
@@ -147,6 +149,16 @@ def mettre_a_jour_schema(engine: Engine) -> None:
                     ),
                     {"motif": motif},
                 )
+        if "email_verifie" not in colonnes_existantes.get(
+            "utilisateur", {"email_verifie"}
+        ):
+            # Ces comptes ont déjà prouvé leur adresse : par Google ou par un code.
+            conn.execute(
+                text(
+                    "UPDATE utilisateur SET email_verifie = TRUE WHERE "
+                    "google_sub IS NOT NULL OR double_auth OR rappels_email"
+                )
+            )
         for table, nom in COLONNES_FACULTATIVES:
             if (table, nom) in obligatoires:
                 conn.execute(

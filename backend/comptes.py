@@ -8,13 +8,14 @@ from sqlalchemy.orm import Session
 
 import backend.database
 from backend import courriel
-from backend.auth import CurrentUser, find_by_email, ouvrir_session
+from backend.auth import CurrentUser, find_by_email, marquer_verifie, ouvrir_session
 from backend.codes import (
     ACTIVATION,
     CODE_REFUSE,
     RAPPELS,
     REINITIALISATION,
     TROP_D_ENVOIS,
+    VERIFICATION,
     creer_code,
     envoyer_code,
     verifier_code,
@@ -36,6 +37,7 @@ from backend.permissions import ADMIN
 from backend.schemas import (
     AuthOut,
     ChangementMotDePasseIn,
+    CodeIn,
     CompteOut,
     DoubleAuthIn,
     NomIn,
@@ -94,6 +96,7 @@ def reinitialiser(data: ReinitialisationIn, db: DbSession) -> Response:
     user.mdp_hash = hash_password(data.mot_de_passe)
     user.calendrier_hash = None  # même raison : le lien a pu être créé par un autre
     user.version_session += 1  # ferme les sessions ouvertes avec l'ancien mot de passe
+    marquer_verifie(db, user)
     db.commit()
     oublier_essais(db, data.email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -277,6 +280,7 @@ def regler_double_auth(
     if not verifier_code(db, user.id_user, ACTIVATION, data.code):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
     user.double_auth = data.active
+    marquer_verifie(db, user)
     db.commit()
     return user
 
@@ -300,6 +304,26 @@ def regler_rappels(data: RappelsIn, user: CurrentUser, db: DbSession) -> Utilisa
         data.code and verifier_code(db, user.id_user, RAPPELS, data.code)
     ):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
+    if data.rappels_email:
+        marquer_verifie(db, user)
     user.rappels_email = data.rappels_email
+    db.commit()
+    return user
+
+
+@router.post("/verification/code", status_code=status.HTTP_204_NO_CONTENT)
+def demander_code_verification(
+    user: CurrentUser, db: DbSession, taches: BackgroundTasks
+) -> None:
+    """Envoie le code qui prouve que l'adresse du compte est bien la sienne."""
+    _demander_code(db, taches, user, VERIFICATION)
+
+
+@router.put("/verification", response_model=CompteOut)
+def verifier_adresse(data: CodeIn, user: CurrentUser, db: DbSession) -> Utilisateur:
+    """Adresse prouvée : les invitations envoyées à cet e-mail deviennent visibles."""
+    if not verifier_code(db, user.id_user, VERIFICATION, data.code):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
+    marquer_verifie(db, user)
     db.commit()
     return user

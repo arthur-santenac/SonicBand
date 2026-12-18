@@ -12,6 +12,8 @@ CREATE TABLE Utilisateur (
     double_auth BOOLEAN NOT NULL DEFAULT FALSE,
     -- Recevoir aussi les rappels d'évènements par e-mail.
     rappels_email BOOLEAN NOT NULL DEFAULT FALSE,
+    -- L'adresse a été prouvée (code reçu par e-mail ou compte Google).
+    email_verifie BOOLEAN NOT NULL DEFAULT FALSE,
     -- Jeton haché du lien d'abonnement au calendrier.
     calendrier_hash VARCHAR(64) UNIQUE,
     -- Plateforme d'écoute préférée ; NULL = YouTube.
@@ -32,7 +34,8 @@ CREATE TABLE Tentative_Connexion (
 CREATE TABLE Code_Verification (
     id_user INT NOT NULL,
     usage VARCHAR(20) NOT NULL
-        CHECK (usage IN ('reinitialisation', 'connexion', 'activation', 'rappels')),
+        CHECK (usage IN ('reinitialisation', 'connexion', 'activation', 'rappels',
+                         'verification')),
     code_hash VARCHAR(64) NOT NULL,
     expire_le TIMESTAMP NOT NULL,
     nb_essais INT NOT NULL,

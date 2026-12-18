@@ -960,6 +960,7 @@ def seed_demo_data() -> bool:
                 nom_user=nom,
                 email_user=email,
                 mdp_hash=hash_password(DEMO_PASSWORD),
+                email_verifie=True,
             )
             for nom, email in DEMO_USERS.items()
         }
