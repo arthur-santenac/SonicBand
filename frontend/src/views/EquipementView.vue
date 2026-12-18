@@ -79,7 +79,7 @@
 
           <div class="equipment-list">
             <div
-              class="equipment-item"
+              class="equipment-item equipment-item--perso"
               v-for="item in visibleMyEquipment"
               :key="item.id_equipement"
             >
@@ -258,10 +258,6 @@ function removeMyEquipment(item) {
 .main-content {
   flex: 1;
   min-width: 0;
-  max-width: 1000px;
-  margin: 0 auto;
-  width: 100%;
-  padding: 16px 40px 48px;
   color: var(--texte);
 }
 
@@ -332,6 +328,14 @@ h2 {
   min-height: 58px;
   padding: 12px 0;
   border-bottom: 1px solid var(--bord-pale);
+}
+
+.equipment-item--perso {
+  grid-template-columns: minmax(0, 1fr) 100px;
+}
+
+.equipment-item .btn-text-danger {
+  justify-self: end;
 }
 
 .equipment-item:last-child {
@@ -417,10 +421,6 @@ h2 {
 }
 
 @media (max-width: 768px) {
-  .main-content {
-    padding: 12px 20px 32px;
-  }
-
   .content-header,
   .section-header {
     align-items: flex-start;

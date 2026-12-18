@@ -33,17 +33,19 @@
     </nav>
 
     <div class="event-stats">
-      <span
-        v-for="c in compteurs"
-        :key="c.cle"
-        class="stat"
-        tabindex="0"
-        :aria-label="`${c.musiciens.length} sur ${nbMusiciens(event)} ${c.libelle} : ${listeNoms(c.musiciens)}`"
-      >
-        <span class="dot" :class="'dot-' + c.cle"></span>
-        <strong>{{ c.musiciens.length }}/{{ nbMusiciens(event) }}</strong> {{ c.libelle }}
-        <span class="tip" role="tooltip">{{ listeNoms(c.musiciens) }}</span>
-      </span>
+      <div class="stats-compteurs">
+        <span
+          v-for="c in compteurs"
+          :key="c.cle"
+          class="stat"
+          tabindex="0"
+          :aria-label="`${c.musiciens.length} sur ${nbMusiciens(event)} ${c.libelle} : ${listeNoms(c.musiciens)}`"
+        >
+          <span class="dot" :class="'dot-' + c.cle"></span>
+          <strong>{{ c.musiciens.length }}/{{ nbMusiciens(event) }}</strong> {{ c.libelle }}
+          <span class="tip" role="tooltip">{{ listeNoms(c.musiciens) }}</span>
+        </span>
+      </div>
       <button
         v-if="estAdmin && aRelancer"
         type="button"
@@ -263,14 +265,21 @@ button {
 
 .event-stats {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   background-color: var(--fond);
   border-radius: 14px;
   padding: 8px 14px;
   font-size: 0.85rem;
   color: var(--texte-doux);
   white-space: nowrap;
+}
+
+.stats-compteurs {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .stat {
@@ -395,8 +404,10 @@ button {
     padding: 16px;
   }
   .event-stats {
-    flex-wrap: wrap;
     white-space: normal;
+  }
+  .stats-compteurs {
+    flex-wrap: wrap;
   }
   .event-actions {
     width: 100%;
