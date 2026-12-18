@@ -28,7 +28,8 @@ def _nb_photos(ctx):
 
 def test_nouveau_groupe_sans_photo(ctx):
     assert ctx.groupe["url_photo"] is None
-    assert ctx.client.get(_url(ctx)).status_code == 404
+    r = ctx.client.get(_url(ctx))
+    assert (r.status_code, r.json()["detail"]) == (404, "Photo introuvable.")
 
 
 def test_admin_ajoute_une_photo_visible_par_les_membres(ctx):
@@ -130,8 +131,12 @@ def test_photo_visible_par_un_invite_mais_pas_par_un_inconnu(ctx):
     assert invitations[0]["url_photo"] == url
     assert ctx.client.get(url).status_code == 200
 
+    # Pour un inconnu, le groupe n'existe pas, comme avec un code inconnu.
     ctx.courant["id"] = ids["Krist"]
-    assert ctx.client.get(url).status_code == 404
+    r = ctx.client.get(url)
+    assert (r.status_code, r.json()["detail"]) == (404, "Groupe introuvable.")
+    r = ctx.client.get("/api/groupes/AAAAAAAAAA/photo")
+    assert (r.status_code, r.json()["detail"]) == (404, "Groupe introuvable.")
 
 
 def test_supprimer_le_groupe_supprime_sa_photo(ctx):

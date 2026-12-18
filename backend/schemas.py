@@ -45,16 +45,26 @@ class RegisterIn(NomIn):
 
 
 class InscriptionOut(BaseModel):
-    """Demande d'inscription enregistrée : un code a été envoyé à cette adresse."""
+    """Demande d'inscription enregistrée : un code a été envoyé à cette adresse.
+
+    `jeton_demande` est à renvoyer avec le code : lui seul prouve qu'on est l'auteur
+    de la demande.
+    """
 
     email: str
+    jeton_demande: str
 
 
 class EmailIn(BaseModel):
     email: EmailStr
 
 
-class InscriptionCodeIn(EmailIn):
+class InscriptionJetonIn(EmailIn):
+    # Absent ou faux : même refus qu'un mauvais code, pas d'erreur de validation.
+    jeton_demande: str = Field(default="", max_length=100)
+
+
+class InscriptionCodeIn(InscriptionJetonIn):
     code: Code
 
 

@@ -26,7 +26,12 @@ def inscrire(client, boite, nom: str, email: str, mot_de_passe: str = MOT_DE_PAS
     assert r.status_code == 202, r.text
     assert boite[-1]["To"] == email.lower()
     return client.post(
-        "/api/auth/register/code", json={"email": email, "code": code_recu(boite)}
+        "/api/auth/register/code",
+        json={
+            "email": email,
+            "code": code_recu(boite),
+            "jeton_demande": r.json()["jeton_demande"],
+        },
     )
 
 

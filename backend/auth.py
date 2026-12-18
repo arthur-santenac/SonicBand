@@ -34,8 +34,8 @@ from backend.schemas import (
     CodeRequisOut,
     CompteOut,
     ConnexionCodeIn,
-    EmailIn,
     InscriptionCodeIn,
+    InscriptionJetonIn,
     InscriptionOut,
     JetonCodeIn,
     LoginIn,
@@ -47,7 +47,6 @@ from backend.security import (
     creer_jeton_code,
     decode_access_token,
     depenser_temps,
-    hash_password,
     lire_jeton_code,
     verify_password,
 )
@@ -187,7 +186,8 @@ def register(
     data: RegisterIn, db: DbSession, taches: BackgroundTasks
 ) -> InscriptionOut:
     """Enregistre la demande et envoie un code : le compte n'existe qu'une fois l'adresse
-    prouvée (POST /register/code). Une nouvelle demande remplace la précédente."""
+    prouvée (POST /register/code, avec le jeton de la réponse). Une nouvelle demande
+    remplace la précédente et invalide son jeton."""
     if not get_settings().courriel_configure:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -202,11 +202,13 @@ def register(
             "Cette adresse est une adresse d'exemple : elle ne peut pas recevoir "
             "d'e-mail.",
         )
-    code = demander_inscription(db, email, data.nom, hash_password(data.mot_de_passe))
-    if code is None:
+    # Le mot de passe n'est haché qu'une fois la limite d'envois vérifiée.
+    demande = demander_inscription(db, email, data.nom, data.mot_de_passe)
+    if demande is None:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ENVOIS)
+    code, jeton = demande
     taches.add_task(envoyer_code_inscription, email, code)
-    return InscriptionOut(email=email)
+    return InscriptionOut(email=email, jeton_demande=jeton)
 
 
 @router.post(
@@ -214,7 +216,7 @@ def register(
 )
 def register_code(data: InscriptionCodeIn, db: DbSession) -> AuthOut:
     email = data.email.lower()
-    demande = valider_inscription(db, email, data.code)
+    demande = valider_inscription(db, email, data.code, data.jeton_demande)
     if demande is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
     # Un compte a pu être créé avec Google entre-temps.
@@ -223,21 +225,21 @@ def register_code(data: InscriptionCodeIn, db: DbSession) -> AuthOut:
     return ouvrir_session(creer_compte(db, nom, email, mdp_hash, email_verifie=True))
 
 
-def _renvoyer_code_inscription(email: str) -> None:
+def _renvoyer_code_inscription(email: str, jeton: str) -> None:
     with Session(backend.database.engine) as db:
-        code = renouveler_inscription(db, email)
+        code = renouveler_inscription(db, email, jeton)
     if code:
         envoyer_code_inscription(email, code)
 
 
 @router.post("/register/renvoyer", status_code=status.HTTP_204_NO_CONTENT)
-def register_renvoyer(data: EmailIn, taches: BackgroundTasks) -> Response:
-    """Renvoie un code si une demande est en cours.
+def register_renvoyer(data: InscriptionJetonIn, taches: BackgroundTasks) -> Response:
+    """Renvoie un code si une demande est en cours et que le jeton est le sien.
 
     Tout se fait après la réponse : ni son contenu ni sa durée ne disent s'il y a une
     demande pour cette adresse.
     """
-    taches.add_task(_renvoyer_code_inscription, data.email.lower())
+    taches.add_task(_renvoyer_code_inscription, data.email.lower(), data.jeton_demande)
     return Response(status_code=status.HTTP_204_NO_CONTENT, background=taches)
 
 

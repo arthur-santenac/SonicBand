@@ -13,7 +13,8 @@ const name = ref('')
 const email = ref('')
 const password = ref('')
 // Adresse où le code a été envoyé : le compte n'est créé qu'une fois ce code saisi.
-const emailCode = ref(null)
+// Demande en cours { email, jeton_demande } : gardée en mémoire seulement, jamais dans l'adresse.
+const demande = ref(null)
 const code = ref('')
 const codeRenvoye = ref(false)
 const router = useRouter()
@@ -23,23 +24,23 @@ const { enCours: loading, erreur: error, lancer } = useAction()
 
 const handleRegister = () =>
   lancer(async () => {
-    emailCode.value = await auth.register(name.value, email.value, password.value)
+    demande.value = await auth.register(name.value, email.value, password.value)
   })
 
 const handleCode = () =>
   lancer(async () => {
-    await auth.validerInscription(emailCode.value, code.value)
+    await auth.validerInscription(demande.value, code.value)
     router.push('/home')
   })
 
 const renvoyer = () =>
   lancer(async () => {
-    await authApi.renvoyerCodeInscription(emailCode.value)
+    await authApi.renvoyerCodeInscription(demande.value)
     codeRenvoye.value = true
   })
 
 function changerAdresse() {
-  emailCode.value = null
+  demande.value = null
   code.value = ''
   password.value = ''
   codeRenvoye.value = false
@@ -57,9 +58,9 @@ const demanderCode = (jetonCode) => router.push({ name: 'login', state: { jetonC
 
 <template>
   <CadreAuth
-    v-if="emailCode"
+    v-if="demande"
     titre="Confirme ton adresse"
-    :sous-titre="`On a envoyé un code à ${emailCode}. Il est valable 10 minutes.`"
+    :sous-titre="`On a envoyé un code à ${demande.email}. Il est valable 10 minutes.`"
   >
     <form class="auth-form" @submit.prevent="handleCode">
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>

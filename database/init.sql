@@ -51,6 +51,8 @@ CREATE TABLE Inscription (
     email_insc VARCHAR(255) PRIMARY KEY,
     nom_insc VARCHAR(255) NOT NULL,
     mdp_hash_insc VARCHAR(255) NOT NULL,
+    -- SHA-256 du jeton rendu à l'auteur de la demande, exigé avec le code.
+    jeton_hash_insc VARCHAR(64) NOT NULL,
     code_hash VARCHAR(64) NOT NULL,
     expire_le TIMESTAMP NOT NULL,
     nb_essais INT NOT NULL,

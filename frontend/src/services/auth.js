@@ -3,16 +3,21 @@
 import { apiFetch } from '@/services/api'
 
 export const authApi = {
-  // Aucun compte n'est encore créé : renvoie { email }, où un code vient d'être envoyé.
+  // Aucun compte n'est encore créé : renvoie { email, jeton_demande }. Le code envoyé à
+  // l'adresse ne sert qu'avec ce jeton, que seul le demandeur connaît : un tiers qui refait
+  // une demande pour la même adresse ne peut pas imposer son mot de passe.
   inscrire: (nom, email, motDePasse) =>
     apiFetch('/api/auth/register', {
       method: 'POST',
       body: { nom, email, mot_de_passe: motDePasse },
     }),
-  validerInscription: (email, code) =>
-    apiFetch('/api/auth/register/code', { method: 'POST', body: { email, code } }),
-  renvoyerCodeInscription: (email) =>
-    apiFetch('/api/auth/register/renvoyer', { method: 'POST', body: { email } }),
+  validerInscription: ({ email, jeton_demande }, code) =>
+    apiFetch('/api/auth/register/code', {
+      method: 'POST',
+      body: { email, code, jeton_demande },
+    }),
+  renvoyerCodeInscription: ({ email, jeton_demande }) =>
+    apiFetch('/api/auth/register/renvoyer', { method: 'POST', body: { email, jeton_demande } }),
   connecter: (email, motDePasse) =>
     apiFetch('/api/auth/login', { method: 'POST', body: { email, mot_de_passe: motDePasse } }),
   options: () => apiFetch('/api/auth/options'),

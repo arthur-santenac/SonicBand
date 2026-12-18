@@ -136,7 +136,7 @@ class Inscription(Base):
     """Inscription par e-mail en attente du code envoyé à l'adresse (voir codes.py).
 
     Une seule demande par adresse : une nouvelle demande remplace la précédente. Le
-    compte n'est créé qu'avec le bon code.
+    compte n'est créé qu'avec le bon code et le jeton rendu à l'auteur de la demande.
     """
 
     __tablename__ = "inscription"
@@ -144,6 +144,8 @@ class Inscription(Base):
     email_insc: Mapped[str] = mapped_column(String(255), primary_key=True)
     nom_insc: Mapped[str] = mapped_column(String(255), nullable=False)
     mdp_hash_insc: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Empreinte du jeton rendu à celui qui a fait la demande, exigé avec le code.
+    jeton_hash_insc: Mapped[str] = mapped_column(String(64), nullable=False)
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expire_le: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     nb_essais: Mapped[int] = mapped_column(Integer, nullable=False)

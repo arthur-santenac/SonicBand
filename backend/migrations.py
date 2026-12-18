@@ -50,6 +50,8 @@ COLONNES_AJOUTEES = {
         ("lien_apple", "VARCHAR(255)"),
     ],
     "participation": [("commentaire", "VARCHAR(300)")],
+    # Une demande d'avant le jeton ne peut plus être validée : il faut la refaire.
+    "inscription": [("jeton_hash_insc", "VARCHAR(64) NOT NULL DEFAULT ''")],
     "groupe": [("code_grp", "VARCHAR(10) UNIQUE")],
     "evenement": [
         ("code_event", "VARCHAR(10) UNIQUE"),

@@ -10,6 +10,7 @@ def test_inscription_columns():
         "email_insc",
         "nom_insc",
         "mdp_hash_insc",
+        "jeton_hash_insc",
         "code_hash",
         "expire_le",
         "nb_essais",

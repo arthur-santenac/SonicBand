@@ -32,6 +32,7 @@ from backend.models import (
 )
 from backend.permissions import (
     ADMIN,
+    GROUPE_INTROUVABLE,
     MEMBRE,
     GestionnaireMembership,
     IdGroupe,
@@ -288,14 +289,12 @@ def voir_photo(id_grp: IdGroupe, user: CurrentUser, db: DbSession) -> Response:
             )
             is not None
         )
-    photo = (
-        db.scalar(
-            select(GroupePhoto)
-            .where(GroupePhoto.id_grp == id_grp)
-            .options(undefer(GroupePhoto.contenu))
-        )
-        if autorise
-        else None
+    if not autorise:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, GROUPE_INTROUVABLE)
+    photo = db.scalar(
+        select(GroupePhoto)
+        .where(GroupePhoto.id_grp == id_grp)
+        .options(undefer(GroupePhoto.contenu))
     )
     if photo is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Photo introuvable.")

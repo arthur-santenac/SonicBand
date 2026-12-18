@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from backend import courriel
 from backend.config import get_settings
 from backend.models import CodeVerification, Inscription, Utilisateur
+from backend.security import hash_password
 from backend.tentatives import maintenant
 
 REINITIALISATION = "reinitialisation"
@@ -149,6 +150,15 @@ def _sujet_inscription(email: str) -> str:
     return f"{email}:inscription"
 
 
+def _hacher_jeton(jeton: str) -> str:
+    """Empreinte du jeton de demande : un aléa de 256 bits, SHA-256 suffit."""
+    return hashlib.sha256(jeton.encode()).hexdigest()
+
+
+def _jeton_valide(ligne: Inscription, jeton: str) -> bool:
+    return hmac.compare_digest(ligne.jeton_hash_insc, _hacher_jeton(jeton))
+
+
 def _inscription(db: Session, email: str) -> Inscription | None:
     return db.scalar(
         select(Inscription)
@@ -159,12 +169,18 @@ def _inscription(db: Session, email: str) -> Inscription | None:
 
 
 def demander_inscription(
-    db: Session, email: str, nom: str, mdp_hash: str
-) -> str | None:
-    """Enregistre la demande (elle remplace celle d'avant) et renvoie son code.
+    db: Session, email: str, nom: str, mot_de_passe: str
+) -> tuple[str, str] | None:
+    """Enregistre la demande (elle remplace celle d'avant) et renvoie (code, jeton).
 
-    None s'il y a eu trop d'envois à cette adresse : rien ne change alors. Les demandes
-    expirées depuis longtemps sont effacées au passage.
+    Le code part par e-mail, le jeton revient à celui qui a fait la demande : il faut
+    les deux pour créer le compte, si bien qu'un tiers qui remplace la demande ne peut
+    pas faire valider son mot de passe par le titulaire de l'adresse. Chaque demande a
+    un nouveau jeton, l'ancien ne marche plus.
+
+    None s'il y a eu trop d'envois à cette adresse : rien ne change alors, et le mot de
+    passe n'est pas haché. Les demandes expirées depuis longtemps sont effacées au
+    passage.
     """
     db.execute(
         delete(Inscription).where(
@@ -176,7 +192,8 @@ def demander_inscription(
         .values(
             email_insc=email,
             nom_insc=nom,
-            mdp_hash_insc=mdp_hash,
+            mdp_hash_insc="",
+            jeton_hash_insc="",
             **_valeurs_initiales(),
         )
         .on_conflict_do_nothing()
@@ -186,30 +203,41 @@ def demander_inscription(
     if code is None:
         db.rollback()
         return None
-    ligne.nom_insc, ligne.mdp_hash_insc = nom, mdp_hash
+    jeton = secrets.token_urlsafe(32)
+    ligne.nom_insc, ligne.mdp_hash_insc = nom, hash_password(mot_de_passe)
+    ligne.jeton_hash_insc = _hacher_jeton(jeton)
     db.commit()
-    return code
+    return code, jeton
 
 
-def renouveler_inscription(db: Session, email: str) -> str | None:
-    """Nouveau code pour la demande en cours ; None sans demande ou après trop d'envois."""
+def renouveler_inscription(db: Session, email: str, jeton: str) -> str | None:
+    """Nouveau code pour la demande en cours, si le jeton est le sien ; None sinon ou
+    après trop d'envois."""
     ligne = _inscription(db, email)
-    code = ligne and _renouveler(ligne, _sujet_inscription(email))
-    if code is None:
+    code = (
+        ligne
+        and _jeton_valide(ligne, jeton)
+        and _renouveler(ligne, _sujet_inscription(email))
+    )
+    if not code:
         db.rollback()
         return None
     db.commit()
     return code
 
 
-def valider_inscription(db: Session, email: str, code: str) -> tuple[str, str] | None:
-    """(nom, mot de passe haché) de la demande si le code est bon, et la demande est
-    effacée ; sinon None."""
+def valider_inscription(
+    db: Session, email: str, code: str, jeton: str
+) -> tuple[str, str] | None:
+    """(nom, mot de passe haché) de la demande si le code et le jeton sont bons, et la
+    demande est effacée ; sinon None. Un mauvais jeton compte comme un essai."""
     ligne = _inscription(db, email)
     valide = _accepter(ligne, _sujet_inscription(email), code)
     if valide is None:
         db.rollback()
         return None
+    # Toujours comparer le jeton, pour une durée qui ne dépend pas du code.
+    valide = _jeton_valide(ligne, jeton) & valide
     demande = (ligne.nom_insc, ligne.mdp_hash_insc) if valide else None
     if valide:
         db.delete(ligne)

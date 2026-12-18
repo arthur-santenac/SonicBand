@@ -154,7 +154,10 @@ describe("page d'inscription", () => {
   }
 
   it("demande le code reçu par e-mail, puis ouvre l'accueil", async () => {
-    vi.spyOn(authApi, 'inscrire').mockResolvedValue({ email: 'paul@example.test' })
+    vi.spyOn(authApi, 'inscrire').mockResolvedValue({
+      email: 'paul@example.test',
+      jeton_demande: 'jeton-de-la-demande',
+    })
     vi.spyOn(authApi, 'validerInscription').mockResolvedValue(SESSION)
     page = await monterPage('/register', { connecte: false, options: AVEC_COURRIEL })
     await remplir()
@@ -166,12 +169,18 @@ describe("page d'inscription", () => {
 
     await page.saisir('#code', '123456')
     await page.envoyer()
-    expect(authApi.validerInscription).toHaveBeenCalledWith('paul@example.test', '123456')
+    expect(authApi.validerInscription).toHaveBeenCalledWith(
+      { email: 'paul@example.test', jeton_demande: 'jeton-de-la-demande' },
+      '123456',
+    )
     expect(page.router.currentRoute.value.name).toBe('home')
   })
 
   it("renvoie un code, affiche un code refusé et permet de changer d'adresse", async () => {
-    vi.spyOn(authApi, 'inscrire').mockResolvedValue({ email: 'paul@example.test' })
+    vi.spyOn(authApi, 'inscrire').mockResolvedValue({
+      email: 'paul@example.test',
+      jeton_demande: 'jeton-de-la-demande',
+    })
     vi.spyOn(authApi, 'renvoyerCodeInscription').mockResolvedValue(null)
     vi.spyOn(authApi, 'validerInscription').mockRejectedValue(
       new ApiError('Code incorrect ou expiré.', 400),
@@ -180,7 +189,10 @@ describe("page d'inscription", () => {
     await remplir()
 
     await page.cliquer('Renvoyer un code')
-    expect(authApi.renvoyerCodeInscription).toHaveBeenCalledWith('paul@example.test')
+    expect(authApi.renvoyerCodeInscription).toHaveBeenCalledWith({
+      email: 'paul@example.test',
+      jeton_demande: 'jeton-de-la-demande',
+    })
     expect(page.texte()).toContain('Nouveau code envoyé')
 
     await page.saisir('#code', '123456')

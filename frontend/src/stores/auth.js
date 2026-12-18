@@ -36,14 +36,14 @@ export const useAuthStore = defineStore('auth', () => {
     writeToken(data.access_token)
   }
 
-  // N'ouvre pas de session : renvoie l'adresse où le code a été envoyé (voir validerInscription).
+  // N'ouvre pas de session : renvoie la demande { email, jeton_demande }, à garder en mémoire
+  // pour valider le code reçu (voir validerInscription).
   async function register(nom, email, motDePasse) {
-    const data = await authApi.inscrire(nom, email, motDePasse)
-    return data.email
+    return authApi.inscrire(nom, email, motDePasse)
   }
 
-  async function validerInscription(email, code) {
-    setSession(await authApi.validerInscription(email, code))
+  async function validerInscription(demande, code) {
+    setSession(await authApi.validerInscription(demande, code))
   }
 
   // Renvoie un jeton temporaire si le compte demande aussi un code (voir loginAvecCode).
