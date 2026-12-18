@@ -14,6 +14,8 @@ import { useOptionsServeur } from '@/composables/useOptionsServeur'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps({ texte: { type: String, default: 'signin_with' } })
+// `code` : la double authentification demande un code, avec ce jeton temporaire.
+const emit = defineEmits(['code'])
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -22,8 +24,9 @@ const { erreur, lancer } = useAction()
 
 const connecter = (jeton) =>
   lancer(async () => {
-    await auth.loginGoogle(jeton)
-    router.push('/home')
+    const jetonCode = await auth.loginGoogle(jeton)
+    if (jetonCode) emit('code', jetonCode)
+    else router.push('/home')
   })
 </script>
 

@@ -22,6 +22,10 @@ const handleRegister = () =>
 const goToLogin = () => {
   router.push('/')
 }
+
+// Compte Google déjà existant, avec la double authentification : le code se tape sur la
+// page de connexion. Le jeton passe par l'historique, jamais par l'URL.
+const demanderCode = (jetonCode) => router.push({ name: 'login', state: { jetonCode } })
 </script>
 
 <template>
@@ -71,7 +75,7 @@ const goToLogin = () => {
       </button>
     </form>
 
-    <ConnexionGoogle texte="signup_with" />
+    <ConnexionGoogle texte="signup_with" @code="demanderCode" />
 
     <div class="auth-footer">
       <a href="#" class="link" @click.prevent="goToLogin">Déjà un compte ? Se connecter</a>

@@ -181,6 +181,13 @@ def login(data: LoginIn, db: DbSession, taches: BackgroundTasks):
             status.HTTP_401_UNAUTHORIZED, "E-mail ou mot de passe incorrect."
         )
     oublier_essais(db, data.email)
+    return ouvrir_ou_demander_code(db, taches, user)
+
+
+def ouvrir_ou_demander_code(
+    db: Session, taches: BackgroundTasks, user: Utilisateur
+) -> AuthOut | CodeRequisOut:
+    """Ouvre la session, ou envoie d'abord le code si la double authentification est active."""
     if user.double_auth:
         courriel.exiger_courriel()
         # Déjà un code envoyé il y a moins d'une minute : il reste valable.

@@ -100,6 +100,36 @@ describe('connexion avec Google', () => {
     expect(page.router.currentRoute.value.name).toBe('home')
   })
 
+  it('demande le code si la double authentification est activée', async () => {
+    const google = fauxGoogle()
+    vi.spyOn(authApi, 'connecterGoogle').mockResolvedValue({ jeton_code: 'attente' })
+    vi.spyOn(authApi, 'connecterAvecCode').mockResolvedValue(SESSION)
+    page = await monterPage('/', { connecte: false, options })
+    google.choisir()
+    await attendre()
+    expect(page.auth.isAuthenticated).toBe(false)
+    expect(page.texte()).toContain('Code de connexion')
+    await page.saisir('#code', '123456')
+    await page.envoyer()
+    expect(authApi.connecterAvecCode).toHaveBeenCalledWith('attente', '123456')
+    expect(page.router.currentRoute.value.name).toBe('home')
+  })
+
+  it("depuis l'inscription, le code se tape sur la page de connexion", async () => {
+    const google = fauxGoogle()
+    vi.spyOn(authApi, 'connecterGoogle').mockResolvedValue({ jeton_code: 'attente' })
+    vi.spyOn(authApi, 'connecterAvecCode').mockResolvedValue(SESSION)
+    page = await monterPage('/register', { connecte: false, options })
+    google.choisir()
+    await attendre()
+    expect(page.router.currentRoute.value.name).toBe('login')
+    expect(page.router.currentRoute.value.fullPath).not.toContain('attente')
+    expect(page.texte()).toContain('Code de connexion')
+    await page.saisir('#code', '123456')
+    await page.envoyer()
+    expect(authApi.connecterAvecCode).toHaveBeenCalledWith('attente', '123456')
+  })
+
   it('se relie dans les paramètres après le mot de passe', async () => {
     const google = fauxGoogle()
     vi.spyOn(authApi, 'lierGoogle').mockResolvedValue({ ...PAUL, google_lie: true })

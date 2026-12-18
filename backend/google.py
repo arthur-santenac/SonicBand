@@ -7,7 +7,7 @@ destinataire (notre identifiant client), émetteur, expiration et e-mail vérifi
 from functools import lru_cache
 
 import jwt
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -16,12 +16,13 @@ from backend.auth import (
     CurrentUser,
     creer_compte,
     find_by_email,
-    ouvrir_session,
+    marquer_verifie,
+    ouvrir_ou_demander_code,
 )
 from backend.config import get_settings
 from backend.database import DbSession
 from backend.models import Utilisateur
-from backend.schemas import AuthOut, CompteOut, GoogleIn, GoogleLierIn
+from backend.schemas import AuthOut, CodeRequisOut, CompteOut, GoogleIn, GoogleLierIn
 from backend.security import verify_password
 from backend.tentatives import compter_essai, oublier_essais
 
@@ -79,8 +80,11 @@ def _par_google(db: Session, sub: str) -> Utilisateur | None:
     return db.scalar(select(Utilisateur).where(Utilisateur.google_sub == sub))
 
 
-@router.post("", response_model=AuthOut)
-def connexion_google(data: GoogleIn, db: DbSession) -> AuthOut:
+@router.post("", response_model=AuthOut | CodeRequisOut)
+def connexion_google(
+    data: GoogleIn, db: DbSession, taches: BackgroundTasks
+) -> AuthOut | CodeRequisOut:
+    """Comme la connexion par mot de passe, le code est demandé en double authentification."""
     contenu = verifier_jeton_google(data.credential)
     user = _par_google(db, contenu["sub"])
     if user is None:
@@ -95,7 +99,11 @@ def connexion_google(data: GoogleIn, db: DbSession) -> AuthOut:
             )
         nom = (contenu.get("name") or email.split("@")[0]).strip()[:255]
         user = creer_compte(db, nom=nom, email=email, google_sub=contenu["sub"])
-    return ouvrir_session(user)
+    elif contenu["email"].lower() == user.email_user.lower():
+        # Google a vérifié cette adresse : c'est aussi celle du compte.
+        marquer_verifie(db, user)
+        db.commit()
+    return ouvrir_ou_demander_code(db, taches, user)
 
 
 @router.post("/lier", response_model=CompteOut)

@@ -52,8 +52,12 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(await authApi.connecterAvecCode(jetonCode, code))
   }
 
+  // Comme login : renvoie un jeton temporaire si le compte demande aussi un code.
   async function loginGoogle(jeton) {
-    setSession(await authApi.connecterGoogle(jeton))
+    const data = await authApi.connecterGoogle(jeton)
+    if (data.jeton_code) return data.jeton_code
+    setSession(data)
+    return null
   }
 
   async function fetchMe() {

@@ -8,7 +8,10 @@ import jwt
 import pytest
 from backend import google
 from backend.config import get_settings
+from backend.models import Utilisateur
 from cryptography.hazmat.primitives.asymmetric import rsa
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 
 CLIENT = "sonicband.apps.googleusercontent.com"
 MOT_DE_PASSE = "motdepasse-de-test"
@@ -174,3 +177,25 @@ def test_supprimer_un_compte_google_sans_mot_de_passe(client_reel, jeton):
     r = client_reel.post(url, json={"credential": jeton()}, headers=session)
     assert r.status_code == 204
     assert client_reel.get("/api/auth/me", headers=session).status_code == 401
+
+
+def test_la_double_authentification_vaut_aussi_avec_google(
+    client_reel, jeton, boite, engine
+):
+    google_connecte(client_reel, jeton())
+    with Session(engine) as db:
+        db.execute(update(Utilisateur).values(double_auth=True))
+        db.commit()
+    r = google_connecte(client_reel, jeton())
+    assert r.status_code == 200
+    assert "access_token" not in r.json()
+    assert boite[-1]["To"] == "paul@gmail.com"
+    r = client_reel.post(
+        "/api/auth/login/code",
+        json={
+            "jeton_code": r.json()["jeton_code"],
+            "code": re.search(r"\b\d{6}\b", boite[-1].get_content()).group(),
+        },
+    )
+    assert r.status_code == 200
+    assert r.json()["utilisateur"]["email_user"] == "paul@gmail.com"

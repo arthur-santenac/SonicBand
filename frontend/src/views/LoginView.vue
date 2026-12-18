@@ -11,7 +11,8 @@ import { useAuthStore } from '@/stores/auth'
 const email = ref('')
 const password = ref('')
 // Double authentification : jeton temporaire, en attendant le code reçu par e-mail.
-const jetonCode = ref(null)
+// Il peut venir de la page d'inscription (connexion Google), par l'historique, pas l'URL.
+const jetonCode = ref(window.history.state?.jetonCode ?? null)
 const code = ref('')
 const codeRenvoye = ref(false)
 const router = useRouter()
@@ -112,7 +113,7 @@ const goToRegister = () => {
       </button>
     </form>
 
-    <ConnexionGoogle />
+    <ConnexionGoogle @code="jetonCode = $event" />
 
     <hr class="auth-divider" />
 
