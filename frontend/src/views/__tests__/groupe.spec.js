@@ -293,6 +293,18 @@ describe('onglet Répertoires', () => {
     )
   })
 
+  it("cherche un morceau à partir du seul nom de l'artiste", async () => {
+    vi.spyOn(musiqueApi, 'rechercher').mockResolvedValue([
+      { titre: 'Lithium', artiste: 'Nirvana', album: null, duree: null, pochette: null },
+    ])
+    page = await monterPage('/groups/1?tab=repertoires')
+    await page.saisir('#artiste-morceau', '  Nirvana ')
+    await page.cliquer('Rechercher')
+    expect(musiqueApi.rechercher).toHaveBeenCalledWith('jeton', 'Nirvana')
+    await page.cliquer(page.racine.querySelector('.resultats button'))
+    expect(page.racine.querySelector('#titre-morceau').value).toBe('Lithium')
+  })
+
   it('retire un morceau et crée un répertoire', async () => {
     vi.spyOn(repertoiresApi, 'retirerMorceau').mockResolvedValue(null)
     vi.spyOn(repertoiresApi, 'creer').mockResolvedValue({ id_rep: 3, nom_rep: 'Pop', morceaux: [] })

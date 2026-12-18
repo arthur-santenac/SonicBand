@@ -11,8 +11,8 @@
         <button
           type="button"
           class="btn-chercher"
-          :disabled="enRecherche || titre.trim().length < 2"
-          title="Chercher le morceau sur Apple Music pour remplir le formulaire"
+          :disabled="enRecherche || texteRecherche.length < 2"
+          title="Chercher sur Apple Music à partir du titre, de l'artiste ou des deux"
           @click="chercher"
         >
           {{ enRecherche ? 'Recherche…' : 'Rechercher' }}
@@ -162,11 +162,18 @@ const auth = useAuthStore()
 const resultats = ref(null) // null tant qu'on n'a rien cherché
 const { enCours: enRecherche, erreur: erreurRecherche, lancer } = useAction()
 
+// Le titre, l'artiste ou les deux : Apple cherche aussi dans le nom de l'artiste.
+const texteRecherche = computed(() =>
+  [titre.value, artiste.value]
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .join(' '),
+)
+
 const chercher = () =>
   lancer(async () => {
     resultats.value = null
-    const texte = [titre.value, artiste.value].map((t) => t.trim()).join(' ')
-    resultats.value = await musiqueApi.rechercher(auth.token, texte.trim())
+    resultats.value = await musiqueApi.rechercher(auth.token, texteRecherche.value)
   })
 
 function choisir(r) {
