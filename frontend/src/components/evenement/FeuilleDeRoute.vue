@@ -21,10 +21,6 @@
         </template>
         <dt>Présents</dt>
         <dd>{{ noms(evenement.presents) }}</dd>
-        <template v-if="evenement.peut_etre.length">
-          <dt>Peut-être</dt>
-          <dd>{{ noms(evenement.peut_etre) }}</dd>
-        </template>
       </dl>
     </section>
 

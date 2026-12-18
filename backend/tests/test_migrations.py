@@ -113,3 +113,24 @@ def test_les_anciens_liens_spotify_et_apple_sont_ranges(engine):
         ("D", "https://www.deezer.com/track/d", None, None),
         ("E", "https://exemple.fr/?spotify.com/", None, None),
     ]
+
+
+def test_les_reponses_peut_etre_sont_retirees(engine):
+    neuve = structure(engine)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(DONNEES)
+        conn.exec_driver_sql(
+            "ALTER TABLE participation DROP CONSTRAINT participation_reponse_check;"
+            "ALTER TABLE participation ADD CHECK"
+            " (reponse IN ('present', 'peut_etre', 'absent'));"
+            "UPDATE participation SET reponse = 'peut_etre', commentaire = 'Je finis tard'"
+            " WHERE id_user = 2"
+        )
+    mettre_a_jour_schema(engine)
+    mettre_a_jour_schema(engine)
+    assert structure(engine) == neuve
+    with engine.connect() as conn:
+        reponses = conn.execute(
+            text("SELECT id_user, reponse FROM participation")
+        ).all()
+    assert [tuple(r) for r in reponses] == [(1, "present")]

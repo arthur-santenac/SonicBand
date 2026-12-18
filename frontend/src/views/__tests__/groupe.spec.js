@@ -41,17 +41,18 @@ describe('aperçu du groupe', () => {
     expect(page.racine.querySelector('.event-stats').textContent).toContain('1/2')
   })
 
-  it('répond « Peut-être » avec un commentaire', async () => {
+  it("répond « Je ne peux pas » avec un commentaire ; « Peut-être » n'existe plus", async () => {
     const moi = { id_user: 1, nom_user: 'Paul' }
-    const reponse = { sans_reponse: [], ma_reponse: 'peut_etre' }
+    const reponse = { sans_reponse: [], ma_reponse: 'absent' }
     vi.spyOn(evenementsApi, 'repondre')
-      .mockResolvedValueOnce(concert({ ...reponse, peut_etre: [moi] }))
+      .mockResolvedValueOnce(concert({ ...reponse, absents: [moi] }))
       .mockResolvedValue(
-        concert({ ...reponse, peut_etre: [{ ...moi, commentaire: 'Je finis tard' }] }),
+        concert({ ...reponse, absents: [{ ...moi, commentaire: 'Je finis tard' }] }),
       )
     page = await monterPage('/groups/1')
     expect(page.bouton('+ Ajouter un commentaire')).toBeUndefined()
-    await page.cliquer('Peut-être')
+    expect(page.bouton('Peut-être')).toBeUndefined()
+    await page.cliquer('Je ne peux pas')
     await page.cliquer('+ Ajouter un commentaire')
     await page.saisir('.saisie input', 'Je finis tard')
     await page.envoyer('.saisie')
@@ -60,7 +61,7 @@ describe('aperçu du groupe', () => {
       'jeton',
       1,
       5,
-      'peut_etre',
+      'absent',
       'Je finis tard',
     )
     expect(page.racine.querySelector('.commentaires li').textContent).toContain('Paul')

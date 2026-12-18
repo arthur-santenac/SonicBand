@@ -129,7 +129,6 @@ def _evenement_out(
         toute_journee=debut == DEBUT_JOURNEE and fin == FIN_JOURNEE,
         lieu=evenement.lieu_event,
         presents=ont_repondu("present"),
-        peut_etre=ont_repondu("peut_etre"),
         absents=ont_repondu("absent"),
         sans_reponse=sans_reponse,
         ma_reponse=la_mienne.reponse if la_mienne else None,

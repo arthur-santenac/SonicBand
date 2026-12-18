@@ -35,7 +35,7 @@ router = APIRouter(prefix="/api", tags=["calendrier"])
 DbSession = Annotated[Session, Depends(get_db)]
 
 JOURS_PASSES = 90
-REPONSES = {"present": "présent", "peut_etre": "peut-être", None: "pas encore donnée"}
+REPONSES = {"present": "présent", None: "pas encore donnée"}
 JETON_DANS_CHEMIN = re.compile(r"(/api/calendrier/)[^\s?]+")
 
 

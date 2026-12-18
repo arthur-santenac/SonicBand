@@ -136,7 +136,6 @@ const LIENS_EVENEMENT = [
 
 const compteurs = computed(() => [
   { cle: 'present', libelle: 'Présents', musiciens: props.event.presents },
-  { cle: 'peut_etre', libelle: 'Peut-être', musiciens: props.event.peut_etre },
   { cle: 'absent', libelle: 'Absents', musiciens: props.event.absents },
   { cle: 'none', libelle: 'Sans rép.', musiciens: props.event.sans_reponse },
 ])
@@ -419,10 +418,6 @@ button {
 
 .event-card .dot-present {
   background-color: var(--bleu-vif);
-}
-
-.event-card .dot-peut_etre {
-  background-color: #d98a1f;
 }
 
 .event-card .dot-absent {

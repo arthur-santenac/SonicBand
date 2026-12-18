@@ -434,10 +434,10 @@ class EvenementInfo(Base):
 
 
 class Participation(Base):
-    """Réponse d'un musicien à un évènement : « present », « peut_etre » ou « absent »."""
+    """Réponse d'un musicien à un évènement : « present » ou « absent »."""
 
     __tablename__ = "participation"
-    __table_args__ = (CheckConstraint("reponse IN ('present', 'peut_etre', 'absent')"),)
+    __table_args__ = (CheckConstraint("reponse IN ('present', 'absent')"),)
 
     id_user: Mapped[int] = mapped_column(
         ForeignKey("utilisateur.id_user", ondelete="CASCADE"), primary_key=True

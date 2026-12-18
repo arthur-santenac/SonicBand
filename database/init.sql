@@ -160,7 +160,7 @@ CREATE TABLE Groupe_Evenement (
 CREATE TABLE Participation (
     id_user INT NOT NULL,
     id_event INT NOT NULL,
-    reponse VARCHAR(20) NOT NULL CHECK (reponse IN ('present', 'peut_etre', 'absent')),
+    reponse VARCHAR(20) NOT NULL CHECK (reponse IN ('present', 'absent')),
     commentaire VARCHAR(300),
     date_reponse TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id_user, id_event),

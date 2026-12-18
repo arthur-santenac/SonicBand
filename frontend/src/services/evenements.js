@@ -15,7 +15,7 @@ export const evenementsApi = {
   // `suivants` : aussi les dates suivantes d'un évènement récurrent.
   supprimer: (token, idGrp, idEvent, suivants = false) =>
     apiFetch(url(idGrp, idEvent, suivants ? '?suivants=true' : ''), { method: 'DELETE', token }),
-  // `reponse` : present, peut_etre ou absent. Sans commentaire, le serveur garde l'ancien.
+  // `reponse` : present ou absent. Sans commentaire, le serveur garde l'ancien.
   repondre: (token, idGrp, idEvent, reponse, commentaire) =>
     apiFetch(url(idGrp, idEvent, '/participation'), {
       method: 'PUT',

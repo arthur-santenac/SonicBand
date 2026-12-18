@@ -28,7 +28,6 @@ export const ETATS_CONCERT = [
 // Réponses possibles à un évènement.
 export const REPONSES = [
   { id: 'present', libelle: 'Je viens' },
-  { id: 'peut_etre', libelle: 'Peut-être' },
   { id: 'absent', libelle: 'Je ne peux pas' },
 ]
 
@@ -120,12 +119,12 @@ export function listeNoms(musiciens) {
 
 // Nombre de musiciens concernés par un évènement, qu'ils aient répondu ou non.
 export function nbMusiciens(ev) {
-  return ev.presents.length + ev.peut_etre.length + ev.absents.length + ev.sans_reponse.length
+  return ev.presents.length + ev.absents.length + ev.sans_reponse.length
 }
 
 // Ces musiciens, par ordre alphabétique.
 export function tousLesMusiciens(ev) {
-  return [...ev.presents, ...ev.peut_etre, ...ev.absents, ...ev.sans_reponse].sort((a, b) =>
+  return [...ev.presents, ...ev.absents, ...ev.sans_reponse].sort((a, b) =>
     a.nom_user.localeCompare(b.nom_user, 'fr'),
   )
 }

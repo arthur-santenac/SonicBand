@@ -59,7 +59,7 @@ def test_rappels_trois_jours_avant_puis_la_veille(ctx, horloge):
     assert _recues(ctx, "Arthur") == _recues(ctx, "Louis") == ["sans_reponse"]
 
     # Répondre fait disparaître la demande de réponse.
-    _repondre(ctx, "Arthur", url, "peut_etre")
+    _repondre(ctx, "Arthur", url, "present")
     _repondre(ctx, "Louis", url, "absent")
     assert _recues(ctx, "Arthur") == []
 

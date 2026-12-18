@@ -521,7 +521,7 @@ PLANNINGS = {
 
 # --- Évènements ---------------------------------------------------------------
 # (groupe, type, titre, jour depuis le lundi, début, fin, lieu, adresse,
-#  réponses {membre: "present" | "peut_etre" | "absent"}, setlist)
+#  réponses {membre: "present" | "absent"}, setlist)
 TOUS_QUEEN = ("Freddie Mercury", "Brian May", "Roger Taylor", "John Deacon")
 EVENEMENTS = (
     (
@@ -579,7 +579,7 @@ EVENEMENTS = (
         "17:00",
         "Studio photo Lumière",
         "5 passage du Désir, 75010 Paris",
-        {"Brian May": "present", "Roger Taylor": "peut_etre"},
+        {"Brian May": "present", "Roger Taylor": "present"},
         (),
     ),
     (
@@ -591,7 +591,7 @@ EVENEMENTS = (
         "23:00",
         "Zénith de Paris",
         "211 avenue Jean Jaurès, 75019 Paris",
-        {**{nom: "present" for nom in TOUS_QUEEN}, "John Deacon": "peut_etre"},
+        {nom: "present" for nom in TOUS_QUEEN},
         SET_LIVE_AID + ("Don't Stop Me Now", "The Show Must Go On"),
     ),
     (
@@ -671,8 +671,8 @@ EVENEMENTS = (
 # Commentaires joints aux réponses : (titre de l'évènement, membre) -> texte.
 COMMENTAIRES = {
     ("Répétition du set Live Aid", "Roger Taylor"): "En studio toute la soirée.",
-    ("Séance photo pochette", "Roger Taylor"): "J'arrive peut-être vers 15 h.",
-    ("Concert au Zénith de Paris", "John Deacon"): "Je confirme la semaine prochaine.",
+    ("Séance photo pochette", "Roger Taylor"): "J'arrive vers 15 h.",
+    ("Concert au Zénith de Paris", "John Deacon"): "Je pars juste après le concert.",
 }
 
 # Suivi des concerts, et durée visée de la setlist en minutes.

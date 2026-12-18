@@ -13,7 +13,6 @@ export const concert = (champs = {}) => ({
   toute_journee: false,
   lieu: 'La Cave',
   presents: [],
-  peut_etre: [],
   absents: [],
   sans_reponse: [ARTHUR, PAUL],
   ma_reponse: null,

@@ -259,29 +259,32 @@ def test_etat_d_un_concert(ctx):
     assert ctx.client.patch(url, json={"etat": "idee"}).status_code == 403
 
 
-def test_peut_etre_et_commentaire(ctx):
+def test_reponse_avec_commentaire(ctx):
     url = f"/api/groupes/{ctx.id_grp}/evenements/{_creer(ctx).json()['id_event']}"
     _en(ctx, "Arthur")
 
     def repondre(**corps):
         return ctx.client.put(f"{url}/participation", json=corps)
 
-    ev = repondre(reponse="peut_etre", commentaire="  Je finis tard  ").json()
+    ev = repondre(reponse="present", commentaire="  Je finis tard  ").json()
     arthur = {
         "id_user": ctx.ids["Arthur"],
         "nom_user": "Arthur",
         "commentaire": "Je finis tard",
     }
-    assert ev["peut_etre"] == [arthur]
-    assert (ev["ma_reponse"], ev["mon_commentaire"]) == ("peut_etre", "Je finis tard")
+    assert ev["presents"] == [arthur]
+    assert "peut_etre" not in ev
+    assert (ev["ma_reponse"], ev["mon_commentaire"]) == ("present", "Je finis tard")
     assert len(ev["sans_reponse"]) == 2
 
     # Gardé si la réponse ne change pas, effacé sinon.
-    assert repondre(reponse="peut_etre").json()["mon_commentaire"] == "Je finis tard"
+    assert repondre(reponse="present").json()["mon_commentaire"] == "Je finis tard"
     ev = repondre(reponse="absent").json()
-    assert (ev["peut_etre"], ev["mon_commentaire"]) == ([], None)
+    assert (ev["presents"], ev["mon_commentaire"]) == ([], None)
     assert repondre(reponse="absent", commentaire="x" * 301).status_code == 422
     assert repondre(reponse="jamais").status_code == 422
+    # « Peut-être » n'existe plus : on vient, ou on ne peut pas.
+    assert repondre(reponse="peut_etre").status_code == 422
 
 
 def test_migration_ajoute_participation_et_date_fin(ctx):

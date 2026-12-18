@@ -538,7 +538,7 @@ EtatConcert = Literal[
     "en_preparation",
     "assure",
 ]
-Reponse = Literal["present", "peut_etre", "absent"]
+Reponse = Literal["present", "absent"]
 
 
 def _texte(value: str | None) -> str | None:
@@ -685,7 +685,6 @@ class EvenementOut(BaseModel):
     toute_journee: bool
     lieu: str | None = None
     presents: list[ReponseOut]
-    peut_etre: list[ReponseOut]
     absents: list[ReponseOut]
     sans_reponse: list[MusicienOut]
     ma_reponse: str | None = None

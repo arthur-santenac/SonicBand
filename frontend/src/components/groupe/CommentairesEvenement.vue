@@ -39,7 +39,6 @@ const texte = ref('')
 const commentaires = computed(() =>
   [
     ['present', props.event.presents],
-    ['peut_etre', props.event.peut_etre],
     ['absent', props.event.absents],
   ].flatMap(([reponse, musiciens]) =>
     musiciens.filter((m) => m.commentaire).map((m) => ({ ...m, reponse })),

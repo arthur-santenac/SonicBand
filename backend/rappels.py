@@ -2,7 +2,7 @@
 
 Une tâche de fond passe tous les quarts d'heure (un seul worker, comme le temps réel) :
 - trois jours avant au plus tôt : les musiciens qui n'ont pas encore répondu ;
-- la veille : ceux qui viennent, ou peut-être.
+- la veille : ceux qui viennent.
 Chaque rappel est enregistré une seule fois, même si l'application redémarre.
 """
 
@@ -161,7 +161,7 @@ def creer_rappels(engine: Engine) -> set[int]:
         )
         attendus = _concernes().where(
             Evenement.date_event == demain,
-            Participation.reponse.in_(("present", "peut_etre")),
+            Participation.reponse == "present",
         )
         groupes: set[int] = set()
         messages = []

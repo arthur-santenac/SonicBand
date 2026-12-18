@@ -1,4 +1,6 @@
-from sqlalchemy import inspect, text
+import re
+
+from sqlalchemy import bindparam, inspect, text
 from sqlalchemy.engine import Connection, Engine
 
 TABLES_AJOUTEES = (
@@ -60,9 +62,10 @@ COLONNES_AJOUTEES = {
 # Colonnes devenues facultatives.
 COLONNES_FACULTATIVES = (("utilisateur", "mdp_hash"),)
 
-# Valeurs permises d'une colonne, quand la liste s'est allongée depuis sa création.
+# Valeurs permises d'une colonne, quand la liste a changé depuis sa création. Les lignes
+# dont la valeur n'est plus permise sont supprimées (réponses « peut_etre » retirées).
 VALEURS_PERMISES = {
-    ("participation", "reponse"): ("present", "peut_etre", "absent"),
+    ("participation", "reponse"): ("present", "absent"),
     ("code_verification", "usage"): (
         "reinitialisation",
         "connexion",
@@ -86,18 +89,23 @@ ANCIENNES_INFOS = (
 )
 
 
-def _elargir_valeurs(conn: Connection, table: str, colonne: str, valeurs) -> None:
-    """Remplace la contrainte CHECK d'une colonne s'il y manque une valeur."""
+def _imposer_valeurs(conn: Connection, table: str, colonne: str, valeurs) -> None:
+    """Remplace la contrainte CHECK d'une colonne si sa liste de valeurs a changé."""
     for contrainte in inspect(conn).get_check_constraints(table):
         definition = contrainte["sqltext"]
-        if colonne in definition and any(f"'{v}'" not in definition for v in valeurs):
-            liste = ", ".join(f"'{v}'" for v in valeurs)
-            conn.execute(
-                text(f"ALTER TABLE {table} DROP CONSTRAINT {contrainte['name']}")
-            )
-            conn.execute(
-                text(f"ALTER TABLE {table} ADD CHECK ({colonne} IN ({liste}))")
-            )
+        if colonne not in definition:
+            continue
+        if set(re.findall(r"'([^']*)'", definition)) == set(valeurs):
+            continue
+        conn.execute(
+            text(f"DELETE FROM {table} WHERE {colonne} NOT IN :valeurs").bindparams(
+                bindparam("valeurs", expanding=True)
+            ),
+            {"valeurs": list(valeurs)},
+        )
+        liste = ", ".join(f"'{v}'" for v in valeurs)
+        conn.execute(text(f"ALTER TABLE {table} DROP CONSTRAINT {contrainte['name']}"))
+        conn.execute(text(f"ALTER TABLE {table} ADD CHECK ({colonne} IN ({liste}))"))
 
 
 def mettre_a_jour_schema(engine: Engine) -> None:
@@ -146,7 +154,7 @@ def mettre_a_jour_schema(engine: Engine) -> None:
                 )
         for (table, colonne), valeurs in VALEURS_PERMISES.items():
             if table in tables:
-                _elargir_valeurs(conn, table, colonne, valeurs)
+                _imposer_valeurs(conn, table, colonne, valeurs)
         anciennes = [
             (col, titre)
             for col, titre in ANCIENNES_INFOS
