@@ -3,6 +3,7 @@
 from urllib.error import URLError
 
 import pytest
+from aide import entetes, inscrire
 from backend import musique
 
 
@@ -64,12 +65,9 @@ def test_on_ne_reutilise_pas_le_morceau_d_un_autre_groupe(ctx):
     assert ctx.client.post(url).status_code == 404
 
 
-def test_plateforme_preferee(client_reel):
-    r = client_reel.post(
-        "/api/auth/register",
-        json={"nom": "Paul", "email": "paul@example.com", "mot_de_passe": "x" * 8},
-    )
-    session = {"Authorization": f"Bearer {r.json()['access_token']}"}
+def test_plateforme_preferee(client_reel, boite):
+    r = inscrire(client_reel, boite, "Paul", "paul@sonicband.fr")
+    session = entetes(r.json())
     assert r.json()["utilisateur"]["plateforme_musique"] is None
     url = "/api/auth/plateforme"
     r = client_reel.put(url, json={"plateforme": "spotify"}, headers=session)

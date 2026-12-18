@@ -86,14 +86,25 @@ def reglages_par_defaut(monkeypatch):
     monkeypatch.setattr(get_settings(), "rappels_automatiques", False)
 
 
+class Boite(list):
+    """Liste des e-mails envoyés, avec la classe du faux serveur (`serveur`)."""
+
+
 @pytest.fixture
 def boite(monkeypatch):
-    """E-mails « envoyés » : un faux serveur SMTP les garde dans une liste."""
-    messages = []
+    """E-mails « envoyés » : un faux serveur SMTP les garde dans une liste.
+
+    `boite.serveur` est la classe du faux serveur, pour changer son comportement.
+    """
+    messages = Boite()
 
     class FauxSMTP:
+        # Mettre à False imite un relais local sans chiffrement (Mailpit).
+        propose_starttls = True
+
         def __init__(self, *_args, **_options):
             self.chiffre = False
+            self.identifie = False
 
         def __enter__(self):
             return self
@@ -101,16 +112,26 @@ def boite(monkeypatch):
         def __exit__(self, *_args):
             return None
 
+        def ehlo(self):
+            return 250, b"ok"
+
+        def has_extn(self, extension):
+            return extension.lower() == "starttls" and self.propose_starttls
+
         def starttls(self, **_options):
+            assert self.propose_starttls
             self.chiffre = True
 
         def login(self, *_identifiants):
             assert self.chiffre
+            self.identifie = True
 
         def send_message(self, message):
+            message.chiffre, message.identifie = self.chiffre, self.identifie
             messages.append(message)
 
     monkeypatch.setattr(smtplib, "SMTP", FauxSMTP)
+    messages.serveur = FauxSMTP
     monkeypatch.setattr(get_settings(), "smtp_host", "smtp.test")
     monkeypatch.setattr(get_settings(), "smtp_user", "sonicband@exemple.fr")
     return messages

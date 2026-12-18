@@ -14,6 +14,7 @@ TABLES_AJOUTEES = (
     "groupe_photo",
     "tentative_connexion",
     "code_verification",
+    "inscription",
     "membre_fonction",
     "notification",
     "activite",

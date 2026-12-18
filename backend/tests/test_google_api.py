@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import jwt
 import pytest
+from aide import MOT_DE_PASSE, compte_en_base, entetes, inscrire
 from backend import google
 from backend.config import get_settings
 from backend.models import Utilisateur
@@ -14,7 +15,6 @@ from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 CLIENT = "sonicband.apps.googleusercontent.com"
-MOT_DE_PASSE = "motdepasse-de-test"
 
 
 @pytest.fixture(scope="module")
@@ -50,12 +50,8 @@ def jeton(cle, monkeypatch):
     return fabriquer
 
 
-def inscrire(client, email="paul@gmail.com") -> dict[str, str]:
-    r = client.post(
-        "/api/auth/register",
-        json={"nom": "Paul", "email": email, "mot_de_passe": MOT_DE_PASSE},
-    )
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+def session_paul(client, boite, email="paul@gmail.com") -> dict[str, str]:
+    return entetes(inscrire(client, boite, "Paul", email).json())
 
 
 def google_connecte(client, credential):
@@ -93,8 +89,8 @@ def test_jetons_refuses(client_reel, jeton):
         assert google_connecte(client_reel, mauvais).status_code == 400
 
 
-def test_compte_existant_jamais_relie_d_office(client_reel, jeton):
-    session = inscrire(client_reel)
+def test_compte_existant_jamais_relie_d_office(client_reel, jeton, boite):
+    session = session_paul(client_reel, boite)
     assert google_connecte(client_reel, jeton()).status_code == 409
 
     def lier(mot_de_passe):
@@ -109,7 +105,7 @@ def test_compte_existant_jamais_relie_d_office(client_reel, jeton):
     assert google_connecte(client_reel, jeton()).status_code == 200
 
     # Un compte Google ne se relie qu'à un seul compte.
-    autre = inscrire(client_reel, "arthur@gmail.com")
+    autre = session_paul(client_reel, boite, "arthur@gmail.com")
     r = client_reel.post(
         "/api/auth/google/lier",
         json={"credential": jeton(), "mot_de_passe": MOT_DE_PASSE},
@@ -137,9 +133,12 @@ def test_options_et_google_non_configure(client_reel):
     assert google_connecte(client_reel, "x").status_code == 503
 
 
-def test_mot_de_passe_oublie_ferme_un_acces_google_inconnu(client_reel, jeton, boite):
-    """Quelqu'un a créé le compte avec mon adresse et l'a relié à son propre Google."""
-    intrus = inscrire(client_reel)
+def test_mot_de_passe_oublie_ferme_un_acces_google_inconnu(
+    client_reel, jeton, boite, engine
+):
+    """Avant l'inscription par code, quelqu'un a créé le compte avec mon adresse et
+    l'a relié à son propre Google."""
+    intrus = compte_en_base(engine, "Paul", "paul@gmail.com")
     le_sien = jeton(sub="intrus", email="intrus@gmail.com")
     client_reel.post(
         "/api/auth/google/lier",

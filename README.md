@@ -7,8 +7,8 @@ Outil libre de gestion de groupes de musique : savoir qui est libre, fixer les r
 
 ## Fonctionnalités
 
-- **Comptes** : inscription, connexion (jeton JWT). Après 5 échecs de connexion, l'e-mail est bloqué pendant 1 heure. Mot de passe oublié : un code à 6 chiffres est envoyé par e-mail (voir « Envoyer de vrais e-mails »). Double authentification facultative : un code par e-mail en plus du mot de passe ou de Google, à activer dans les paramètres. Connexion avec Google, si elle est configurée.
-- **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Quand l'envoi d'e-mails est configuré, une invitation envoyée à une adresse n'arrive qu'à un compte qui a prouvé que l'adresse est la sienne : compte Google, ou code reçu par e-mail (paramètres, « Adresse e-mail »). Sinon, n'importe qui pourrait s'inscrire avec l'adresse d'un invité et prendre sa place. Sans e-mail configuré (mode démo), aucune adresse ne peut être vérifiée : l'adresse saisie suffit, c'est une limite connue. Un admin peut changer le nom et la description du groupe, ou le supprimer. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin. Un admin peut ajouter une photo au groupe : elle remplace l'initiale partout où le groupe apparaît.
+- **Comptes** : inscription, connexion (jeton JWT). L'inscription avec e-mail et mot de passe n'aboutit qu'avec le code à 6 chiffres envoyé à l'adresse : sans ce code, le compte n'est pas créé, et personne ne peut prendre l'adresse d'un autre. Une nouvelle demande pour la même adresse remplace la précédente. Sans envoi d'e-mails configuré, on ne peut s'inscrire qu'avec Google. Après 5 échecs de connexion, l'e-mail est bloqué pendant 1 heure. Mot de passe oublié : un code à 6 chiffres est envoyé par e-mail (voir « Envoyer de vrais e-mails »). Double authentification facultative : un code par e-mail en plus du mot de passe ou de Google, à activer dans les paramètres. Connexion avec Google, si elle est configurée.
+- **Groupes** : création (le créateur est admin), invitations par e-mail, boîte de réception, rôles admin / membre. Quand l'envoi d'e-mails est configuré, une invitation envoyée à une adresse n'arrive qu'à un compte qui a prouvé que l'adresse est la sienne : compte Google, ou code reçu par e-mail (paramètres, « Adresse e-mail »). Sinon, n'importe qui pourrait s'inscrire avec l'adresse d'un invité et prendre sa place. Les comptes créés depuis l'inscription par code sont vérifiés d'office ; seuls les anciens comptes peuvent encore avoir à le faire. Un admin peut changer le nom et la description du groupe, ou le supprimer. Chacun peut quitter un groupe, mais un admin seulement s'il reste un autre admin. Un admin peut ajouter une photo au groupe : elle remplace l'initiale partout où le groupe apparaît.
 - **Disponibilités** : chaque musicien saisit ses plages libres (ponctuelles ou chaque semaine). La heat map du groupe montre quand tout le monde est libre, et l'application suggère les trois meilleures dates des quatre semaines à venir. Quand un musicien répond « Je viens » à un évènement, ce créneau devient « occupé » dans ses disponibilités et il n'est plus compté libre pour ses groupes.
 - **Évènements** : les admins fixent une date. Il y a trois types d'évènements : répétition, concert, ou « autre » avec un nom libre (enregistrement, séance photo…). Un évènement peut se répéter chaque semaine ou toutes les deux semaines (52 dates au maximum) ; chaque date se modifie seule, et se supprime seule ou avec les suivantes. Dans l'Aperçu, chacun répond « Je viens » ou « Je ne peux pas », avec un commentaire s'il le souhaite (« j'arrive en retard »…).
 - **Rôles de musicien** : chant, batterie, technicien son… ou un texte libre, affichés dans l'onglet Membres. Simple étiquette, sans droits.
@@ -98,7 +98,9 @@ En cas de problème, `docker compose -f docker-compose.prod.yml -f docker-compos
 
 ### Envoyer de vrais e-mails
 
-Facultatif, dans les deux modes. Sans ces réglages, l'application marche, mais les fonctions par e-mail affichent « L'envoi d'e-mails n'est pas configuré ». Avec un compte Gmail :
+En mode dev, rien à faire : sans réglage dans `.env`, les e-mails partent vers **Mailpit**, un faux serveur d'e-mails lancé avec le reste. Il garde tout ce que l'application envoie (codes d'inscription, de connexion…) et l'affiche sur http://localhost:8025 ; rien ne part sur Internet.
+
+En mode démo, sans ces réglages, l'application marche, mais les fonctions par e-mail affichent « L'envoi d'e-mails n'est pas configuré » et l'inscription par e-mail est fermée : seuls Google et les comptes de démonstration permettent d'entrer. Pour envoyer de vrais e-mails (dans l'un ou l'autre mode), avec un compte Gmail :
 
 1. Sur https://myaccount.google.com/security, active la **validation en deux étapes** (obligatoire pour la suite).
 2. Sur https://myaccount.google.com/apppasswords, crée un mot de passe d'application nommé « SonicBand ». Google affiche 16 lettres.
@@ -148,7 +150,7 @@ docker compose exec frontend npm run build
 
 La CI GitHub (`.github/workflows/ci.yml`) lance tout cela à chaque push.
 
-Les tests de bout en bout (`frontend/e2e/`, Playwright) suivent un vrai parcours dans Chromium : inscription de deux musiciens, création d'un groupe, invitation acceptée, date fixée, réponse vue en direct par l'autre. Ils tournent dans la CI, contre le mode démo ; en cas d'échec, le rapport est joint au résultat sur GitHub.
+Les tests de bout en bout (`frontend/e2e/`, Playwright) suivent un vrai parcours dans Chromium : inscription de deux musiciens, création d'un groupe, invitation acceptée, date fixée, réponse vue en direct par l'autre. Ils tournent dans la CI, contre le mode démo complété par Mailpit (`docker-compose.e2e.yml`), où le test lit le code d'inscription reçu ; en cas d'échec, le rapport est joint au résultat sur GitHub.
 
 ## Arborescence
 

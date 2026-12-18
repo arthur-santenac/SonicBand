@@ -45,6 +45,19 @@ CREATE TABLE Code_Verification (
     FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user) ON DELETE CASCADE
 );
 
+-- Inscription par e-mail en attente du code (une par adresse) : le compte n'est créé
+-- qu'avec le bon code.
+CREATE TABLE Inscription (
+    email_insc VARCHAR(255) PRIMARY KEY,
+    nom_insc VARCHAR(255) NOT NULL,
+    mdp_hash_insc VARCHAR(255) NOT NULL,
+    code_hash VARCHAR(64) NOT NULL,
+    expire_le TIMESTAMP NOT NULL,
+    nb_essais INT NOT NULL,
+    nb_envois INT NOT NULL,
+    premier_envoi TIMESTAMP NOT NULL
+);
+
 CREATE TABLE Disponibilite (
     id_dispo SERIAL PRIMARY KEY,
     date_dispo DATE NOT NULL,

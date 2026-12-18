@@ -3,11 +3,16 @@
 import { apiFetch } from '@/services/api'
 
 export const authApi = {
+  // Aucun compte n'est encore créé : renvoie { email }, où un code vient d'être envoyé.
   inscrire: (nom, email, motDePasse) =>
     apiFetch('/api/auth/register', {
       method: 'POST',
       body: { nom, email, mot_de_passe: motDePasse },
     }),
+  validerInscription: (email, code) =>
+    apiFetch('/api/auth/register/code', { method: 'POST', body: { email, code } }),
+  renvoyerCodeInscription: (email) =>
+    apiFetch('/api/auth/register/renvoyer', { method: 'POST', body: { email } }),
   connecter: (email, motDePasse) =>
     apiFetch('/api/auth/login', { method: 'POST', body: { email, mot_de_passe: motDePasse } }),
   options: () => apiFetch('/api/auth/options'),

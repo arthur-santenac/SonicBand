@@ -87,7 +87,8 @@ jobs:
             echo "JWT_SECRET=$(openssl rand -hex 32)"
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 32)"
           } > .env
-          docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 300
+          # docker-compose.e2e.yml ajoute Mailpit : le test y lit les codes d'inscription.
+          docker compose -f docker-compose.prod.yml -f docker-compose.e2e.yml up -d --build --wait --wait-timeout 300
 
       - uses: actions/setup-node@v4
         with:
@@ -107,7 +108,7 @@ jobs:
 
       - name: Journaux des conteneurs
         if: failure()
-        run: docker compose -f docker-compose.prod.yml logs --no-color
+        run: docker compose -f docker-compose.prod.yml -f docker-compose.e2e.yml logs --no-color
 
       - name: Garder le rapport
         if: failure()

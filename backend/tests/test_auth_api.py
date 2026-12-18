@@ -1,41 +1,36 @@
 """Connexion et compte, avec la vraie authentification."""
 
-import re
 from datetime import timedelta
 
 import pytest
+from aide import MOT_DE_PASSE, code_recu, inscrire
 from backend import courriel
 from backend.auth import utilisateur_du_jeton
 from backend.codes import DELAI_ENTRE_ENVOIS, NB_MAX_ESSAIS_CODE
+from backend.config import get_settings
 from backend.models import CodeVerification, TentativeConnexion, Utilisateur
 from backend.tentatives import DUREE_BLOCAGE, NB_MAX_ESSAIS
 from sqlalchemy import func, update
 from sqlalchemy.orm import Session
 
-MOT_DE_PASSE = "motdepasse-de-test"
+ADRESSE = "paul@sonicband.fr"
 
 
 @pytest.fixture
-def paul(client_reel):
+def paul(client_reel, boite):
     """Compte de Paul, créé par l'API ; renvoie la session ouverte."""
-    r = client_reel.post(
-        "/api/auth/register",
-        json={
-            "nom": "Paul",
-            "email": "paul@example.com",
-            "mot_de_passe": MOT_DE_PASSE,
-        },
-    )
+    r = inscrire(client_reel, boite, "Paul", ADRESSE)
+    boite.clear()
     return r.json()
 
 
-def connexion(client, mot_de_passe, email="paul@example.com"):
+def connexion(client, mot_de_passe, email=ADRESSE):
     return client.post(
         "/api/auth/login", json={"email": email, "mot_de_passe": mot_de_passe}
     )
 
 
-@pytest.mark.parametrize("email", ["paul@example.com", "inconnu@example.com"])
+@pytest.mark.parametrize("email", [ADRESSE, "inconnu@sonicband.fr"])
 def test_bloque_apres_cinq_echecs(client_reel, paul, email):
     for _ in range(NB_MAX_ESSAIS):
         r = connexion(client_reel, "mauvais", email)
@@ -47,7 +42,7 @@ def test_bloque_apres_cinq_echecs(client_reel, paul, email):
     assert r.status_code == 429
     assert r.json()["detail"] == "Trop d'essais de connexion. Réessaie dans 60 min."
     # Les autres comptes ne sont pas touchés.
-    assert connexion(client_reel, "mauvais", "autre@example.com").status_code == 401
+    assert connexion(client_reel, "mauvais", "autre@sonicband.fr").status_code == 401
 
 
 def test_debloque_apres_une_heure(client_reel, paul, engine):
@@ -73,11 +68,6 @@ def test_une_connexion_reussie_remet_le_compteur_a_zero(client_reel, paul):
         assert connexion(client_reel, MOT_DE_PASSE).status_code == 200
 
 
-def code_recu(boite) -> str:
-    """Code à 6 chiffres du dernier e-mail envoyé."""
-    return re.search(r"\b\d{6}\b", boite[-1].get_content()).group()
-
-
 def reinitialiser(client, code, nouveau="nouveau-mot-de-passe"):
     return client.post(
         "/api/auth/mot-de-passe/reinitialiser",
@@ -85,20 +75,8 @@ def reinitialiser(client, code, nouveau="nouveau-mot-de-passe"):
     )
 
 
-ADRESSE = "paul@sonicband.fr"
-
-
-@pytest.fixture
-def paul_joignable(client_reel, paul, engine):
-    """Paul avec une adresse à laquelle on peut écrire."""
-    with Session(engine) as db:
-        db.execute(update(Utilisateur).values(email_user=ADRESSE))
-        db.commit()
-    return paul
-
-
-def test_mot_de_passe_oublie(client_reel, paul_joignable, boite):
-    ancien = {"Authorization": f"Bearer {paul_joignable['access_token']}"}
+def test_mot_de_passe_oublie(client_reel, paul, boite):
+    ancien = {"Authorization": f"Bearer {paul['access_token']}"}
     lien = client_reel.post("/api/auth/calendrier", headers=ancien).json()["chemin"]
     for _ in range(NB_MAX_ESSAIS):
         connexion(client_reel, "mauvais", ADRESSE)
@@ -117,7 +95,7 @@ def test_mot_de_passe_oublie(client_reel, paul_joignable, boite):
     assert reinitialiser(client_reel, code, "encore-un-autre").status_code == 400
 
 
-def test_oubli_ne_revele_pas_les_comptes(client_reel, paul_joignable, boite):
+def test_oubli_ne_revele_pas_les_comptes(client_reel, paul, boite):
     reponses = [
         client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": e})
         for e in (ADRESSE, "inconnu@sonicband.fr")
@@ -127,9 +105,7 @@ def test_oubli_ne_revele_pas_les_comptes(client_reel, paul_joignable, boite):
     assert len(boite) == 1
 
 
-def test_code_refuse_apres_cinq_essais_ou_dix_minutes(
-    client_reel, paul_joignable, boite, engine
-):
+def test_code_refuse_apres_cinq_essais_ou_dix_minutes(client_reel, paul, boite, engine):
     client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
     code = code_recu(boite)
     faux = "000000" if code != "000000" else "111111"
@@ -143,13 +119,14 @@ def test_code_refuse_apres_cinq_essais_ou_dix_minutes(
     assert reinitialiser(client_reel, code).status_code == 400
 
 
-def test_un_seul_envoi_par_minute(client_reel, paul_joignable, boite):
+def test_un_seul_envoi_par_minute(client_reel, paul, boite):
     for _ in range(3):
         client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
     assert len(boite) == 1
 
 
-def test_sans_serveur_smtp(client_reel, paul):
+def test_sans_serveur_smtp(client_reel, paul, monkeypatch):
+    monkeypatch.setattr(get_settings(), "smtp_host", "")
     r = client_reel.post("/api/auth/mot-de-passe/oubli", json={"email": ADRESSE})
     assert r.status_code == 503
     assert courriel.envoyer(ADRESSE, "x", "x") is False
@@ -175,8 +152,8 @@ def permettre_un_autre_envoi(engine):
         db.commit()
 
 
-def test_double_authentification(client_reel, paul_joignable, boite, engine):
-    session = entetes(paul_joignable["access_token"])
+def test_double_authentification(client_reel, paul, boite, engine):
+    session = entetes(paul["access_token"])
     assert (
         client_reel.post("/api/auth/double-auth/code", headers=session).status_code
         == 204
@@ -198,7 +175,7 @@ def test_double_authentification(client_reel, paul_joignable, boite, engine):
     # Et un jeton de session ne remplace pas le jeton temporaire.
     r = client_reel.post(
         "/api/auth/login/code",
-        json={"jeton_code": paul_joignable["access_token"], "code": code_recu(boite)},
+        json={"jeton_code": paul["access_token"], "code": code_recu(boite)},
     )
     assert r.status_code == 400
 
@@ -232,7 +209,12 @@ def test_double_authentification(client_reel, paul_joignable, boite, engine):
     assert "access_token" in connexion(client_reel, MOT_DE_PASSE, ADRESSE).json()
 
 
-def test_double_auth_impossible_sans_adresse_joignable(client_reel, paul, boite):
+def test_double_auth_impossible_sans_adresse_joignable(
+    client_reel, paul, boite, engine
+):
+    with Session(engine) as db:
+        db.execute(update(Utilisateur).values(email_user="paul@example.com"))
+        db.commit()
     r = client_reel.post(
         "/api/auth/double-auth/code", headers=entetes(paul["access_token"])
     )
@@ -240,8 +222,8 @@ def test_double_auth_impossible_sans_adresse_joignable(client_reel, paul, boite)
     assert boite == []
 
 
-def test_rappels_par_e_mail_seulement_avec_un_code(client_reel, paul_joignable, boite):
-    entetes = {"Authorization": f"Bearer {paul_joignable['access_token']}"}
+def test_rappels_par_e_mail_seulement_avec_un_code(client_reel, paul, boite):
+    entetes = {"Authorization": f"Bearer {paul['access_token']}"}
 
     def regler(**corps):
         return client_reel.put("/api/auth/rappels", json=corps, headers=entetes)

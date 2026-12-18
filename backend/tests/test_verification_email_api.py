@@ -1,29 +1,23 @@
-"""Vérification de l'adresse : une invitation par e-mail ne va qu'à un compte vérifié."""
+"""Vérification de l'adresse : une invitation par e-mail ne va qu'à un compte vérifié.
 
-import re
+Les comptes non vérifiés viennent d'avant l'inscription par code : ils sont créés
+directement en base.
+"""
 
 import pytest
+from aide import code_recu, compte_en_base, entetes, inscrire
 from backend import google
 from backend.migrations import mettre_a_jour_schema
 from backend.models import Groupe, Invitation, Utilisateur
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-MOT_DE_PASSE = "motdepasse-de-test"
 ALICE = "alice@sonicband.fr"
+FREDDIE = "freddie@sonicband.fr"
 
 
-def inscrire(client, nom, email):
-    r = client.post(
-        "/api/auth/register",
-        json={"nom": nom, "email": email, "mot_de_passe": MOT_DE_PASSE},
-    )
-    assert r.status_code == 201, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
-
-
-def code_recu(boite) -> str:
-    return re.search(r"\b\d{6}\b", boite[-1].get_content()).group()
+def freddie(client, boite):
+    return entetes(inscrire(client, boite, "Freddie", FREDDIE).json())
 
 
 def inviter(client, admin, email):
@@ -41,10 +35,10 @@ def invitations(client, entetes):
     return client.get("/api/invitations", headers=entetes).json()
 
 
-def test_l_invitation_attend_que_l_adresse_soit_prouvee(client_reel, boite):
-    admin = inscrire(client_reel, "Freddie", "freddie@sonicband.fr")
+def test_l_invitation_attend_que_l_adresse_soit_prouvee(client_reel, boite, engine):
+    admin = freddie(client_reel, boite)
     inviter(client_reel, admin, ALICE)
-    imposteur = inscrire(client_reel, "Alice", ALICE)
+    imposteur = compte_en_base(engine, "Alice", ALICE)
     assert invitations(client_reel, imposteur) == []
     moi = client_reel.get("/api/auth/me", headers=imposteur).json()
     assert moi["email_verifie"] is False
@@ -64,18 +58,18 @@ def test_l_invitation_attend_que_l_adresse_soit_prouvee(client_reel, boite):
     assert [i["nom_grp"] for i in invitations(client_reel, imposteur)] == ["Queen"]
 
 
-def test_inviter_ne_designe_pas_un_compte_non_verifie(client_reel, boite):
-    inscrire(client_reel, "Alice", ALICE)
-    admin = inscrire(client_reel, "Freddie", "freddie@sonicband.fr")
+def test_inviter_ne_designe_pas_un_compte_non_verifie(client_reel, boite, engine):
+    compte_en_base(engine, "Alice", ALICE)
+    admin = freddie(client_reel, boite)
     envoyee = inviter(client_reel, admin, ALICE)
     # Le nom choisi par celui qui a pris l'adresse ne doit pas rassurer l'admin.
     assert envoyee["nom_user"] is None
 
 
-def test_sans_envoi_d_e_mail_l_adresse_saisie_suffit(client_reel):
-    admin = inscrire(client_reel, "Freddie", "freddie@sonicband.fr")
+def test_sans_envoi_d_e_mail_l_adresse_saisie_suffit(client_reel, engine):
+    admin = compte_en_base(engine, "Freddie", FREDDIE)
     inviter(client_reel, admin, ALICE)
-    alice = inscrire(client_reel, "Alice", ALICE)
+    alice = compte_en_base(engine, "Alice", ALICE)
     assert [i["nom_grp"] for i in invitations(client_reel, alice)] == ["Queen"]
 
 
@@ -85,7 +79,7 @@ def test_un_compte_google_a_une_adresse_verifiee(client_reel, boite, monkeypatch
         "verifier_jeton_google",
         lambda _jeton: {"sub": "g-alice", "email": ALICE, "name": "Alice"},
     )
-    admin = inscrire(client_reel, "Freddie", "freddie@sonicband.fr")
+    admin = freddie(client_reel, boite)
     inviter(client_reel, admin, ALICE)
     r = client_reel.post("/api/auth/google", json={"credential": "jeton"})
     assert r.status_code == 200, r.text

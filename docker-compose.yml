@@ -41,21 +41,32 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       DATABASE_URL: postgresql+psycopg://sonicband:sonicband@db:5432/sonicband
       JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-absolument-en-production}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT:-8080},http://127.0.0.1:${FRONTEND_PORT:-8080}}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
+      # Sans SMTP dans .env, les e-mails partent vers Mailpit (http://localhost:8025).
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM: ${SMTP_FROM:-sonicband@sonicband.local}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     volumes:
       # Lecture seule : uvicorn recharge le code modifié, sans rien écrire sur l'hôte.
       - ./backend:/app/backend:ro
+
+  # Faux serveur d'e-mails : il garde tout ce que le backend envoie (codes d'inscription,
+  # de connexion…) et l'affiche sur http://localhost:8025. Rien ne part sur Internet.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
 
   frontend:
     image: sonicband-frontend-dev

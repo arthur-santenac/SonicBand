@@ -44,6 +44,20 @@ class RegisterIn(NomIn):
     mot_de_passe: MotDePasse
 
 
+class InscriptionOut(BaseModel):
+    """Demande d'inscription enregistrée : un code a été envoyé à cette adresse."""
+
+    email: str
+
+
+class EmailIn(BaseModel):
+    email: EmailStr
+
+
+class InscriptionCodeIn(EmailIn):
+    code: Code
+
+
 class LoginIn(BaseModel):
     email: EmailStr
     mot_de_passe: str = Field(min_length=1)

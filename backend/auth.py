@@ -1,17 +1,29 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Response,
+    status,
+)
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+import backend.database
 from backend import courriel
 from backend.codes import (
     CODE_REFUSE,
     CONNEXION,
     TROP_D_ENVOIS,
+    demander_inscription,
     envoyer_code,
+    envoyer_code_inscription,
+    renouveler_inscription,
+    valider_inscription,
     verifier_code,
 )
 from backend.config import get_settings
@@ -22,6 +34,9 @@ from backend.schemas import (
     CodeRequisOut,
     CompteOut,
     ConnexionCodeIn,
+    EmailIn,
+    InscriptionCodeIn,
+    InscriptionOut,
     JetonCodeIn,
     LoginIn,
     OptionsOut,
@@ -40,6 +55,8 @@ from backend.tentatives import compter_essai, oublier_essais
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 bearer = HTTPBearer(auto_error=False)
+
+COMPTE_EXISTANT = "Un compte existe déjà avec cet e-mail."
 
 
 def find_by_email(db: Session, email: str) -> Utilisateur | None:
@@ -124,6 +141,7 @@ def creer_compte(
     email: str,
     mdp_hash: str | None = None,
     google_sub: str | None = None,
+    email_verifie: bool = False,
 ) -> Utilisateur:
     """Crée le compte et lui rattache les invitations déjà envoyées à cet e-mail.
 
@@ -134,7 +152,7 @@ def creer_compte(
         email_user=email,
         mdp_hash=mdp_hash,
         google_sub=google_sub,
-        email_verifie=google_sub is not None,
+        email_verifie=email_verifie or google_sub is not None,
     )
     db.add(user)
     try:
@@ -143,9 +161,7 @@ def creer_compte(
         db.commit()
     except IntegrityError as err:
         db.rollback()
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
-        ) from err
+        raise HTTPException(status.HTTP_409_CONFLICT, COMPTE_EXISTANT) from err
     db.refresh(user)
     return user
 
@@ -159,15 +175,70 @@ def options() -> OptionsOut:
     )
 
 
-@router.post("/register", response_model=AuthOut, status_code=status.HTTP_201_CREATED)
-def register(data: RegisterIn, db: DbSession) -> AuthOut:
-    email = data.email.lower()
+def _refuser_si_compte(db: Session, email: str) -> None:
     if find_by_email(db, email) is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, COMPTE_EXISTANT)
+
+
+@router.post(
+    "/register", response_model=InscriptionOut, status_code=status.HTTP_202_ACCEPTED
+)
+def register(
+    data: RegisterIn, db: DbSession, taches: BackgroundTasks
+) -> InscriptionOut:
+    """Enregistre la demande et envoie un code : le compte n'existe qu'une fois l'adresse
+    prouvée (POST /register/code). Une nouvelle demande remplace la précédente."""
+    if not get_settings().courriel_configure:
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail."
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "L'inscription par e-mail n'est pas disponible sur ce serveur : "
+            "utilise Google.",
         )
-    mdp_hash = hash_password(data.mot_de_passe)
-    return ouvrir_session(creer_compte(db, data.nom, email, mdp_hash))
+    email = data.email.lower()
+    _refuser_si_compte(db, email)
+    if courriel.est_reserve(email):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Cette adresse est une adresse d'exemple : elle ne peut pas recevoir "
+            "d'e-mail.",
+        )
+    code = demander_inscription(db, email, data.nom, hash_password(data.mot_de_passe))
+    if code is None:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ENVOIS)
+    taches.add_task(envoyer_code_inscription, email, code)
+    return InscriptionOut(email=email)
+
+
+@router.post(
+    "/register/code", response_model=AuthOut, status_code=status.HTTP_201_CREATED
+)
+def register_code(data: InscriptionCodeIn, db: DbSession) -> AuthOut:
+    email = data.email.lower()
+    demande = valider_inscription(db, email, data.code)
+    if demande is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, CODE_REFUSE)
+    # Un compte a pu être créé avec Google entre-temps.
+    _refuser_si_compte(db, email)
+    nom, mdp_hash = demande
+    return ouvrir_session(creer_compte(db, nom, email, mdp_hash, email_verifie=True))
+
+
+def _renvoyer_code_inscription(email: str) -> None:
+    with Session(backend.database.engine) as db:
+        code = renouveler_inscription(db, email)
+    if code:
+        envoyer_code_inscription(email, code)
+
+
+@router.post("/register/renvoyer", status_code=status.HTTP_204_NO_CONTENT)
+def register_renvoyer(data: EmailIn, taches: BackgroundTasks) -> Response:
+    """Renvoie un code si une demande est en cours.
+
+    Tout se fait après la réponse : ni son contenu ni sa durée ne disent s'il y a une
+    demande pour cette adresse.
+    """
+    taches.add_task(_renvoyer_code_inscription, data.email.lower())
+    return Response(status_code=status.HTTP_204_NO_CONTENT, background=taches)
 
 
 @router.post("/login", response_model=AuthOut | CodeRequisOut)

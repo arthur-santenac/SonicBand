@@ -1,6 +1,7 @@
 """Changer son mot de passe et supprimer son compte, avec la vraie authentification."""
 
 import pytest
+from aide import MOT_DE_PASSE, entetes, inscrire
 from backend.config import LONGUEUR_MIN_SECRET, Settings, verifier_secret
 from backend.models import (
     Equipement,
@@ -15,26 +16,25 @@ from backend.models import (
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-MOT_DE_PASSE = "motdepasse-de-test"
+
+@pytest.fixture
+def nouveau_compte(client_reel, boite):
+    """Inscrit quelqu'un par l'API et renvoie les en-têtes de sa session."""
+
+    def creer(nom):
+        email = f"{nom.lower()}@sonicband.fr"
+        return entetes(inscrire(client_reel, boite, nom, email).json())
+
+    return creer
 
 
-def inscrire(client, nom):
-    r = client.post(
-        "/api/auth/register",
-        json={
-            "nom": nom,
-            "email": f"{nom.lower()}@example.com",
-            "mot_de_passe": MOT_DE_PASSE,
-        },
-    )
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}
-
-
-def test_changer_son_mot_de_passe_ferme_les_autres_sessions(client_reel):
-    autre_session = inscrire(client_reel, "Paul")
+def test_changer_son_mot_de_passe_ferme_les_autres_sessions(
+    client_reel, nouveau_compte
+):
+    autre_session = nouveau_compte("Paul")
     r = client_reel.post(
         "/api/auth/login",
-        json={"email": "paul@example.com", "mot_de_passe": MOT_DE_PASSE},
+        json={"email": "paul@sonicband.fr", "mot_de_passe": MOT_DE_PASSE},
     )
     session = {"Authorization": f"Bearer {r.json()['access_token']}"}
     url = "/api/auth/mot-de-passe"
@@ -52,14 +52,14 @@ def test_changer_son_mot_de_passe_ferme_les_autres_sessions(client_reel):
         assert client_reel.get("/api/auth/me", headers=fermee).status_code == 401
     r = client_reel.post(
         "/api/auth/login",
-        json={"email": "paul@example.com", "mot_de_passe": "nouveau-mot-de-passe"},
+        json={"email": "paul@sonicband.fr", "mot_de_passe": "nouveau-mot-de-passe"},
     )
     assert r.status_code == 200
     assert client_reel.put(url, json=nouveau).status_code == 401
 
 
-def test_les_essais_de_mot_de_passe_sont_limites(client_reel):
-    session = inscrire(client_reel, "Paul")
+def test_les_essais_de_mot_de_passe_sont_limites(client_reel, nouveau_compte):
+    session = nouveau_compte("Paul")
     mauvais = {"actuel": "mauvais", "nouveau": "nouveau-mot-de-passe"}
     for _ in range(5):
         r = client_reel.put("/api/auth/mot-de-passe", json=mauvais, headers=session)
@@ -80,8 +80,8 @@ def _supprimer(client, session, mot_de_passe=MOT_DE_PASSE):
     )
 
 
-def test_supprimer_son_compte(client_reel, engine):
-    paul, arthur = inscrire(client_reel, "Paul"), inscrire(client_reel, "Arthur")
+def test_supprimer_son_compte(client_reel, engine, nouveau_compte):
+    paul, arthur = nouveau_compte("Paul"), nouveau_compte("Arthur")
     seul = client_reel.post("/api/groupes", json={"nom": "Solo"}, headers=paul).json()
     partage = client_reel.post(
         "/api/groupes", json={"nom": "Duo"}, headers=arthur
@@ -139,9 +139,9 @@ def test_supprimer_son_compte(client_reel, engine):
 
 
 def test_le_seul_admin_d_un_groupe_avec_des_membres_ne_peut_pas_partir(
-    client_reel, engine
+    client_reel, engine, nouveau_compte
 ):
-    paul, arthur = inscrire(client_reel, "Paul"), inscrire(client_reel, "Arthur")
+    paul, arthur = nouveau_compte("Paul"), nouveau_compte("Arthur")
     groupe = client_reel.post("/api/groupes", json={"nom": "Duo"}, headers=paul).json()
     with Session(engine) as db:
         id_arthur = db.scalar(
@@ -166,8 +166,10 @@ def test_le_seul_admin_d_un_groupe_avec_des_membres_ne_peut_pas_partir(
     assert [g["nb_membres"] for g in groupes] == [1]
 
 
-def test_changer_son_mot_de_passe_coupe_le_lien_du_calendrier(client_reel):
-    session = inscrire(client_reel, "Paul")
+def test_changer_son_mot_de_passe_coupe_le_lien_du_calendrier(
+    client_reel, nouveau_compte
+):
+    session = nouveau_compte("Paul")
     lien = client_reel.post("/api/auth/calendrier", headers=session).json()["chemin"]
     assert client_reel.get(lien).status_code == 200
     r = client_reel.put(

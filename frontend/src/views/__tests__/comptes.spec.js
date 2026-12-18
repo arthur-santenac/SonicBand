@@ -144,18 +144,61 @@ describe('connexion avec Google', () => {
 })
 
 describe("page d'inscription", () => {
-  it('crée le compte et connecte', async () => {
-    vi.spyOn(authApi, 'inscrire').mockResolvedValue(SESSION)
-    page = await monterPage('/register', { connecte: false })
-    const champs = page.racine.querySelectorAll('input')
-    for (const [i, valeur] of ['Paul', 'paul@example.test', 'motdepasse'].entries()) {
-      champs[i].value = valeur
-      champs[i].dispatchEvent(new Event('input'))
-    }
+  const AVEC_COURRIEL = { courriel: true, google_client_id: null }
+
+  async function remplir() {
+    await page.saisir('#name', 'Paul')
+    await page.saisir('#email', 'paul@example.test')
+    await page.saisir('#password', 'motdepasse')
     await page.envoyer()
+  }
+
+  it("demande le code reçu par e-mail, puis ouvre l'accueil", async () => {
+    vi.spyOn(authApi, 'inscrire').mockResolvedValue({ email: 'paul@example.test' })
+    vi.spyOn(authApi, 'validerInscription').mockResolvedValue(SESSION)
+    page = await monterPage('/register', { connecte: false, options: AVEC_COURRIEL })
+    await remplir()
 
     expect(authApi.inscrire).toHaveBeenCalledWith('Paul', 'paul@example.test', 'motdepasse')
+    expect(page.auth.isAuthenticated).toBe(false)
+    expect(page.texte()).toContain('Confirme ton adresse')
+    expect(page.texte()).toContain('On a envoyé un code à paul@example.test')
+
+    await page.saisir('#code', '123456')
+    await page.envoyer()
+    expect(authApi.validerInscription).toHaveBeenCalledWith('paul@example.test', '123456')
     expect(page.router.currentRoute.value.name).toBe('home')
+  })
+
+  it("renvoie un code, affiche un code refusé et permet de changer d'adresse", async () => {
+    vi.spyOn(authApi, 'inscrire').mockResolvedValue({ email: 'paul@example.test' })
+    vi.spyOn(authApi, 'renvoyerCodeInscription').mockResolvedValue(null)
+    vi.spyOn(authApi, 'validerInscription').mockRejectedValue(
+      new ApiError('Code incorrect ou expiré.', 400),
+    )
+    page = await monterPage('/register', { connecte: false, options: AVEC_COURRIEL })
+    await remplir()
+
+    await page.cliquer('Renvoyer un code')
+    expect(authApi.renvoyerCodeInscription).toHaveBeenCalledWith('paul@example.test')
+    expect(page.texte()).toContain('Nouveau code envoyé')
+
+    await page.saisir('#code', '123456')
+    await page.envoyer()
+    expect(page.racine.querySelector('[role="alert"]').textContent).toContain('Code incorrect')
+    expect(page.auth.isAuthenticated).toBe(false)
+    expect(page.router.currentRoute.value.name).toBe('register')
+
+    await page.cliquer("Changer d'adresse")
+    expect(page.racine.querySelector('#name').value).toBe('Paul')
+    expect(page.racine.querySelector('#email').value).toBe('paul@example.test')
+    expect(page.racine.querySelector('#password').value).toBe('')
+  })
+
+  it("masque le formulaire si le serveur n'envoie pas d'e-mails", async () => {
+    page = await monterPage('/register', { connecte: false })
+    expect(page.racine.querySelector('form')).toBeNull()
+    expect(page.texte()).toContain("L'inscription par e-mail n'est pas disponible sur ce serveur.")
   })
 })
 

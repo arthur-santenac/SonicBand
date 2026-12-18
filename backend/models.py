@@ -132,6 +132,25 @@ class CodeVerification(Base):
     premier_envoi: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
+class Inscription(Base):
+    """Inscription par e-mail en attente du code envoyé à l'adresse (voir codes.py).
+
+    Une seule demande par adresse : une nouvelle demande remplace la précédente. Le
+    compte n'est créé qu'avec le bon code.
+    """
+
+    __tablename__ = "inscription"
+
+    email_insc: Mapped[str] = mapped_column(String(255), primary_key=True)
+    nom_insc: Mapped[str] = mapped_column(String(255), nullable=False)
+    mdp_hash_insc: Mapped[str] = mapped_column(String(255), nullable=False)
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expire_le: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    nb_essais: Mapped[int] = mapped_column(Integer, nullable=False)
+    nb_envois: Mapped[int] = mapped_column(Integer, nullable=False)
+    premier_envoi: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+
+
 class Disponibilite(Base):
     """Plage horaire libre d'un utilisateur, commune à tous ses groupes.
 

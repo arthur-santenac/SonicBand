@@ -11,7 +11,7 @@ SonicBand est une application web de gestion de groupes de musique (calendrier, 
 Le projet se lance **uniquement avec Docker**, depuis la racine du dépôt :
 
 ```bash
-docker compose up -d --build      # mode dev : front Vite (:8080), API (:8000), PostgreSQL ; rechargement à chaud
+docker compose up -d --build      # mode dev : front Vite (:8080), API (:8000), PostgreSQL, Mailpit (e-mails reçus sur :8025) ; rechargement à chaud
 docker compose run --rm tests     # tous les tests backend ; vérifie aussi que l'API se charge
 docker compose run --rm tests python -m pytest backend/tests/test_roles_api.py::test_le_createur_est_admin  # un seul test
 docker compose exec backend python -m backend.seed_demo   # données de démo

@@ -1,0 +1,21 @@
+# Ajout au mode démo pour les tests de bout en bout de la CI :
+#   docker compose -f docker-compose.prod.yml -f docker-compose.e2e.yml up -d --build --wait
+# Les e-mails (codes d'inscription) partent vers Mailpit, dont l'API sur
+# http://127.0.0.1:8025 permet au test de lire le code reçu.
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  backend:
+    depends_on:
+      mailpit:
+        condition: service_started
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: sonicband@e2e.sonicband.fr

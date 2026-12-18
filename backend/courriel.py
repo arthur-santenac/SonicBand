@@ -34,6 +34,26 @@ def est_reserve(adresse: str) -> bool:
     return domaine in DOMAINES_RESERVES or domaine.endswith(SUFFIXES_RESERVES)
 
 
+class ConnexionNonChiffree(smtplib.SMTPException):
+    """Le serveur ne propose pas STARTTLS alors qu'il faut lui envoyer des identifiants."""
+
+
+def _chiffrer(
+    connexion: smtplib.SMTP, contexte: ssl.SSLContext, identifie: bool
+) -> None:
+    """Passe la connexion en STARTTLS si le serveur le propose.
+
+    Sinon, l'envoi reste en clair, mais seulement sans identifiants (relais local comme
+    Mailpit) : ils ne doivent jamais circuler en clair.
+    """
+    connexion.ehlo()
+    if connexion.has_extn("starttls"):
+        connexion.starttls(context=contexte)
+        connexion.ehlo()
+    elif identifie:
+        raise ConnexionNonChiffree
+
+
 def envoyer(destinataire: str, sujet: str, texte: str) -> bool:
     """Envoie un e-mail (bloquant : à appeler en tâche de fond). Renvoie True s'il est parti."""
     reglages = get_settings()
@@ -56,10 +76,16 @@ def envoyer(destinataire: str, sujet: str, texte: str) -> bool:
             connexion = smtplib.SMTP(hote, port, timeout=DELAI_SMTP)
         with connexion:
             if port != 465:
-                connexion.starttls(context=contexte)
+                _chiffrer(connexion, contexte, identifie=bool(reglages.smtp_user))
             if reglages.smtp_user:
                 connexion.login(reglages.smtp_user, reglages.smtp_password)
             connexion.send_message(message)
+    except ConnexionNonChiffree:
+        journal.error(
+            "E-mail non envoyé : le serveur SMTP ne propose pas STARTTLS, "
+            "les identifiants ne partent pas en clair"
+        )
+        return False
     except (OSError, smtplib.SMTPException) as err:
         # Ni le destinataire ni le contenu (qui peut être un code) dans les journaux.
         journal.error("E-mail non envoyé (%s)", type(err).__name__)

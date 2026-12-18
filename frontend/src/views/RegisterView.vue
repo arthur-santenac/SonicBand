@@ -2,22 +2,49 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import CadreAuth from '@/components/CadreAuth.vue'
+import ChampCode from '@/components/ChampCode.vue'
 import ConnexionGoogle from '@/components/ConnexionGoogle.vue'
 import { useAction } from '@/composables/useAction'
+import { useOptionsServeur } from '@/composables/useOptionsServeur'
+import { authApi } from '@/services/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const name = ref('')
 const email = ref('')
 const password = ref('')
+// Adresse où le code a été envoyé : le compte n'est créé qu'une fois ce code saisi.
+const emailCode = ref(null)
+const code = ref('')
+const codeRenvoye = ref(false)
 const router = useRouter()
 const auth = useAuthStore()
+const options = useOptionsServeur()
 const { enCours: loading, erreur: error, lancer } = useAction()
 
 const handleRegister = () =>
   lancer(async () => {
-    await auth.register(name.value, email.value, password.value)
+    emailCode.value = await auth.register(name.value, email.value, password.value)
+  })
+
+const handleCode = () =>
+  lancer(async () => {
+    await auth.validerInscription(emailCode.value, code.value)
     router.push('/home')
   })
+
+const renvoyer = () =>
+  lancer(async () => {
+    await authApi.renvoyerCodeInscription(emailCode.value)
+    codeRenvoye.value = true
+  })
+
+function changerAdresse() {
+  emailCode.value = null
+  code.value = ''
+  password.value = ''
+  codeRenvoye.value = false
+  error.value = ''
+}
 
 const goToLogin = () => {
   router.push('/')
@@ -29,8 +56,30 @@ const demanderCode = (jetonCode) => router.push({ name: 'login', state: { jetonC
 </script>
 
 <template>
-  <CadreAuth titre="Créer un compte" sous-titre="Un seul compte pour tous tes groupes.">
-    <form class="auth-form" @submit.prevent="handleRegister">
+  <CadreAuth
+    v-if="emailCode"
+    titre="Confirme ton adresse"
+    :sous-titre="`On a envoyé un code à ${emailCode}. Il est valable 10 minutes.`"
+  >
+    <form class="auth-form" @submit.prevent="handleCode">
+      <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+      <p v-else-if="codeRenvoye" class="auth-info" role="status">Nouveau code envoyé.</p>
+      <ChampCode v-model="code" />
+      <button type="submit" class="btn btn-primary" :disabled="loading">Valider</button>
+      <button type="button" class="btn btn-secondary" :disabled="loading" @click="renvoyer">
+        Renvoyer un code
+      </button>
+    </form>
+    <div class="auth-footer">
+      <a href="#" class="link" @click.prevent="changerAdresse">Changer d'adresse</a>
+    </div>
+  </CadreAuth>
+
+  <CadreAuth v-else titre="Créer un compte" sous-titre="Un seul compte pour tous tes groupes.">
+    <p v-if="options.courriel === false" class="auth-info" role="status">
+      L'inscription par e-mail n'est pas disponible sur ce serveur.
+    </p>
+    <form v-else class="auth-form" @submit.prevent="handleRegister">
       <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
 
       <div class="field">

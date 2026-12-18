@@ -2,37 +2,27 @@
 
 from datetime import date, timedelta
 
-MOT_DE_PASSE = "motdepasse-de-test"
+from aide import MOT_DE_PASSE, entetes, inscrire
 
 
-def entetes(session: dict) -> dict:
-    return {"Authorization": f"Bearer {session['access_token']}"}
-
-
-def inscrire(client, nom: str) -> dict:
-    r = client.post(
-        "/api/auth/register",
-        json={
-            "nom": nom,
-            "email": f"{nom}@example.com",
-            "mot_de_passe": MOT_DE_PASSE,
-        },
-    )
+def inscrit(client, boite, nom: str) -> dict:
+    r = inscrire(client, boite, nom, f"{nom}@sonicband.fr")
     assert r.status_code == 201, r.text
     return entetes(r.json())
 
 
-def test_parcours_complet(client_reel):
+def test_parcours_complet(client_reel, boite):
     c = client_reel
-    inscrire(c, "Freddie")
+    inscrit(c, boite, "Freddie")
 
     refus = c.post(
-        "/api/auth/login", json={"email": "freddie@example.com", "mot_de_passe": "faux"}
+        "/api/auth/login",
+        json={"email": "freddie@sonicband.fr", "mot_de_passe": "faux"},
     )
     assert refus.status_code == 401
     r = c.post(
         "/api/auth/login",
-        json={"email": "FREDDIE@example.com", "mot_de_passe": MOT_DE_PASSE},
+        json={"email": "FREDDIE@sonicband.fr", "mot_de_passe": MOT_DE_PASSE},
     )
     freddie = entetes(r.json())
     assert c.get("/api/auth/me", headers=freddie).json()["nom_user"] == "Freddie"
@@ -41,11 +31,11 @@ def test_parcours_complet(client_reel):
     groupe = c.post("/api/groupes", json={"nom": "Queen"}, headers=freddie).json()
     url = f"/api/groupes/{groupe['code_grp']}"
     r = c.post(
-        f"{url}/invitations", json={"email": "brian@example.com"}, headers=freddie
+        f"{url}/invitations", json={"email": "brian@sonicband.fr"}, headers=freddie
     )
     assert r.status_code == 201
 
-    brian = inscrire(c, "Brian")
+    brian = inscrit(c, boite, "Brian")
     assert c.get(url, headers=brian).status_code == 404
     invitation = c.get("/api/invitations", headers=brian).json()[0]
     r = c.post(

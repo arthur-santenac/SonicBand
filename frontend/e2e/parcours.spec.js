@@ -4,11 +4,35 @@
 import { expect, test } from '@playwright/test'
 
 const suffixe = Date.now()
-const ADMIN = { nom: 'Alice E2E', email: `alice.${suffixe}@example.com` }
-const INVITE = { nom: 'Bruno E2E', email: `bruno.${suffixe}@example.com` }
+// Pas de domaine d'exemple (example.com…) : le serveur refuse d'y envoyer le code.
+const ADMIN = { nom: 'Alice E2E', email: `alice.${suffixe}@e2e.sonicband.fr` }
+const INVITE = { nom: 'Bruno E2E', email: `bruno.${suffixe}@e2e.sonicband.fr` }
+// API de Mailpit (docker-compose.e2e.yml), qui reçoit les e-mails du backend.
+const MAILPIT = 'http://127.0.0.1:8025'
 const MOT_DE_PASSE = 'motdepasse-e2e-solide'
 const GROUPE = `Les Testeurs ${suffixe}`
 const LIEU = 'Salle des tests'
+
+// Code à 6 chiffres du dernier e-mail reçu par cette adresse.
+async function codeRecu(email) {
+  let code = null
+  await expect
+    .poll(
+      async () => {
+        const recherche = await fetch(
+          `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+        )
+        const [dernier] = (await recherche.json()).messages ?? []
+        if (!dernier) return null
+        const message = await (await fetch(`${MAILPIT}/api/v1/message/${dernier.ID}`)).json()
+        code = message.Text.match(/\b\d{6}\b/)?.[0] ?? null
+        return code
+      },
+      { timeout: 15_000 },
+    )
+    .not.toBeNull()
+  return code
+}
 
 async function inscrire(page, { nom, email }) {
   await page.goto('/register')
@@ -16,6 +40,9 @@ async function inscrire(page, { nom, email }) {
   await page.getByLabel('Adresse e-mail', { exact: true }).fill(email)
   await page.getByLabel('Mot de passe', { exact: true }).fill(MOT_DE_PASSE)
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  // Le compte n'existe qu'une fois l'adresse prouvée par le code reçu.
+  await page.getByLabel('Code reçu par e-mail', { exact: true }).fill(await codeRecu(email))
+  await page.getByRole('button', { name: 'Valider' }).click()
   await expect(page).toHaveURL(/\/home$/)
   await expect(page.getByRole('heading', { name: `Salut ${nom}` })).toBeVisible()
 }
