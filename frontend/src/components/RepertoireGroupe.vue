@@ -20,8 +20,12 @@
     />
 
     <p v-if="chargement" class="empty-state">Chargement des répertoires…</p>
-    <div v-else-if="repertoireActif" class="repertoire-grid">
-      <section class="songs-card" :aria-label="`Morceaux de ${repertoireActif.nom_rep}`">
+    <section
+      v-else-if="repertoireActif"
+      class="songs-card"
+      :aria-label="`Morceaux de ${repertoireActif.nom_rep}`"
+    >
+      <div class="songs-head">
         <EnTeteRepertoire
           v-model:nom-modifie="nomModifie"
           :nom="repertoireActif.nom_rep"
@@ -30,33 +34,60 @@
           @renommer="renommer"
           @supprimer="supprimerRepertoire"
         />
+        <button
+          v-if="visibles(repertoireActif).length"
+          type="button"
+          class="btn-dark"
+          @click="ouvrirAjout"
+        >
+          + Ajouter un morceau
+        </button>
+      </div>
 
-        <p v-if="visibles(repertoireActif).length === 0" class="empty-state">
-          Aucun morceau pour le moment. Ajoute le premier depuis le panneau à droite.
-        </p>
-        <TableMorceaux
-          v-else
-          :morceaux="visibles(repertoireActif)"
-          :envoi="morceauEnEnvoi"
-          @duree="changerDuree"
-          @joindre="ajouterAuMorceau"
-          @telecharger="telecharger"
-          @supprimer-fichier="supprimerPieceJointe"
-          @modifier="ouvrirModification"
-          @retirer="retirerMorceau"
-        />
-      </section>
+      <EtatVide
+        v-if="visibles(repertoireActif).length === 0"
+        :icone="ICONES.repertoires"
+        titre="Aucun morceau pour le moment"
+        texte="Ajoute le premier : un titre suffit, la recherche complète l'artiste et la durée."
+      >
+        <button type="button" class="btn-dark" @click="ouvrirAjout">+ Ajouter un morceau</button>
+      </EtatVide>
+      <TableMorceaux
+        v-else
+        :morceaux="visibles(repertoireActif)"
+        :envoi="morceauEnEnvoi"
+        @duree="changerDuree"
+        @joindre="ajouterAuMorceau"
+        @telecharger="telecharger"
+        @supprimer-fichier="supprimerPieceJointe"
+        @modifier="ouvrirModification"
+        @retirer="retirerMorceau"
+      />
+    </section>
+    <EtatVide
+      v-else
+      :icone="ICONES.repertoires"
+      titre="Aucun répertoire"
+      texte="Crée un répertoire (par style, par projet…) pour commencer à ajouter des morceaux."
+    />
 
+    <!-- Hick : le formulaire n'apparaît que quand on décide d'ajouter. -->
+    <BaseModal
+      v-if="ajoutOuvert"
+      class="modifier-morceau"
+      id-titre="titre-ajout"
+      @fermer="ajoutOuvert = false"
+    >
       <FormulaireMorceau
-        ref="formulaire"
         :envoi="envoiManuel"
+        :erreur="erreur"
         :catalogue="autresMorceaux"
         @ajouter="ajouterMorceau"
         @reutiliser="reutiliserMorceau"
         @probleme="erreur = $event"
       />
-    </div>
-    <p v-else class="empty-state">Crée un répertoire pour commencer à ajouter des morceaux.</p>
+      <button type="button" class="btn-outline fermer" @click="ajoutOuvert = false">Annuler</button>
+    </BaseModal>
 
     <BaseModal
       v-if="morceauModifie"
@@ -71,7 +102,9 @@
         @ajouter="enregistrerMorceau"
         @probleme="erreur = $event"
       />
-      <button type="button" class="fermer" @click="morceauModifie = null">Annuler</button>
+      <button type="button" class="btn-outline fermer" @click="morceauModifie = null">
+        Annuler
+      </button>
     </BaseModal>
   </section>
 </template>
@@ -84,6 +117,7 @@ import FormulaireMorceau from '@/components/repertoire/FormulaireMorceau.vue'
 import TableMorceaux from '@/components/repertoire/TableMorceaux.vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import EtatVide from '@/components/ui/EtatVide.vue'
 import { useAction } from '@/composables/useAction'
 import { confirmer } from '@/composables/useConfirmation'
 import { useChargement } from '@/composables/useChargement'
@@ -92,6 +126,7 @@ import { useTempsReel } from '@/composables/useTempsReel'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
 import { catalogueMorceaux } from '@/utils/evenements'
+import { ICONES } from '@/utils/icones'
 import { enregistrerFichier, verifierFichiers } from '@/utils/fichiers'
 
 const props = defineProps({
@@ -113,7 +148,12 @@ const { enCours: morceauEnEnvoi, lancer: lancerEnvoi } = useAction(erreur)
 const { enCours: modificationEnCours, lancer: lancerModification } = useAction(erreur)
 const { enCours: repertoireEnCours, lancer: lancerRepertoire } = useAction(erreur)
 const nouveauNom = ref('')
-const formulaire = ref(null)
+const ajoutOuvert = ref(false)
+
+function ouvrirAjout() {
+  erreur.value = ''
+  ajoutOuvert.value = true
+}
 
 const { masque, supprimerPlusTard } = useSuppressionDifferee()
 
@@ -274,7 +314,7 @@ function reutiliserMorceau(existant) {
     )
     ignorerEnCours()
     rep.morceaux.push(morceau)
-    formulaire.value?.vider()
+    ajoutOuvert.value = false
     message.value = `${morceau.titre_song} ajouté au répertoire, comme dans ${existant.repertoires.join(', ')}.`
   })
 }
@@ -285,7 +325,7 @@ function ajouterMorceau(nouveau, fichiers) {
   lancerAjout(async () => {
     const { id_rep: idRep, morceaux } = repertoireActif.value
     morceaux.push(await repertoiresApi.ajouterMorceau(auth.token, props.codeGrp, idRep, nouveau))
-    formulaire.value?.vider()
+    ajoutOuvert.value = false
     if (fichiers.length > 0) {
       try {
         await envoyerPiecesJointes(morceaux.at(-1), fichiers)
@@ -420,11 +460,12 @@ function retirerMorceau(morceau) {
   color: var(--rouge-fonce);
 }
 
-.repertoire-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-  align-items: start;
-  gap: 16px;
+.songs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .songs-card {
@@ -451,27 +492,6 @@ function retirerMorceau(morceau) {
 
 .fermer {
   width: 100%;
-  min-height: 42px;
   margin-top: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--bord-fort);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--texte);
-  font: inherit;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-@media (max-width: 1000px) {
-  .repertoire-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .songs-card {
-    padding: 16px;
-  }
 }
 </style>

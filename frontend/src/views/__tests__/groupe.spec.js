@@ -193,12 +193,40 @@ describe('onglet Répertoires', () => {
     expect(page.texte()).toContain('Aucun morceau pour le moment')
   })
 
+  it('filtre et trie un long répertoire', async () => {
+    const titres = ['Zombie', 'Écho', 'Angie', 'Creep', 'Hurt', 'Yellow', 'Beat It', 'Dreams']
+    const morceaux = titres.map((titre_song, i) => ({
+      ...repertoire().morceaux[0],
+      id_song: i + 1,
+      titre_song,
+      position: i + 1,
+    }))
+    repertoiresApi.lister.mockResolvedValue([repertoire({ morceaux })])
+    page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
+    const titresAffiches = () =>
+      [...page.racine.querySelectorAll('tbody .song-title')].map((td) => td.textContent.trim())
+
+    await page.saisir('.filtre input', 'echo')
+    expect(titresAffiches()).toEqual(['Écho'])
+    await page.saisir('.filtre input', 'xyz')
+    expect(page.texte()).toContain('Aucun morceau ne correspond à « xyz »')
+
+    await page.saisir('.filtre input', '')
+    await page.cliquer('Titre')
+    expect(titresAffiches().slice(0, 3)).toEqual(['Angie', 'Beat It', 'Creep'])
+    await page.cliquer('Titre')
+    expect(titresAffiches()[0]).toBe('Zombie')
+    await page.cliquer('Titre')
+    expect(titresAffiches()).toEqual(titres)
+  })
+
   it('ajoute un morceau avec une pièce jointe', async () => {
     const bijou = { id_song: 2, titre_song: 'Bijou', compositeur: 'Queen', pieces_jointes: [] }
     const pj = { id_pj: 4, nom_fichier: 'tab.txt', type_mime: 'text/plain', taille: 3 }
     vi.spyOn(repertoiresApi, 'ajouterMorceau').mockResolvedValue(bijou)
     vi.spyOn(repertoiresApi, 'ajouterPiecesJointes').mockResolvedValue([pj])
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
+    await page.cliquer('+ Ajouter un morceau')
     await page.saisir('#titre-morceau', ' Bijou ')
     await page.saisir('#artiste-morceau', 'Queen')
     await page.saisir('#duree-morceau', '2:28')
@@ -239,6 +267,7 @@ describe('onglet Répertoires', () => {
       titre_song: 'Innuendo (live)',
     })
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
+    await page.cliquer(page.racine.querySelector('.song-actions .declencheur'))
     await page.cliquer('Modifier')
     await page.saisir('#titre-morceau-modif', 'Innuendo (live)')
     await page.envoyer('.modifier-morceau form')
@@ -286,13 +315,14 @@ describe('onglet Répertoires', () => {
     vi.spyOn(repertoiresApi, 'ajouterMorceau')
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
     await page.saisir('select', '2')
+    await page.cliquer('+ Ajouter un morceau')
     await page.saisir('#titre-morceau', 'inuendo')
     expect(page.racine.querySelector('.propositions').textContent).toContain('dans Rock')
     await page.cliquer('Réutiliser')
     expect(repertoiresApi.reutiliserMorceau).toHaveBeenCalledWith('jeton', QUEEN.code_grp, 2, 1)
     expect(repertoiresApi.ajouterMorceau).not.toHaveBeenCalled()
     expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo')
-    expect(page.racine.querySelector('#titre-morceau').value).toBe('')
+    expect(page.racine.querySelector('#titre-morceau')).toBeNull()
   })
 
   it('remplit le formulaire depuis la recherche Apple Music', async () => {
@@ -312,6 +342,7 @@ describe('onglet Répertoires', () => {
       pieces_jointes: [],
     })
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
+    await page.cliquer('+ Ajouter un morceau')
     await page.saisir('#titre-morceau', 'lithium')
     await page.cliquer('Rechercher')
     expect(musiqueApi.rechercher).toHaveBeenCalledWith('jeton', 'lithium')
@@ -334,6 +365,7 @@ describe('onglet Répertoires', () => {
       { titre: 'Lithium', artiste: 'Nirvana', album: null, duree: null, pochette: null },
     ])
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
+    await page.cliquer('+ Ajouter un morceau')
     await page.saisir('#artiste-morceau', '  Nirvana ')
     await page.cliquer('Rechercher')
     expect(musiqueApi.rechercher).toHaveBeenCalledWith('jeton', 'Nirvana')
@@ -345,13 +377,15 @@ describe('onglet Répertoires', () => {
     vi.spyOn(repertoiresApi, 'retirerMorceau').mockResolvedValue(null)
     vi.spyOn(repertoiresApi, 'creer').mockResolvedValue({ id_rep: 3, nom_rep: 'Pop', morceaux: [] })
     page = await monterPage(`${ADRESSE_QUEEN}?tab=repertoires`)
-    await page.cliquer(page.racine.querySelector('.song-actions .btn-danger'))
+    await page.cliquer(page.racine.querySelector('.song-actions .declencheur'))
+    await page.cliquer(page.racine.querySelector('.menu .danger'))
     expect(page.texte()).toContain('Aucun morceau pour le moment')
     await page.cliquer('Annuler')
     expect(page.racine.querySelector('tbody tr').textContent).toContain('Innuendo')
     expect(repertoiresApi.retirerMorceau).not.toHaveBeenCalled()
 
-    await page.cliquer(page.racine.querySelector('.song-actions .btn-danger'))
+    await page.cliquer(page.racine.querySelector('.song-actions .declencheur'))
+    await page.cliquer(page.racine.querySelector('.menu .danger'))
     expect(page.texte()).toContain('Innuendo retiré du répertoire.')
 
     await page.saisir('#nouveau-repertoire', 'Pop')

@@ -1,19 +1,35 @@
-<!-- Morceaux d'un répertoire, avec leurs liens d'écoute et leurs pièces jointes. -->
 <template>
+  <!-- Miller : au-delà de 7 morceaux, on filtre au lieu de parcourir toute la liste. -->
+  <label v-if="morceaux.length > SEUIL_FILTRE" class="filtre">
+    <span class="sr-only">Filtrer les morceaux</span>
+    <input v-model="filtre" type="search" placeholder="Filtrer par titre ou artiste…" />
+  </label>
+
   <div class="table-scroll">
     <table>
       <thead>
         <tr>
-          <th scope="col">Titre</th>
-          <th scope="col">Artiste</th>
-          <th scope="col">Durée</th>
+          <th
+            v-for="col in COLONNES_TRIABLES"
+            :key="col.cle"
+            scope="col"
+            :aria-sort="ariaTri(col.cle)"
+          >
+            <button type="button" class="tri" @click="trier(col.cle)">
+              {{ col.libelle }}
+              <span aria-hidden="true">{{ flecheTri(col.cle) }}</span>
+            </button>
+          </th>
           <th scope="col">Écouter</th>
           <th scope="col">Pièces jointes</th>
           <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="morceau in morceaux" :key="morceau.id_song">
+        <tr v-if="affiches.length === 0">
+          <td colspan="6" class="aucun">Aucun morceau ne correspond à « {{ filtre.trim() }} ».</td>
+        </tr>
+        <tr v-for="morceau in affiches" :key="morceau.id_song">
           <td class="song-title">
             <img v-if="morceau.url_img" :src="morceau.url_img" alt="" />
             {{ morceau.titre_song }}
@@ -58,24 +74,39 @@
                 @retirer="emit('supprimer-fichier', morceau, pj)"
               />
             </ul>
-            <label class="file-add" :class="{ busy: envoi === morceau.id_song }">
-              <input
-                type="file"
-                multiple
-                class="sr-only"
-                :disabled="envoi === morceau.id_song"
-                @change="joindre(morceau, $event)"
-              />
-              {{ envoi === morceau.id_song ? 'Envoi…' : '+ Joindre' }}
-            </label>
+            <span v-if="envoi === morceau.id_song" class="envoi">Envoi…</span>
+            <span v-else-if="!fichiers(morceau).length" class="aucun">—</span>
+            <input
+              :ref="(el) => (entreesFichier[morceau.id_song] = el)"
+              type="file"
+              multiple
+              hidden
+              @change="joindre(morceau, $event)"
+            />
           </td>
           <td class="song-actions">
-            <button type="button" class="btn-outline btn-petit" @click="emit('modifier', morceau)">
-              Modifier
-            </button>
-            <button type="button" class="btn-danger btn-petit" @click="emit('retirer', morceau)">
-              Supprimer
-            </button>
+            <!-- Hick et Fitts : une seule cible par ligne, la suppression isolée dans le menu. -->
+            <MenuActions :libelle="`Actions pour ${morceau.titre_song}`">
+              <button type="button" role="menuitem" @click="emit('modifier', morceau)">
+                Modifier
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                :disabled="envoi === morceau.id_song"
+                @click="entreesFichier[morceau.id_song]?.click()"
+              >
+                Joindre un fichier
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                class="danger"
+                @click="emit('retirer', morceau)"
+              >
+                Retirer du répertoire
+              </button>
+            </MenuActions>
           </td>
         </tr>
       </tbody>
@@ -84,15 +115,17 @@
 </template>
 
 <script setup>
+import { computed, ref } from 'vue'
 import DureeMorceau from '@/components/repertoire/DureeMorceau.vue'
 import PuceFichier from '@/components/repertoire/PuceFichier.vue'
-import { computed } from 'vue'
+import MenuActions from '@/components/ui/MenuActions.vue'
 import { masque } from '@/composables/useSuppressionDifferee'
 import { useAuthStore } from '@/stores/auth'
+import { normaliser } from '@/utils/evenements'
 import { liensEcoute, rechercheEcoute } from '@/utils/musique'
 import { iconeFichier, tailleLisible } from '@/utils/fichiers'
 
-defineProps({
+const props = defineProps({
   morceaux: { type: Array, required: true },
   // id du morceau dont on envoie les fichiers, ou false
   envoi: { type: [Number, Boolean], default: false },
@@ -108,15 +141,62 @@ const emit = defineEmits([
   'retirer',
 ])
 
+// Un champ fichier caché par morceau, ouvert depuis le menu.
+const entreesFichier = {}
+
 // Sans les fichiers dont la suppression peut encore être annulée.
 const fichiers = (morceau) =>
   (morceau.pieces_jointes ?? []).filter((pj) => !masque(`pj-${pj.id_pj}`))
 
 function joindre(morceau, event) {
-  const fichiers = [...event.target.files]
+  const choisis = [...event.target.files]
   event.target.value = ''
-  if (fichiers.length) emit('joindre', morceau, fichiers)
+  if (choisis.length) emit('joindre', morceau, choisis)
 }
+
+// --- Filtre et tri ---------------------------------------------------------------
+const SEUIL_FILTRE = 7
+const COLONNES_TRIABLES = [
+  { cle: 'titre_song', libelle: 'Titre' },
+  { cle: 'compositeur', libelle: 'Artiste' },
+  { cle: 'duree', libelle: 'Durée' },
+]
+const filtre = ref('')
+// Colonne et sens du tri ; sans colonne, l'ordre du répertoire.
+const tri = ref({ cle: null, sens: 1 })
+
+function trier(cle) {
+  const { cle: actuelle, sens } = tri.value
+  if (actuelle !== cle) tri.value = { cle, sens: 1 }
+  else if (sens === 1) tri.value = { cle, sens: -1 }
+  else tri.value = { cle: null, sens: 1 }
+}
+
+const flecheTri = (cle) => (tri.value.cle !== cle ? '' : tri.value.sens === 1 ? '▲' : '▼')
+const ariaTri = (cle) =>
+  tri.value.cle !== cle ? undefined : tri.value.sens === 1 ? 'ascending' : 'descending'
+
+function comparer(a, b) {
+  const { cle, sens } = tri.value
+  const va = a[cle]
+  const vb = b[cle]
+  // Les valeurs manquantes vont toujours à la fin.
+  if (va == null || va === '') return vb == null || vb === '' ? 0 : 1
+  if (vb == null || vb === '') return -1
+  const ordre = typeof va === 'number' ? va - vb : normaliser(va).localeCompare(normaliser(vb))
+  return ordre * sens
+}
+
+const affiches = computed(() => {
+  const cherche = normaliser(filtre.value.trim())
+  let liste = props.morceaux
+  if (cherche) {
+    liste = liste.filter((m) =>
+      normaliser(`${m.titre_song} ${m.compositeur ?? ''}`).includes(cherche),
+    )
+  }
+  return tri.value.cle ? [...liste].sort(comparer) : liste
+})
 </script>
 
 <style scoped>
@@ -194,26 +274,42 @@ td a {
   min-width: 150px;
 }
 
-.file-add {
-  display: inline-block;
-  padding: 4px 10px;
-  border: 1px dashed var(--bord-fort);
-  border-radius: 16px;
-  color: var(--texte-doux);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
+.envoi,
+.aucun {
+  color: var(--texte-pale);
+  font-size: 0.85rem;
 }
 
-.file-add:hover {
-  border-color: var(--bouton);
+.filtre input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  min-height: 40px;
+  margin-bottom: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--bord-doux);
+  border-radius: 12px;
+  color: var(--texte);
+  background: var(--champ);
+  font: inherit;
+}
+
+/* En-têtes triables : un clic trie, un deuxième inverse, un troisième revient à l'ordre. */
+.tri {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tri:hover {
   color: var(--texte);
 }
 
-.file-add.busy {
-  cursor: wait;
-  opacity: 0.6;
+.tri span {
+  font-size: 0.7rem;
 }
 
 @media (max-width: 640px) {
