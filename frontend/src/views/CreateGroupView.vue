@@ -26,7 +26,7 @@
       <template v-if="etape === 1">
         <h1>Crée ton groupe</h1>
 
-        <form id="create-form" class="card" @submit.prevent="creerGroupe">
+        <form class="card" @submit.prevent="creerGroupe">
           <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
           <label for="nom-groupe" class="field-label">Nom du groupe</label>
           <input
@@ -67,14 +67,15 @@
               />
             </div>
           </div>
-        </form>
 
-        <div class="actions">
-          <button type="submit" form="create-form" class="btn-dark" :disabled="envoi">
-            {{ envoi ? 'Création…' : 'Créer le groupe' }}
-          </button>
-          <RouterLink to="/home" class="btn-outline">Annuler</RouterLink>
-        </div>
+          <!-- Fitts : le bouton qui valide est dans la carte, juste sous le dernier champ. -->
+          <div class="actions">
+            <button type="submit" class="btn-dark" :disabled="envoi">
+              {{ envoi ? 'Création…' : 'Créer le groupe' }}
+            </button>
+            <RouterLink to="/home" class="btn-outline">Annuler</RouterLink>
+          </div>
+        </form>
       </template>
 
       <!-- Étape 2 : inviter les musiciens -->
