@@ -1,33 +1,33 @@
 <!-- Un évènement de l'aperçu : date, pages de préparation, réponses et actions. -->
 <template>
-  <li class="event-card">
-    <div class="event-date">
-      <strong>{{ libelleJours(event) }}</strong>
-      <span>{{ libelleHoraire(event) }}</span>
-      <span v-if="event.heure_arrivee" class="arrivee">
-        Arrivée {{ libelleHeure(event.heure_arrivee) }}
-      </span>
-    </div>
+  <li class="event-card" :class="{ 'avec-suppression': estAdmin }">
+    <!-- Hick : la carte n'offre qu'une entrée vers l'évènement, dont la page a ses onglets. -->
+    <RouterLink class="event-main" :to="lienEvenement(groupe, event)" tabindex="-1">
+      <div class="event-date">
+        <strong>{{ libelleJours(event) }}</strong>
+        <span>{{ libelleHoraire(event) }}</span>
+        <span v-if="event.heure_arrivee" class="arrivee">
+          Arrivée {{ libelleHeure(event.heure_arrivee) }}
+        </span>
+      </div>
 
-    <div class="event-info">
-      <span class="event-type" :class="'type-' + event.type" :title="event.titre">
-        {{ libelleType(event.type, event.titre) }}
-      </span>
-      <span class="event-place">{{ event.lieu || 'Lieu à préciser' }}</span>
-      <EtatConcert :etat="event.etat" />
-      <span v-if="event.id_serie" class="event-serie">↻ Se répète</span>
-    </div>
+      <div class="event-info">
+        <span class="event-type" :class="'type-' + event.type" :title="event.titre">
+          {{ libelleType(event.type, event.titre) }}
+        </span>
+        <span class="event-place">{{ event.lieu || 'Lieu à préciser' }}</span>
+        <EtatConcert :etat="event.etat" />
+        <span v-if="event.id_serie" class="event-serie">↻ Se répète</span>
+      </div>
+    </RouterLink>
 
-    <nav class="event-links" :aria-label="`Préparer : ${event.titre}`">
-      <RouterLink
-        v-for="lien in LIENS_EVENEMENT"
-        :key="lien.section"
-        class="btn-outline btn-petit"
-        :to="lienEvenement(groupe, event, lien.section)"
-      >
-        {{ lien.libelle }}
-      </RouterLink>
-    </nav>
+    <RouterLink
+      class="btn-outline btn-petit event-preparer"
+      :to="lienEvenement(groupe, event)"
+      :aria-label="`Préparer : ${event.titre}`"
+    >
+      Préparer ›
+    </RouterLink>
 
     <div class="event-stats">
       <div class="stats-compteurs">
@@ -39,7 +39,11 @@
           :aria-label="`${c.musiciens.length} sur ${nbMusiciens(event)} ${c.libelle} : ${listeNoms(c.musiciens)}`"
         >
           <span class="dot" :class="'dot-' + c.cle"></span>
-          <strong>{{ c.musiciens.length }}/{{ nbMusiciens(event) }}</strong> {{ c.libelle }}
+          <!-- La clé recrée le nombre quand il change : son animation le signale. -->
+          <strong :key="c.musiciens.length" :class="{ change: monte }">
+            {{ c.musiciens.length }}/{{ nbMusiciens(event) }}
+          </strong>
+          {{ c.libelle }}
           <span class="tip" role="tooltip">{{ listeNoms(c.musiciens) }}</span>
         </span>
       </div>
@@ -61,38 +65,40 @@
         :key="r.id"
         type="button"
         class="btn-answer"
-        :class="{ selected: event.ma_reponse === r.id }"
+        :class="[r.id, { selected: event.ma_reponse === r.id }]"
         :aria-pressed="event.ma_reponse === r.id"
         :disabled="occupe"
         @click="repondre(r.id)"
       >
         {{ r.libelle }}
       </button>
-      <button
-        v-if="estAdmin"
-        type="button"
-        class="btn-delete"
-        :aria-label="`Supprimer ${event.titre}`"
-        title="Supprimer l'événement"
-        @click="emit('supprimer')"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          stroke="currentColor"
-          stroke-width="2"
-          fill="none"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 6h18" />
-          <path d="M8 6V4h8v2" />
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-        </svg>
-      </button>
     </div>
+
+    <!-- Fitts : la suppression est loin des réponses, dans le coin de la carte. -->
+    <button
+      v-if="estAdmin"
+      type="button"
+      class="btn-delete"
+      :aria-label="`Supprimer ${event.titre}`"
+      title="Supprimer l'évènement"
+      @click="emit('supprimer')"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="16"
+        height="16"
+        stroke="currentColor"
+        stroke-width="2"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 6h18" />
+        <path d="M8 6V4h8v2" />
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      </svg>
+    </button>
 
     <CommentairesEvenement
       :event="event"
@@ -103,7 +109,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import EtatConcert from '@/components/evenement/EtatConcert.vue'
 import CommentairesEvenement from '@/components/groupe/CommentairesEvenement.vue'
@@ -128,12 +134,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['repondre', 'relancer', 'supprimer'])
 
-const LIENS_EVENEMENT = [
-  { section: 'infos', libelle: 'Infos' },
-  { section: 'setlist', libelle: 'Setlist' },
-  { section: 'materiel', libelle: 'Matériel' },
-]
-
 const compteurs = computed(() => [
   { cle: 'present', libelle: 'Présents', musiciens: props.event.presents },
   { cle: 'absent', libelle: 'Absents', musiciens: props.event.absents },
@@ -145,6 +145,10 @@ const auth = useAuthStore()
 const aRelancer = computed(() =>
   props.event.sans_reponse.some((m) => m.id_user !== auth.user?.id_user),
 )
+
+// Pas d'animation des compteurs au premier affichage.
+const monte = ref(false)
+onMounted(() => (monte.value = true))
 
 // Recliquer sur le même bouton ne retire pas la réponse (manuel §3).
 function repondre(reponse) {
@@ -158,6 +162,7 @@ button {
 }
 
 .event-card {
+  position: relative;
   background: var(--surface);
   border-radius: 20px;
   padding: 14px 16px 14px 24px;
@@ -166,6 +171,24 @@ button {
   align-items: center;
   gap: 12px 16px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+
+.event-card.avec-suppression {
+  padding-right: 52px;
+}
+
+.event-main {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  margin-right: auto;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+.event-main:hover .event-place {
+  text-decoration: underline;
 }
 
 .event-date {
@@ -193,7 +216,6 @@ button {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  margin-right: auto;
 }
 
 .event-type {
@@ -237,11 +259,6 @@ button {
 .event-serie {
   font-size: 0.78rem;
   color: var(--texte-doux);
-}
-
-.event-links {
-  display: flex;
-  gap: 8px;
 }
 
 .event-stats {
@@ -301,6 +318,7 @@ button {
 }
 
 .stat strong {
+  display: inline-block;
   color: var(--texte-fort);
   font-weight: 700;
   font-size: 0.95rem;
@@ -311,19 +329,26 @@ button {
   gap: 8px;
 }
 
+/* Fitts : la réponse est l'action la plus fréquente, souvent au téléphone : 44 px de haut. */
 .btn-answer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
   background: var(--surface);
   border: 1px solid var(--bord-fort);
   color: var(--texte);
   border-radius: 30px;
-  padding: 8px 16px;
-  font-size: 0.85rem;
+  padding: 8px 18px;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition:
     background-color 0.2s,
-    border-color 0.2s;
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .btn-answer:hover {
@@ -334,12 +359,44 @@ button {
   cursor: default;
 }
 
+.btn-answer.present.selected {
+  background-color: var(--vert-pale);
+  border-color: var(--vert);
+  color: var(--vert);
+}
+
+.btn-answer.absent.selected {
+  background-color: var(--rouge-pale);
+  border-color: var(--rouge);
+  color: var(--rouge);
+}
+
+/* Coche de la réponse choisie (en CSS : elle ne change pas le nom du bouton). */
+.btn-answer.selected::before {
+  content: '✓';
+  animation: apparition 0.25s ease-out;
+}
+
+@keyframes apparition {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+.stat strong.change {
+  animation: apparition 0.3s ease-out;
+}
+
 .btn-delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
@@ -352,14 +409,15 @@ button {
   background: var(--rouge-pale);
 }
 
-.btn-answer.selected {
-  background-color: var(--bouton);
-  border-color: var(--bouton);
-  color: var(--sur-bouton);
+@media (prefers-reduced-motion: reduce) {
+  .btn-answer.selected::before,
+  .stat strong.change {
+    animation: none;
+  }
 }
 
 @media (max-width: 1500px) {
-  .event-links,
+  .event-preparer,
   .event-stats {
     order: 1;
   }

@@ -34,6 +34,8 @@ describe('aperçu du groupe', () => {
     vi.spyOn(evenementsApi, 'repondre').mockResolvedValue(present)
     page = await monterPage(ADRESSE_QUEEN)
     expect(page.racine.querySelector('.event-card').textContent).toContain('La Cave')
+    // Une seule entrée vers la page de l'évènement, qui a ses propres onglets.
+    expect(page.racine.querySelectorAll('.event-card .event-preparer')).toHaveLength(1)
     await page.cliquer('Je viens')
 
     expect(evenementsApi.repondre.mock.calls[0].slice(0, 4)).toEqual([

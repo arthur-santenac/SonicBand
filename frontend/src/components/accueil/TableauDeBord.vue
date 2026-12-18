@@ -163,20 +163,32 @@ li {
   gap: 6px;
 }
 
+/* Fitts : 36 px sur ordinateur, 44 px et toute la largeur au téléphone. */
 .reponses button {
-  padding: 5px 10px;
+  min-height: 36px;
+  padding: 6px 14px;
   border: 1px solid var(--bord-fort);
   border-radius: 20px;
   background: transparent;
   color: var(--texte);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .reponses button:hover:not(:disabled) {
   background: var(--champ);
+}
+
+@media (max-width: 768px) {
+  .reponses {
+    width: 100%;
+  }
+  .reponses button {
+    flex: 1;
+    min-height: 44px;
+  }
 }
 
 .ma-reponse {
