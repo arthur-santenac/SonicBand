@@ -119,6 +119,8 @@ def changer_mot_de_passe(
         )
     _verifier_mot_de_passe(db, user, data.actuel)
     user.mdp_hash = hash_password(data.nouveau)
+    # Le lien a pu être créé avec une session volée : il ne doit pas lui survivre.
+    user.calendrier_hash = None
     # Calculé par la base : deux changements simultanés donnent deux versions.
     user.version_session = Utilisateur.version_session + 1
     db.commit()

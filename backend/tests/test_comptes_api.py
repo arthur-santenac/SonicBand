@@ -1,5 +1,7 @@
 """Changer son mot de passe et supprimer son compte, avec la vraie authentification."""
 
+import pytest
+from backend.config import LONGUEUR_MIN_SECRET, Settings, verifier_secret
 from backend.models import (
     Equipement,
     Evenement,
@@ -162,3 +164,23 @@ def test_le_seul_admin_d_un_groupe_avec_des_membres_ne_peut_pas_partir(
     assert _supprimer(client_reel, paul).status_code == 204
     groupes = client_reel.get("/api/groupes", headers=arthur).json()
     assert [g["nb_membres"] for g in groupes] == [1]
+
+
+def test_changer_son_mot_de_passe_coupe_le_lien_du_calendrier(client_reel):
+    session = inscrire(client_reel, "Paul")
+    lien = client_reel.post("/api/auth/calendrier", headers=session).json()["chemin"]
+    assert client_reel.get(lien).status_code == 200
+    r = client_reel.put(
+        "/api/auth/mot-de-passe",
+        json={"actuel": MOT_DE_PASSE, "nouveau": "nouveau-mot-de-passe"},
+        headers=session,
+    )
+    assert r.status_code == 200
+    assert r.json()["utilisateur"]["calendrier_lie"] is False
+    assert client_reel.get(lien).status_code == 404
+
+
+def test_l_api_refuse_une_cle_trop_courte():
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        verifier_secret(Settings(jwt_secret="trop-courte"))
+    verifier_secret(Settings(jwt_secret="x" * LONGUEUR_MIN_SECRET))

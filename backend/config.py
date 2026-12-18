@@ -42,6 +42,18 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
 
+LONGUEUR_MIN_SECRET = 32
+
+
+def verifier_secret(settings: Settings) -> None:
+    """Refuse de démarrer avec une clé trop courte : elle signe les jetons et les codes."""
+    if len(settings.jwt_secret) < LONGUEUR_MIN_SECRET:
+        raise RuntimeError(
+            f"JWT_SECRET doit faire au moins {LONGUEUR_MIN_SECRET} caractères : "
+            "openssl rand -hex 32"
+        )
+
+
 @lru_cache
 def get_settings() -> Settings:
     return Settings()

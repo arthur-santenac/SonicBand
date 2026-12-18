@@ -8,7 +8,7 @@ from backend.activite import router as activite_router
 from backend.auth import router as auth_router
 from backend.calendrier import router as calendrier_router
 from backend.comptes import router as comptes_router
-from backend.config import get_settings
+from backend.config import get_settings, verifier_secret
 from backend.disponibilites import router as disponibilites_router
 from backend.equipements import router as equipements_router
 from backend.evenements import router as evenements_router
@@ -31,6 +31,7 @@ async def lifespan(_app: FastAPI):
     from backend.database import engine
     from backend.migrations import mettre_a_jour_schema
 
+    verifier_secret(get_settings())
     mettre_a_jour_schema(engine)
     if not get_settings().rappels_automatiques:
         yield

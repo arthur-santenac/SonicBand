@@ -9,6 +9,9 @@ import smtplib
 from pathlib import Path
 from types import SimpleNamespace
 
+# Avant d'importer l'application : elle refuse de démarrer avec une clé trop courte.
+os.environ.setdefault("JWT_SECRET", "cle-de-test-assez-longue-pour-signer-les-jetons")
+
 import backend.database
 import backend.main
 import pytest
