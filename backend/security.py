@@ -56,7 +56,8 @@ def creer_jeton_code(user_id: int, version: int) -> str:
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def _decoder(token: str, usage: str | None) -> tuple[int, int] | None:
+def _decoder(token: str, usage: str | None) -> tuple[int, int, int] | None:
+    """Id utilisateur, version de session et expiration (timestamp) d'un jeton valide."""
     settings = get_settings()
     try:
         payload = jwt.decode(
@@ -64,15 +65,22 @@ def _decoder(token: str, usage: str | None) -> tuple[int, int] | None:
         )
         if payload.get("usage") != usage:
             return None
-        return int(payload["sub"]), int(payload.get("v", 0))
+        return int(payload["sub"]), int(payload.get("v", 0)), int(payload["exp"])
     except (jwt.PyJWTError, KeyError, TypeError, ValueError):
         return None
 
 
 def lire_jeton_code(token: str) -> tuple[int, int] | None:
-    return _decoder(token, "code")
+    contenu = _decoder(token, "code")
+    return contenu[:2] if contenu else None
 
 
 def decode_access_token(token: str) -> tuple[int, int] | None:
     """Id utilisateur et version de session du jeton, ou None s'il est invalide/expiré."""
+    contenu = _decoder(token, None)
+    return contenu[:2] if contenu else None
+
+
+def lire_session(token: str) -> tuple[int, int, int] | None:
+    """Comme decode_access_token, avec en plus l'expiration du jeton (timestamp)."""
     return _decoder(token, None)

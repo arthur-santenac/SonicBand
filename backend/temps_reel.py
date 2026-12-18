@@ -1,13 +1,19 @@
 import asyncio
 import json
 import re
+import time
 from contextlib import suppress
+from dataclasses import dataclass
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import backend.database
 from backend.auth import utilisateur_du_jeton
+from backend.groupes import EN_ATTENTE
+from backend.models import Invitation, Utilisateur, UtilisateurGroupe
+from backend.security import lire_session
 
 router = APIRouter(prefix="/api", tags=["temps réel"])
 
@@ -21,23 +27,71 @@ CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d+)(?:/|$)")
 DELAI_AUTHENTIFICATION = 10
 
 
+@dataclass
+class Connexion:
+    """Un onglet connecté : son identifiant d'onglet et la session qui l'a ouvert."""
+
+    client: str
+    id_user: int
+    version: int
+
+
+def _versions(ids: set[int]) -> dict[int, int]:
+    """Version de session actuelle de ces utilisateurs (absents : compte supprimé)."""
+    with Session(backend.database.engine) as db:
+        lignes = db.execute(
+            select(Utilisateur.id_user, Utilisateur.version_session).where(
+                Utilisateur.id_user.in_(ids)
+            )
+        )
+        return {id_user: version for id_user, version in lignes}
+
+
 class Diffuseur:
     """Garde la liste des onglets connectés et leur envoie les notifications."""
 
     def __init__(self) -> None:
-        self.connexions: dict[WebSocket, str] = {}
+        self.connexions: dict[WebSocket, Connexion] = {}
 
-    def ajouter(self, ws: WebSocket, client: str) -> None:
-        self.connexions[ws] = client
+    def ajouter(self, ws: WebSocket, connexion: Connexion) -> None:
+        self.connexions[ws] = connexion
 
     def retirer(self, ws: WebSocket) -> None:
         self.connexions.pop(ws, None)
 
-    async def diffuser(self, message: dict, sauf_client: str | None = None) -> None:
+    async def _fermer_sessions_terminees(self) -> None:
+        """Ferme, sans rien leur envoyer, les onglets dont la session a été fermée.
+
+        Mot de passe changé ou réinitialisé, compte supprimé : le jeton ne vaut plus rien,
+        la connexion ouverte avec lui non plus.
+        """
+        ids = {c.id_user for c in self.connexions.values()}
+        versions = await asyncio.to_thread(_versions, ids)
+        terminees = [
+            ws
+            for ws, c in self.connexions.items()
+            if versions.get(c.id_user) != c.version
+        ]
+        for ws in terminees:
+            self.retirer(ws)
+            with suppress(RuntimeError, OSError, WebSocketDisconnect):
+                await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+
+    async def diffuser(
+        self,
+        message: dict,
+        sauf_client: str | None = None,
+        destinataires: set[int] | None = None,
+    ) -> None:
+        """Envoie `message` aux onglets ; `destinataires` : seulement à ces utilisateurs."""
+        if not self.connexions:
+            return
+        await self._fermer_sessions_terminees()
         cibles = [
             ws
-            for ws, client in self.connexions.items()
-            if not client or client != sauf_client
+            for ws, c in self.connexions.items()
+            if (not c.client or c.client != sauf_client)
+            and (destinataires is None or c.id_user in destinataires)
         ]
         if not cibles:
             return
@@ -59,9 +113,36 @@ def evenement_pour(chemin: str) -> dict:
     return {"type": "maj", "id_grp": int(trouve.group(1)) if trouve else None}
 
 
-def _jeton_valide(jeton: str) -> bool:
+def destinataires_du_groupe(id_grp: int) -> set[int]:
+    """Ceux qui voient le groupe : ses membres et les invités qui n'ont pas répondu."""
     with Session(backend.database.engine) as db:
-        return utilisateur_du_jeton(db, jeton) is not None
+        membres = db.scalars(
+            select(UtilisateurGroupe.id_user).where(UtilisateurGroupe.id_grp == id_grp)
+        )
+        invites = db.scalars(
+            select(Invitation.id_user).where(
+                Invitation.id_grp == id_grp,
+                Invitation.statut == EN_ATTENTE,
+                Invitation.id_user.is_not(None),
+            )
+        )
+        return set(membres) | set(invites)
+
+
+def _session_du_jeton(jeton: str) -> tuple[int, int, int] | None:
+    """Utilisateur, version et expiration d'un jeton dont la session est encore ouverte."""
+    contenu = lire_session(jeton)
+    if contenu is None:
+        return None
+    with Session(backend.database.engine) as db:
+        if utilisateur_du_jeton(db, jeton) is None:
+            return None
+    return contenu
+
+
+async def _refuser(ws: WebSocket) -> None:
+    with suppress(RuntimeError, OSError, WebSocketDisconnect):
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION)
 
 
 @router.websocket("/temps-reel")
@@ -72,20 +153,29 @@ async def temps_reel(ws: WebSocket) -> None:
             ws.receive_text(), timeout=DELAI_AUTHENTIFICATION
         )
         donnees = json.loads(texte)
-        valide = await asyncio.to_thread(_jeton_valide, str(donnees.get("token", "")))
+        session = await asyncio.to_thread(
+            _session_du_jeton, str(donnees.get("token", ""))
+        )
         client = str(donnees.get("client", ""))[:100]
     except (TimeoutError, ValueError, AttributeError, WebSocketDisconnect):
-        valide = False
-    if not valide:
-        with suppress(RuntimeError, WebSocketDisconnect):
-            await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+        session = None
+    if session is None:
+        await _refuser(ws)
         return
 
-    diffuseur.ajouter(ws, client)
+    id_user, version, expiration = session
+    diffuseur.ajouter(ws, Connexion(client, id_user, version))
     try:
         await ws.send_text(json.dumps({"type": "pret"}))
         while True:
-            await ws.receive_text()
+            # À l'expiration du jeton, la connexion s'arrête avec lui.
+            reste = expiration - time.time()
+            if reste <= 0:
+                await _refuser(ws)
+                return
+            await asyncio.wait_for(ws.receive_text(), timeout=reste)
+    except TimeoutError:
+        await _refuser(ws)
     except WebSocketDisconnect:
         pass
     finally:
@@ -118,6 +208,16 @@ class MiddlewareTempsReel:
                 statut["code"] = message["status"]
             await send(message)
 
+        message = evenement_pour(scope["path"])
+        id_grp = message["id_grp"]
+        # Calculés avant la requête aussi : un groupe supprimé ou un membre retiré n'y
+        # figurent plus après, et doivent pourtant être prévenus.
+        avant = (
+            await asyncio.to_thread(destinataires_du_groupe, id_grp)
+            if id_grp is not None and diffuseur.connexions
+            else set()
+        )
+
         await self.app(scope, receive, envoyer)
 
         if statut["code"] < 400:
@@ -126,4 +226,10 @@ class MiddlewareTempsReel:
                 if nom == b"x-client-id":
                     client = valeur.decode("latin-1")
                     break
-            await diffuseur.diffuser(evenement_pour(scope["path"]), sauf_client=client)
+            destinataires = None
+            if id_grp is not None and diffuseur.connexions:
+                apres = await asyncio.to_thread(destinataires_du_groupe, id_grp)
+                destinataires = avant | apres
+            await diffuseur.diffuser(
+                message, sauf_client=client, destinataires=destinataires
+            )

@@ -2,9 +2,12 @@ import asyncio
 import json
 
 import pytest
+from backend.models import Utilisateur
 from backend.security import create_access_token
 from backend.temps_reel import diffuseur, evenement_pour, temps_reel
 from fastapi import WebSocket
+from sqlalchemy import update
+from sqlalchemy.orm import Session
 from starlette.websockets import WebSocketDisconnect
 
 
@@ -16,6 +19,31 @@ def connecter(ctx, client_id="onglet-arthur", nom="Arthur"):
     )
     assert session.receive_json() == {"type": "pret"}
     return ws, session
+
+
+@pytest.fixture
+def kurt(ctx):
+    """Un musicien qui ne fait pas partie du groupe de ctx."""
+    with Session(ctx.engine) as db:
+        user = Utilisateur(
+            nom_user="Kurt", email_user="kurt@sonicband.fr", mdp_hash="h"
+        )
+        db.add(user)
+        db.commit()
+        ctx.ids["Kurt"] = user.id_user
+    return ctx
+
+
+def modifier_le_groupe(ctx):
+    r = ctx.client.post(
+        f"/api/groupes/{ctx.id_grp}/repertoires", json={"nom_rep": "Reprises"}
+    )
+    assert r.status_code == 201, r.text
+
+
+def modifier_pour_tous(ctx):
+    """Une modification hors groupe : tout le monde est prévenu."""
+    assert ctx.client.post("/api/groupes", json={"nom": "Pixies"}).status_code == 201
 
 
 def test_evenement_pour_extrait_le_groupe():
@@ -87,3 +115,71 @@ def test_onglet_ferme_avant_de_s_authentifier():
 
     asyncio.run(temps_reel(WebSocket({"type": "websocket"}, receive, send)))
     assert envoyes == ["websocket.accept", "websocket.close"]
+
+
+def test_un_musicien_hors_du_groupe_n_est_pas_prevenu(kurt):
+    ws, session = connecter(kurt, client_id="onglet-kurt", nom="Kurt")
+    try:
+        modifier_le_groupe(kurt)
+        modifier_pour_tous(kurt)
+        # Le premier message reçu est celui de la modification hors groupe.
+        assert session.receive_json() == {"type": "maj", "id_grp": None}
+    finally:
+        ws.__exit__(None, None, None)
+
+
+def test_un_invite_est_prevenu_de_son_invitation(kurt):
+    ws, session = connecter(kurt, client_id="onglet-kurt", nom="Kurt")
+    try:
+        r = kurt.client.post(
+            f"/api/groupes/{kurt.id_grp}/invitations",
+            json={"email": "kurt@sonicband.fr"},
+        )
+        assert r.status_code == 201, r.text
+        assert session.receive_json() == {"type": "maj", "id_grp": kurt.id_grp}
+    finally:
+        ws.__exit__(None, None, None)
+
+
+def test_un_membre_retire_est_prevenu(ctx):
+    ws, session = connecter(ctx)
+    try:
+        r = ctx.client.delete(f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}")
+        assert r.status_code == 204, r.text
+        assert session.receive_json() == {"type": "maj", "id_grp": ctx.id_grp}
+    finally:
+        ws.__exit__(None, None, None)
+
+
+def test_la_connexion_s_arrete_quand_la_session_est_fermee(ctx):
+    ws, session = connecter(ctx)
+    try:
+        # Comme après un changement de mot de passe : les anciens jetons ne valent plus.
+        with Session(ctx.engine) as db:
+            db.execute(
+                update(Utilisateur)
+                .where(Utilisateur.id_user == ctx.ids["Arthur"])
+                .values(version_session=Utilisateur.version_session + 1)
+            )
+            db.commit()
+        modifier_le_groupe(ctx)
+        with pytest.raises(WebSocketDisconnect) as exc:
+            session.receive_text()
+        assert exc.value.code == 1008
+    finally:
+        ws.__exit__(None, None, None)
+    assert not diffuseur.connexions
+
+
+def test_la_connexion_s_arrete_a_l_expiration_du_jeton(ctx, monkeypatch):
+    monkeypatch.setattr(
+        "backend.temps_reel.lire_session",
+        lambda _jeton: (ctx.ids["Arthur"], 0, 0),
+    )
+    ws, session = connecter(ctx)
+    try:
+        with pytest.raises(WebSocketDisconnect) as exc:
+            session.receive_text()
+        assert exc.value.code == 1008
+    finally:
+        ws.__exit__(None, None, None)
