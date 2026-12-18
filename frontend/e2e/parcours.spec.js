@@ -86,7 +86,7 @@ test('inscription, groupe, invitation, date et réponse', async ({ browser }) =>
   await formulaire.getByRole('button', { name: 'Concert' }).click()
   await formulaire.getByLabel('Date', { exact: true }).fill(jour)
   await formulaire.getByLabel('Emplacement').fill(LIEU)
-  await formulaire.getByRole('button', { name: "Créer l'événement" }).click()
+  await formulaire.getByRole('button', { name: "Créer l'évènement" }).click()
   const carteAdmin = admin.locator('.event-card', { hasText: LIEU })
   await expect(carteAdmin).toBeVisible()
   await expect(carteAdmin.getByLabel(/^0 sur 2 Présents/)).toBeVisible()

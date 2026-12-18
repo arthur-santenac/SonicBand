@@ -51,7 +51,7 @@ describe('resumeProchainEvenement', () => {
     expect(resumeProchainEvenement({ type: 'repetition', date_debut: '2026-11-13' })).toBe(
       'Répétition ven. 13 nov',
     )
-    expect(resumeProchainEvenement(null)).toBe('Aucun événement')
+    expect(resumeProchainEvenement(null)).toBe('Aucun évènement')
   })
 })
 

@@ -31,7 +31,7 @@
             />
           </div>
           <div class="ev-header-actions no-print">
-            <nav class="toggle" aria-label="Préparer l'événement">
+            <nav class="toggle" aria-label="Préparer l'évènement">
               <RouterLink
                 v-for="s in SECTIONS"
                 :key="s.id"

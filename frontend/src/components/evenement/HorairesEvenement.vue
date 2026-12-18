@@ -25,7 +25,7 @@
       </label>
     </div>
     <label v-if="evenement.type === 'autre'" class="field">
-      <span class="field-label">Nom de l'événement</span>
+      <span class="field-label">Nom de l'évènement</span>
       <input v-model="form.titre" type="text" maxlength="255" required />
     </label>
 

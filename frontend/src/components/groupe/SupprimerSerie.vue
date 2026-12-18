@@ -2,7 +2,7 @@
 <template>
   <BaseModal class="supprimer-serie" id-titre="titre-serie" @fermer="emit('fermer')">
     <h2 id="titre-serie">Supprimer « {{ event.titre }} » ?</h2>
-    <p>Cet événement se répète. Que veux-tu supprimer ?</p>
+    <p>Cet évènement se répète. Que veux-tu supprimer ?</p>
     <div class="choix">
       <button type="button" class="danger" @click="emit('supprimer', false)">
         Seulement le {{ libelleJours(event).toLowerCase() }}

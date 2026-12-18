@@ -28,7 +28,7 @@ describe('accueil', () => {
     const cartes = [...page.racine.querySelectorAll('.group-card:not(.create-card)')]
     expect(cartes.map((c) => c.querySelector('h3').textContent)).toEqual(['Queen', 'Air'])
     expect(cartes[0].textContent).toContain('Concert ven. 15 nov')
-    expect(cartes[1].textContent).toContain('Aucun événement')
+    expect(cartes[1].textContent).toContain('Aucun évènement')
   })
 
   it('accepte une invitation depuis la boîte de réception', async () => {

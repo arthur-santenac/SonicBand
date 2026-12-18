@@ -2,7 +2,7 @@
 <template>
   <section>
     <div class="section-head">
-      <h2 class="section-title">Prochains événements</h2>
+      <h2 class="section-title">Prochains évènements</h2>
       <button
         v-if="estAdmin && !chargement && evenements.length"
         type="button"

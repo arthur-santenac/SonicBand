@@ -106,7 +106,7 @@ export function libelleHoraire(ev) {
 
 // Texte court affiché sous le nom du groupe sur l'accueil : « Répétition ven. 13 nov ».
 export function resumeProchainEvenement(prochain) {
-  if (!prochain) return 'Aucun événement'
+  if (!prochain) return 'Aucun évènement'
   const date = parseIso(prochain.date_debut)
   const jour = JOURS_COURTS[indexJour(date)].toLowerCase()
   return `${libelleType(prochain.type, prochain.titre)} ${jour}. ${date.getDate()} ${MOIS[date.getMonth()]}`
@@ -140,7 +140,7 @@ const NB_MAX_DATES = 52 // même limite que le serveur
 
 // Vérifie le formulaire « Fixer une date » avant l'envoi. Renvoie un message, ou '' si tout va bien.
 export function erreurFormulaire(f, aujourdHui) {
-  if (f.type === 'autre' && !f.titre?.trim()) return "Donne un nom à l'événement."
+  if (f.type === 'autre' && !f.titre?.trim()) return "Donne un nom à l'évènement."
   if (!f.dateDebut) return 'Choisis le jour de début.'
   const fin = f.dateFin || f.dateDebut
   if (fin < f.dateDebut) return 'Le jour de fin doit être le même jour ou après le jour de début.'
@@ -153,10 +153,10 @@ export function erreurFormulaire(f, aujourdHui) {
   }
   if (f.semaines) {
     const nb = nombreDates(f)
-    if (!nb) return "Choisis jusqu'à quelle date l'événement se répète."
-    if (nb > NB_MAX_DATES) return `Un événement se répète ${NB_MAX_DATES} fois au maximum.`
+    if (!nb) return "Choisis jusqu'à quelle date l'évènement se répète."
+    if (nb > NB_MAX_DATES) return `Un évènement se répète ${NB_MAX_DATES} fois au maximum.`
     if (nombreDates({ semaines: f.semaines, dateDebut: f.dateDebut, jusquAu: fin }) > 1) {
-      return "L'événement dure plus longtemps que l'intervalle choisi."
+      return "L'évènement dure plus longtemps que l'intervalle choisi."
     }
   }
   return ''

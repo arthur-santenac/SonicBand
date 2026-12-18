@@ -55,7 +55,7 @@
                 :disabled="occupe"
                 @click="retirer(m)"
               >
-                Supprimer
+                Retirer
               </button>
             </template>
           </li>
@@ -194,7 +194,7 @@ const recherche = ref('')
 const complement = computed(
   () =>
     ({ concert: 'du concert', repetition: 'de la répétition' })[props.evenement.type] ??
-    "de l'événement",
+    "de l'évènement",
 )
 
 const dansLaSetlist = computed(() => new Set(setlist.value.map((m) => m.id_song)))

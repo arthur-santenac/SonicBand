@@ -89,7 +89,7 @@
         <strong>Supprimer le groupe</strong>
         <span>
           Supprime définitivement le groupe pour tous ses membres, avec ses répertoires, ses
-          événements et son matériel.
+          évènements et son matériel.
         </span>
       </div>
       <button type="button" class="btn-danger plein" @click="ouvrir('supprimer')">
@@ -103,7 +103,7 @@
         <template v-if="confirmation === 'supprimer'">
           <h2 id="confirm-title">Supprimer « {{ nomGroupe }} » ?</h2>
           <p class="modal-subtitle">
-            Le groupe, ses répertoires, ses morceaux, ses événements et son matériel seront
+            Le groupe, ses répertoires, ses morceaux, ses évènements et son matériel seront
             supprimés pour tous les membres. Cette action est définitive.
           </p>
           <label class="field">
@@ -114,7 +114,7 @@
         <template v-else>
           <h2 id="confirm-title">Quitter « {{ nomGroupe }} » ?</h2>
           <p class="modal-subtitle">
-            Tu ne verras plus ce groupe ni ses événements. Pour revenir, un admin devra t'inviter à
+            Tu ne verras plus ce groupe ni ses évènements. Pour revenir, un admin devra t'inviter à
             nouveau.
           </p>
         </template>

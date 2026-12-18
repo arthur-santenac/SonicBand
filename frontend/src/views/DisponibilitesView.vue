@@ -58,7 +58,7 @@
               @cree="suggestions?.recharger()"
             />
             <RouterLink class="lien-apercu" :to="lienGroupe(groupe)">
-              Voir les événements dans l'aperçu ›
+              Voir les évènements dans l'aperçu ›
             </RouterLink>
           </aside>
         </div>

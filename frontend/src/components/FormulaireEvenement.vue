@@ -3,7 +3,7 @@
     <h2 :id="idTitre" class="form-title">Fixer une date</h2>
 
     <fieldset class="field">
-      <legend class="field-label">Type d'événement</legend>
+      <legend class="field-label">Type d'évènement</legend>
       <div class="type-toggle">
         <button
           v-for="t in TYPES_EVENEMENT"
@@ -20,7 +20,7 @@
     </fieldset>
 
     <label v-if="form.type === 'autre'" class="field">
-      <span class="field-label">Nom de l'événement</span>
+      <span class="field-label">Nom de l'évènement</span>
       <input
         v-model="form.titre"
         type="text"
@@ -85,7 +85,7 @@
       <div class="row">
         <label class="field">
           <span class="field-label">Répétition</span>
-          <select v-model="form.semaines" aria-label="Répéter l'événement">
+          <select v-model="form.semaines" aria-label="Répéter l'évènement">
             <option :value="null">Une seule fois</option>
             <option :value="1">Chaque semaine</option>
             <option :value="2">Toutes les deux semaines</option>
@@ -106,7 +106,7 @@
         Annuler
       </button>
       <button type="submit" class="btn-dark" :disabled="envoi">
-        {{ envoi ? 'Création…' : "Créer l'événement" }}
+        {{ envoi ? 'Création…' : "Créer l'évènement" }}
       </button>
     </div>
   </form>

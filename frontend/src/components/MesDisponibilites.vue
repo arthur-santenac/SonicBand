@@ -19,7 +19,7 @@
       <span class="swatch swatch-semaine"></span> Cette semaine seulement
       <span class="swatch swatch-retiree"></span> Retirée cette semaine (clique pour la remettre)
       <span class="swatch swatch-occupe"></span> Pas disponible : tu as dit « Je viens » à un
-      événement
+      évènement
     </p>
 
     <!-- Ajouter / modifier une plage -->

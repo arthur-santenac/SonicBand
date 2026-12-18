@@ -183,7 +183,7 @@ async function envoyerInvitation() {
 async function retirerMembre(m) {
   const accord = await confirmer({
     titre: `Retirer ${m.nom_user} du groupe ?`,
-    texte: 'Ses réponses aux événements du groupe seront effacées.',
+    texte: 'Ses réponses aux évènements du groupe seront effacées.',
     bouton: 'Retirer',
   })
   if (!accord) return

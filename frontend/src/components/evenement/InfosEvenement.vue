@@ -20,7 +20,7 @@
           {{
             estAdmin
               ? 'Aucune info pour l’instant. Ajoute-en une ci-dessous.'
-              : 'Les admins n’ont pas encore ajouté d’infos pour cet événement.'
+              : 'Les admins n’ont pas encore ajouté d’infos pour cet évènement.'
           }}
         </p>
 
@@ -77,7 +77,7 @@
                   :disabled="envoiInfo"
                   @click="retirer(info)"
                 >
-                  Retirer
+                  Supprimer
                 </button>
               </div>
             </template>
@@ -180,7 +180,7 @@ function retirer(info) {
   let maj
   supprimerPlusTard({
     cle: `info-${info.id_info}`,
-    texte: `Info « ${info.titre} » retirée.`,
+    texte: `Info « ${info.titre} » supprimée.`,
     envoyer: async (options) => {
       maj = await evenementsApi.supprimerInfo(token, codeGrp, codeEvent, info.id_info, options)
     },
