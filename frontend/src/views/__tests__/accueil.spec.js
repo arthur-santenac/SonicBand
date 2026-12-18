@@ -118,6 +118,32 @@ describe('création de groupe', () => {
     expect(page.racine.querySelector('h1').textContent).toBe('Gère les musiciens')
   })
 
+  it('limite chaque liste du tableau de bord à 5 dates', async () => {
+    const dates = Array.from({ length: 7 }, (_, i) => ({
+      code_grp: QUEEN.code_grp,
+      nom_grp: 'Queen',
+      code_event: codeEvenement(10 + i),
+      titre: `Répétition ${i}`,
+      type: 'repetition',
+      date_debut: `2030-11-${10 + i}`,
+      date_fin: `2030-11-${10 + i}`,
+      heure_debut: '20:00',
+      heure_fin: '22:00',
+      toute_journee: false,
+      lieu: 'Studio',
+      ma_reponse: 'present',
+    }))
+    page = await monterPage('/home', {
+      tableau: { prochaines: dates, a_repondre: [], a_apporter: [] },
+    })
+    const prochaines = () => page.racine.querySelectorAll('.carte li')
+    expect(prochaines()).toHaveLength(5)
+    await page.cliquer('Voir tout (7)')
+    expect(prochaines()).toHaveLength(7)
+    await page.cliquer('Voir moins')
+    expect(prochaines()).toHaveLength(5)
+  })
+
   it('montre mes prochaines dates et répond depuis le tableau de bord', async () => {
     const date = {
       code_grp: QUEEN.code_grp,
@@ -143,6 +169,7 @@ describe('création de groupe', () => {
     })
     const texte = page.texte()
     expect(texte).toContain('À répondre')
+    expect(texte).toContain('Une date attend ta réponse.')
     expect(texte).toContain('Queen · Ven 15 nov · 20h – 23h')
     expect(texte).toContain('Ampli')
     await page.cliquer('Je viens')

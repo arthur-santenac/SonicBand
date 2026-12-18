@@ -5,9 +5,14 @@
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
 
     <article v-if="tableau.a_repondre.length" class="carte a-repondre">
-      <h2>À répondre</h2>
+      <!-- Miller : le nombre d'abord, puis 5 dates au plus. -->
+      <h2>
+        À répondre
+        <span class="compteur">{{ tableau.a_repondre.length }}</span>
+      </h2>
+      <p class="resume">{{ resumeARepondre }}</p>
       <ul>
-        <li v-for="d in tableau.a_repondre" :key="d.code_event">
+        <li v-for="d in limite('a_repondre')" :key="d.code_event">
           <LienDate :date="d" />
           <div class="reponses" role="group" :aria-label="`Réponse pour ${titreEvenement(d)}`">
             <button
@@ -22,25 +27,41 @@
           </div>
         </li>
       </ul>
+      <button
+        v-if="tableau.a_repondre.length > MAX"
+        type="button"
+        class="btn-discret btn-petit voir-tout"
+        @click="basculer('a_repondre')"
+      >
+        {{ libelleVoirTout('a_repondre') }}
+      </button>
     </article>
 
     <article class="carte">
       <h2>Prochaines dates</h2>
       <p v-if="tableau.prochaines.length === 0" class="vide">Rien de prévu pour l'instant.</p>
       <ul v-else>
-        <li v-for="d in tableau.prochaines" :key="d.code_event">
+        <li v-for="d in limite('prochaines')" :key="d.code_event">
           <LienDate :date="d" />
           <span v-if="d.ma_reponse" class="ma-reponse" :class="d.ma_reponse">
             {{ libelleReponse(d.ma_reponse) }}
           </span>
         </li>
       </ul>
+      <button
+        v-if="tableau.prochaines.length > MAX"
+        type="button"
+        class="btn-discret btn-petit voir-tout"
+        @click="basculer('prochaines')"
+      >
+        {{ libelleVoirTout('prochaines') }}
+      </button>
     </article>
 
     <article v-if="tableau.a_apporter.length" class="carte">
       <h2>À apporter</h2>
       <ul>
-        <li v-for="m in tableau.a_apporter" :key="`${m.evenement.code_event}-${m.id_equipement}`">
+        <li v-for="m in limite('a_apporter')" :key="`${m.evenement.code_event}-${m.id_equipement}`">
           <RouterLink class="lien" :to="lienEvenement(m.evenement, m.evenement, 'materiel')">
             <strong>{{ m.nom_equipement }}</strong>
             <span>{{ libelleJours(m.evenement) }} · {{ titreEvenement(m.evenement) }}</span>
@@ -48,12 +69,20 @@
           <span v-if="m.charge" class="ma-reponse present">Chargé</span>
         </li>
       </ul>
+      <button
+        v-if="tableau.a_apporter.length > MAX"
+        type="button"
+        class="btn-discret btn-petit voir-tout"
+        @click="basculer('a_apporter')"
+      >
+        {{ libelleVoirTout('a_apporter') }}
+      </button>
     </article>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import LienDate from '@/components/accueil/LienDate.vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
@@ -74,6 +103,19 @@ const { erreur, charger, ignorerEnCours } = useChargement(
   (data) => (tableau.value = data),
 )
 charger()
+
+// Chaque liste montre 5 éléments au plus, le reste sur demande.
+const MAX = 5
+const tout = reactive({ a_repondre: false, prochaines: false, a_apporter: false })
+const limite = (cle) => (tout[cle] ? tableau.value[cle] : tableau.value[cle].slice(0, MAX))
+const basculer = (cle) => (tout[cle] = !tout[cle])
+const libelleVoirTout = (cle) =>
+  tout[cle] ? 'Voir moins' : `Voir tout (${tableau.value[cle].length})`
+
+const resumeARepondre = computed(() => {
+  const n = tableau.value?.a_repondre.length ?? 0
+  return n > 1 ? `${n} dates attendent ta réponse.` : 'Une date attend ta réponse.'
+})
 
 const libelleReponse = (id) => REPONSES.find((r) => r.id === id)?.libelle ?? ''
 
@@ -111,6 +153,29 @@ useTempsReel(() => charger({ silencieux: true }), { occupe: enCours })
 
 .a-repondre {
   border: 1px solid var(--bleu-bord);
+}
+
+.compteur {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 12px;
+  background: var(--bleu-vif);
+  color: #ffffff;
+  font-size: 0.8rem;
+  text-align: center;
+  vertical-align: 2px;
+}
+
+.resume {
+  margin: -6px 0 12px;
+  color: var(--texte-doux);
+  font-size: 0.88rem;
+}
+
+.voir-tout {
+  margin-top: 10px;
 }
 
 h2 {
