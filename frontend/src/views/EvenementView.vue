@@ -19,7 +19,7 @@
             </h1>
             <p class="subtitle">{{ sousTitre }}</p>
             <EtatConcert
-              v-if="evenement.type === 'concert'"
+              v-if="evenement.type === 'concert' && section === 'infos'"
               class="no-print"
               :etat="evenement.etat"
               :modifiable="estAdmin"

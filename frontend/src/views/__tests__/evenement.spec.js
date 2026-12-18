@@ -62,6 +62,11 @@ describe("pages d'un évènement", () => {
     page = await monterPage('/groups/1/evenements/5/infos', { groupes: MEMBRE })
     expect(page.racine.querySelector('.etat').textContent).toBe('Salle réservée')
     expect(page.racine.querySelector('.etat select')).toBeNull()
+    page.demonter()
+
+    // Les autres sections ne répètent pas l'état.
+    page = await monterPage('/groups/1/evenements/5/setlist')
+    expect(page.racine.querySelector('.etat')).toBeNull()
   })
 
   it('feuille de route : tout sur une page, imprimable par un membre', async () => {
