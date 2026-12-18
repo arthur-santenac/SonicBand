@@ -23,7 +23,7 @@
       >
         <path v-for="(d, i) in tab.icon" :key="i" :d="d" />
       </svg>
-      {{ tab.label }}
+      <span class="libelle" :data-libelle="tab.label">{{ tab.label }}</span>
     </component>
   </nav>
 </template>
@@ -115,7 +115,29 @@ const TABS = [
   white-space: nowrap;
   text-decoration: none;
   font-family: inherit;
+  line-height: 1.2;
+  box-sizing: border-box;
+  margin: 0;
   cursor: pointer;
+}
+
+/* Chaque libellé réserve la largeur de sa version en gras : la barre garde la même
+   taille quel que soit l'onglet actif. */
+.libelle {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.libelle::after {
+  content: attr(data-libelle);
+  /* Texte de remplacement vide : les lecteurs d'écran ne lisent pas le libellé deux fois. */
+  content: attr(data-libelle) / '';
+  font-weight: 600;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
 }
 
 .tab.active {
