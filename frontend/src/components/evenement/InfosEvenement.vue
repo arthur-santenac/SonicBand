@@ -1,13 +1,25 @@
 <template>
   <div class="ev-grid">
     <div class="ev-col">
-      <!-- Admins : heure d'arrivée, lieu et nom. -->
+      <!-- Admins : horaires, heure d'arrivée, lieu et nom. -->
       <form v-if="estAdmin" class="card" @submit.prevent="enregistrer">
-        <h2 class="card-title">Arrivée et lieu</h2>
-        <p class="card-label">À quelle heure les musiciens doivent être là, et où.</p>
+        <h2 class="card-title">Horaires et lieu</h2>
+        <p class="card-label">
+          Quand l'évènement a lieu, quand les musiciens doivent être là, et où.
+        </p>
 
+        <div v-if="!evenement.toute_journee" class="row">
+          <label class="field heure">
+            <span class="field-label">Début</span>
+            <input v-model="form.heure_debut" type="time" step="300" required />
+          </label>
+          <label class="field heure">
+            <span class="field-label">Fin</span>
+            <input v-model="form.heure_fin" type="time" step="300" required />
+          </label>
+        </div>
         <div class="row">
-          <label class="field arrivee">
+          <label class="field heure">
             <span class="field-label">Heure d'arrivée</span>
             <input v-model="form.heure_arrivee" type="time" step="300" />
           </label>
@@ -206,6 +218,8 @@ const { enCours: envoi, erreur, lancer } = useAction()
 const succes = ref('')
 
 const valeursForm = (ev) => ({
+  heure_debut: ev.heure_debut ?? '',
+  heure_fin: ev.heure_fin ?? '',
   heure_arrivee: ev.heure_arrivee ?? '',
   lieu: ev.lieu ?? '',
   titre: ev.titre,
@@ -229,6 +243,10 @@ function enregistrer() {
   const champs = {
     heure_arrivee: form.heure_arrivee || null,
     lieu: form.lieu,
+  }
+  if (!props.evenement.toute_journee) {
+    champs.heure_debut = form.heure_debut
+    champs.heure_fin = form.heure_fin
   }
   if (props.evenement.type === 'autre') champs.titre = form.titre
   lancer(async () => {
@@ -304,11 +322,11 @@ function retirer(info) {
   gap: 14px;
 }
 
-.row .field:not(.arrivee) {
+.row .field:not(.heure) {
   flex: 1;
 }
 
-.arrivee {
+.heure {
   width: 150px;
   flex-shrink: 0;
 }

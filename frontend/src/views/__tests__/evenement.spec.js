@@ -115,6 +115,22 @@ describe("pages d'un évènement", () => {
     expect(evenementsApi.ajouterRepertoire).toHaveBeenCalledWith('jeton', 1, 5, 1)
     expect(page.racine.querySelector('.setlist-item strong').textContent).toBe('Innuendo')
     expect(page.racine.querySelector('.bilan').textContent).toContain('1 morceau sans durée')
+    // Les horaires se changent dans les infos pratiques, pas ici.
+    expect(page.racine.querySelector('input[type="time"]')).toBeNull()
+  })
+
+  it('infos : un admin change les horaires avec le lieu', async () => {
+    vi.spyOn(evenementsApi, 'modifier').mockResolvedValue(concert({ heure_debut: '19:30' }))
+    page = await monterPage('/groups/1/evenements/5/infos')
+    expect(page.racine.querySelector('.heure input').value).toBe('20:00')
+    await page.saisir('.heure input', '19:30')
+    await page.envoyer()
+    expect(evenementsApi.modifier).toHaveBeenCalledWith(
+      'jeton',
+      1,
+      5,
+      expect.objectContaining({ heure_debut: '19:30', heure_fin: '23:00' }),
+    )
   })
 
   it('setlist : compare la durée totale à la durée visée', async () => {

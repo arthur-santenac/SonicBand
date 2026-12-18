@@ -1,36 +1,6 @@
 <template>
   <div class="ev-grid" :class="{ seul: !estAdmin }">
     <div class="ev-col">
-      <!-- Horaires : modifiables par les admins -->
-      <section class="card horaires no-print">
-        <p v-if="evenement.toute_journee" class="muted">Toute la journée</p>
-        <div v-else class="horaires-row">
-          <label class="field">
-            <span class="field-label">Début {{ complement }}</span>
-            <input
-              v-if="estAdmin"
-              v-model="debut"
-              type="time"
-              step="300"
-              @change="enregistrerHoraires"
-            />
-            <strong v-else>{{ libelleHeure(evenement.heure_debut) }}</strong>
-          </label>
-          <label class="field">
-            <span class="field-label">Fin {{ complement }}</span>
-            <input
-              v-if="estAdmin"
-              v-model="fin"
-              type="time"
-              step="300"
-              @change="enregistrerHoraires"
-            />
-            <strong v-else>{{ libelleHeure(evenement.heure_fin) }}</strong>
-          </label>
-        </div>
-        <BaseAlerte v-if="erreurHoraires">{{ erreurHoraires }}</BaseAlerte>
-      </section>
-
       <section class="card">
         <div class="ordre-head">
           <p class="card-label">Ordre {{ complement }}</p>
@@ -197,7 +167,6 @@ import { formatDuree } from '@/utils/duree'
 import {
   catalogueMorceaux,
   filtrerCatalogue,
-  libelleHeure,
   nbMorceauxTexte,
   resumeRepertoires as resumer,
 } from '@/utils/evenements'
@@ -291,41 +260,6 @@ function deplacer(i, sens) {
   )
 }
 
-// --- Horaires ---------------------------------------------------------------------
-
-const debut = ref('')
-const fin = ref('')
-const erreurHoraires = ref('')
-
-// Horaires changés par quelqu'un d'autre : on les reprend, sauf si l'admin est en
-// train de les modifier ici.
-watch(
-  () => [props.evenement.heure_debut, props.evenement.heure_fin],
-  ([d, f], ancien) => {
-    if (!ancien || debut.value === ancien[0]) debut.value = d
-    if (!ancien || fin.value === ancien[1]) fin.value = f
-  },
-  { immediate: true },
-)
-
-async function enregistrerHoraires() {
-  erreurHoraires.value = ''
-  if (!debut.value || !fin.value) return
-  try {
-    const maj = await evenementsApi.modifier(auth.token, props.idGrp, props.evenement.id_event, {
-      heure_debut: debut.value,
-      heure_fin: fin.value,
-    })
-    debut.value = maj.heure_debut
-    fin.value = maj.heure_fin
-    emit('maj', maj)
-  } catch (err) {
-    erreurHoraires.value = err.message
-    debut.value = props.evenement.heure_debut
-    fin.value = props.evenement.heure_fin
-  }
-}
-
 // Le catalogue des répertoires ne sert qu'aux admins (le rôle peut arriver après le
 // premier affichage, quand on ouvre la page directement).
 async function chargerCatalogue() {
@@ -356,20 +290,6 @@ watch(
   color: var(--texte-doux);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
-}
-
-.horaires-row {
-  display: flex;
-  gap: 14px;
-}
-
-.horaires-row .field {
-  margin-bottom: 0;
-  width: 140px;
-}
-
-.horaires-row strong {
-  font-size: 1rem;
 }
 
 .ordre-head {
