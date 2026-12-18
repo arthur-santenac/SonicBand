@@ -4,16 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script>
-      // Avant le premier affichage, pour éviter un flash blanc (voir src/composables/useTheme.js).
-      try {
-        var choix = localStorage.getItem('sonicband_theme')
-        var systeme = matchMedia('(prefers-color-scheme: dark)').matches
-        if (choix === 'sombre' || (choix !== 'clair' && systeme)) {
-          document.documentElement.dataset.theme = 'sombre'
-        }
-      } catch (e) {}
-    </script>
+    <script src="/theme-initial.js"></script>
     <title>SonicBand</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

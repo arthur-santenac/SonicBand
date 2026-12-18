@@ -3,7 +3,7 @@
 //   const { choix, sombre } = useTheme()
 //   choix.value = 'sombre'   // appliqué tout de suite et retenu dans ce navigateur
 //
-// Les couleurs sont dans assets/main.css. index.html applique le même choix avant le
+// Les couleurs sont dans assets/main.css. public/theme-initial.js applique le même choix avant le
 // premier affichage.
 import { computed, ref, watch } from 'vue'
 
