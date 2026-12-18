@@ -342,6 +342,8 @@ class EquipementOut(BaseModel):
     nom_equipement: str
     proprietaire: str | None = None
     est_equipement_groupe: bool = False
+    # Musiciens à qui appartient un équipement personnel (liste du groupe).
+    ids_proprietaires: list[int] = []
 
 
 class PieceJointeOut(BaseModel):
@@ -744,6 +746,8 @@ class MaterielOut(BaseModel):
     nom_equipement: str
     proprietaire: str | None = None
     est_equipement_groupe: bool = False
+    # Musiciens à qui appartient un équipement personnel (liste du groupe).
+    ids_proprietaires: list[int] = []
     apporte_par: MusicienOut | None = None
     charge: bool = False
 

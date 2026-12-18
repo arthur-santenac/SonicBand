@@ -7,7 +7,12 @@ import { concert, repertoire } from '@/tests/donnees'
 import { QUEEN, monterPage } from '@/tests/monter'
 
 const MEMBRE = [{ ...QUEEN, mon_role: 'membre' }]
-const AMPLI = { id_equipement: 1, nom_equipement: 'Ampli', proprietaire: 'Paul' }
+const AMPLI = {
+  id_equipement: 1,
+  nom_equipement: 'Ampli',
+  proprietaire: 'Paul',
+  ids_proprietaires: [1],
+}
 const SONO = {
   id_equipement: 2,
   nom_equipement: 'Sono',
@@ -182,12 +187,12 @@ describe('équipement du groupe', () => {
     vi.spyOn(equipementsApi, 'personnels').mockResolvedValue([AMPLI])
   })
 
-  it('liste, ajoute et supprime', async () => {
+  it('liste, ajoute et supprime ; mes équipements ne sont pas répétés dans ceux du groupe', async () => {
     vi.spyOn(equipementsApi, 'ajouterAuGroupe').mockResolvedValue(SONO)
     vi.spyOn(equipementsApi, 'retirerPersonnel').mockResolvedValue(null)
     page = await monterPage('/groups/1/equipment')
     const noms = [...page.racine.querySelectorAll('.item-name')].map((e) => e.textContent)
-    expect(noms).toEqual(['Ampli', 'Sono', 'Ampli'])
+    expect(noms).toEqual(['Sono', 'Ampli'])
 
     await page.cliquer('+ Ajouter un équipement du groupe')
     await page.saisir('#equipment-name', 'Table de mixage')

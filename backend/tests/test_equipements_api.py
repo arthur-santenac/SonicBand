@@ -38,7 +38,7 @@ def equipement_client(engine, api):
 
 
 def test_personal_and_group_equipment_can_be_managed(equipement_client):
-    client, group_id, _, _, _ = equipement_client
+    client, group_id, courant, _, _ = equipement_client
 
     personal_response = client.post(
         "/api/equipements/personnels",
@@ -57,6 +57,7 @@ def test_personal_and_group_equipment_can_be_managed(equipement_client):
             "nom_equipement": "Guitare",
             "proprietaire": "Membre",
             "est_equipement_groupe": False,
+            "ids_proprietaires": [courant["id"]],
         }
     ]
 

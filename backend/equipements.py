@@ -81,7 +81,7 @@ def lister_equipements_groupe(
         )
 
     personal_rows = db.execute(
-        select(Equipement, Utilisateur.nom_user)
+        select(Equipement, Utilisateur.id_user, Utilisateur.nom_user)
         .join(
             UtilisateurEquipement,
             UtilisateurEquipement.id_equipement == Equipement.id_equipement,
@@ -99,15 +99,18 @@ def lister_equipements_groupe(
         )
         .order_by(Equipement.nom_equipement, Utilisateur.nom_user)
     ).all()
-    for equipement, nom_user in personal_rows:
+    for equipement, id_user, nom_user in personal_rows:
         current = result.get(equipement.id_equipement)
         if current is None:
             result[equipement.id_equipement] = EquipementOut(
                 id_equipement=equipement.id_equipement,
                 nom_equipement=equipement.nom_equipement,
                 proprietaire=nom_user,
+                ids_proprietaires=[id_user],
             )
-        elif nom_user not in (current.proprietaire or "").split(", "):
+            continue
+        current.ids_proprietaires.append(id_user)
+        if nom_user not in (current.proprietaire or "").split(", "):
             current.proprietaire = f"{current.proprietaire}, {nom_user}"
 
     return sorted(

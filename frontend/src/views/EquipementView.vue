@@ -8,14 +8,6 @@
             Tout le matériel de {{ groupe?.nom_grp || 'ce groupe' }} et à qui il appartient.
           </p>
         </div>
-        <button
-          type="button"
-          class="btn-primary"
-          :disabled="loading || !groupe"
-          @click="openModal('groupe')"
-        >
-          + Ajouter un équipement du groupe
-        </button>
       </header>
 
       <p v-if="loadError" class="error-message" role="alert">
@@ -25,7 +17,20 @@
 
       <template v-else-if="groupe">
         <section class="equipment-section" aria-labelledby="group-equipment-title">
-          <h2 id="group-equipment-title" class="visually-hidden">Équipements du groupe</h2>
+          <header class="section-header">
+            <div>
+              <h2 id="group-equipment-title">Équipements du groupe</h2>
+              <p class="subtitle">Le matériel du groupe et celui des autres musiciens.</p>
+            </div>
+            <button
+              type="button"
+              class="btn-secondary"
+              :disabled="busy"
+              @click="openModal('groupe')"
+            >
+              + Ajouter un équipement du groupe
+            </button>
+          </header>
           <div class="table-header" aria-hidden="true">
             <span class="col-name">Équipement</span>
             <span class="col-owner">Membre</span>
@@ -51,7 +56,7 @@
               </button>
             </div>
             <p v-if="visibleGroupEquipment.length === 0" class="empty-state">
-              Aucun équipement enregistré pour ce groupe.
+              Aucun équipement du groupe ni des autres musiciens.
             </p>
           </div>
         </section>
@@ -62,6 +67,14 @@
               <h2 id="my-equipment-title">Mes équipements</h2>
               <p class="subtitle">Visibles par tous les membres du groupe.</p>
             </div>
+            <button
+              type="button"
+              class="btn-secondary"
+              :disabled="busy"
+              @click="openModal('personnel')"
+            >
+              + Ajouter un équipement
+            </button>
           </header>
 
           <div class="equipment-list">
@@ -84,14 +97,6 @@
               Tu n'as pas encore ajouté d'équipement personnel.
             </p>
           </div>
-          <button
-            type="button"
-            class="btn-secondary add-personal-button"
-            :disabled="busy"
-            @click="openModal('personnel')"
-          >
-            + Ajouter un équipement
-          </button>
         </section>
       </template>
 
@@ -142,7 +147,15 @@ const cle = (item) =>
   item.est_equipement_groupe
     ? `materiel-${idGrp.value}-${item.id_equipement}`
     : `mon-materiel-${item.id_equipement}`
-const visibleGroupEquipment = computed(() => groupEquipment.value.filter((e) => !masque(cle(e))))
+// Mes équipements personnels sont déjà dans « Mes équipements » : la liste du groupe ne
+// garde que ceux du groupe et ceux des autres musiciens.
+const rienQueAMoi = (e) =>
+  !e.est_equipement_groupe &&
+  e.ids_proprietaires?.length > 0 &&
+  e.ids_proprietaires.every((id) => id === auth.user?.id_user)
+const visibleGroupEquipment = computed(() =>
+  groupEquipment.value.filter((e) => !masque(cle(e)) && !rienQueAMoi(e)),
+)
 const visibleMyEquipment = computed(() =>
   myEquipment.value.filter((e) => !masque(`mon-materiel-${e.id_equipement}`)),
 )
@@ -357,7 +370,6 @@ h2 {
   text-align: center;
 }
 
-.btn-primary,
 .btn-secondary {
   padding: 12px 24px;
   border-radius: 30px;
@@ -368,20 +380,6 @@ h2 {
   transition:
     background-color 0.2s,
     border-color 0.2s;
-}
-
-.btn-primary {
-  margin-top: 4px;
-  border: 0;
-  background: var(--encre);
-  color: var(--sur-bouton);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--bouton-survol);
-}
-
-.btn-secondary {
   border: 1px solid var(--bord-fort);
   background: transparent;
   color: var(--texte);
@@ -392,7 +390,6 @@ h2 {
   background: var(--surface);
 }
 
-.btn-primary:disabled,
 .btn-secondary:disabled,
 .btn-text-danger:disabled {
   cursor: not-allowed;
@@ -414,23 +411,9 @@ h2 {
   background: var(--rouge-pale);
 }
 
-.add-personal-button {
-  margin-top: 16px;
-}
-
 .error-message {
   margin: 0 0 16px;
   color: var(--rouge-fonce);
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  clip-path: inset(50%);
 }
 
 @media (max-width: 768px) {
@@ -438,7 +421,8 @@ h2 {
     padding: 12px 20px 32px;
   }
 
-  .content-header {
+  .content-header,
+  .section-header {
     align-items: flex-start;
     flex-direction: column;
   }
