@@ -6,8 +6,7 @@ const PAUL = { id_user: 1, nom_user: 'Paul' }
 export const codeEvenement = (id) => `Ev${String(id).padStart(3, '0')}Kd2Mx`
 
 export const concert = (champs = {}) => ({
-  id_event: 5,
-  code_event: codeEvenement(champs.id_event ?? 5),
+  code_event: codeEvenement(5),
   titre: 'Concert à La Cave',
   type: 'concert',
   date_debut: '2030-11-15',

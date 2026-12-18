@@ -49,10 +49,10 @@
 
         <RouterLink
           v-for="g in store.groupes"
-          :key="g.id_grp"
+          :key="g.code_grp"
           :to="lienGroupe(g)"
           class="sidebar-bubble"
-          :class="[couleur(g.id_grp), { active: activeGroupCode === g.code_grp }]"
+          :class="[couleur(g.code_grp), { active: activeGroupCode === g.code_grp }]"
           :title="g.nom_grp"
         >
           <PhotoGroupe :nom="g.nom_grp" :url="g.url_photo" />

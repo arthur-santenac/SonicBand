@@ -23,7 +23,6 @@ export const PAUL = {
 }
 
 export const QUEEN = {
-  id_grp: 1,
   code_grp: 'Qn7Rt2Lp9X',
   nom_grp: 'Queen',
   description_grp: null,

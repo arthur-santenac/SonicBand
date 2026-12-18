@@ -70,12 +70,10 @@ def _nb_membres(db: Session, id_grp: int) -> int:
 
 def _groupe_out(db: Session, groupe: Groupe, role: str) -> GroupeOut:
     return GroupeOut(
-        id_grp=groupe.id_grp,
         code_grp=groupe.code_grp,
         nom_grp=groupe.nom_grp,
         description_grp=groupe.description_grp,
         url_photo=groupe.url_photo,
-        date_crea_grp=groupe.date_crea_grp,
         nb_membres=_nb_membres(db, groupe.id_grp),
         mon_role=role,
         prochain_evenement=prochain_evenement(db, groupe.id_grp),
@@ -327,7 +325,6 @@ def membres_groupe(
                 nom_user=u.nom_user,
                 email_user=u.email_user,
                 role=ug.role or MEMBRE,
-                date_rejoint=ug.date_rejoint,
                 fonctions=fonctions.get(u.id_user, []),
             )
             for ug, u in rows
@@ -348,7 +345,6 @@ def membres_groupe(
                 id_invit=inv.id_invit,
                 email_invit=inv.email_invit,
                 nom_user=nom,
-                date_invit=inv.date_invit,
             )
             for inv, nom in invitations
         ],
@@ -424,7 +420,6 @@ def changer_role(
         nom_user=utilisateur.nom_user,
         email_user=utilisateur.email_user,
         role=cible.role,
-        date_rejoint=cible.date_rejoint,
         fonctions=fonctions_du_groupe(db, id_grp).get(id_user, []),
     )
 
@@ -491,7 +486,6 @@ def inviter(
         id_invit=invitation.id_invit,
         email_invit=invitation.email_invit,
         nom_user=destinataire.nom_user if destinataire else None,
-        date_invit=invitation.date_invit,
     )
 
 
@@ -528,12 +522,10 @@ def mes_invitations(user: CurrentUser, db: DbSession) -> list[InvitationRecueOut
     return [
         InvitationRecueOut(
             id_invit=inv.id_invit,
-            id_grp=inv.id_grp,
             code_grp=groupe.code_grp,
             nom_grp=groupe.nom_grp,
             url_photo=groupe.url_photo,
             invite_par=nom_inviteur,
-            date_invit=inv.date_invit,
         )
         for inv, groupe, nom_inviteur in rows
     ]

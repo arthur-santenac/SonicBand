@@ -21,11 +21,11 @@
     <ul v-if="!chargement && evenements.length" class="events-list">
       <CarteEvenement
         v-for="event in evenements"
-        :key="event.id_event"
+        :key="event.code_event"
         :groupe="groupe"
         :event="event"
         :est-admin="estAdmin"
-        :occupe="enCours === event.id_event"
+        :occupe="enCours === event.code_event"
         @repondre="(reponse, commentaire) => repondre(event, reponse, commentaire)"
         @relancer="relancer(event)"
         @supprimer="demanderSuppression(event)"
@@ -98,7 +98,7 @@ watch(
 useTempsReel(recharger, { codeGrp: () => props.groupe.code_grp, occupe: enCours })
 
 function remplacer(maj) {
-  const i = evenements.value.findIndex((e) => e.id_event === maj.id_event)
+  const i = evenements.value.findIndex((e) => e.code_event === maj.code_event)
   if (i !== -1) evenements.value[i] = maj
 }
 
@@ -113,7 +113,7 @@ function repondre(event, reponse, commentaire) {
         commentaire,
       ),
     )
-  }, event.id_event)
+  }, event.code_event)
 }
 
 const message = ref('')
@@ -128,7 +128,7 @@ function relancer(event) {
     message.value = nb
       ? `Rappel envoyé à ${nb} musicien${nb > 1 ? 's' : ''} pour « ${event.titre} ».`
       : "Ces musiciens ont déjà été relancés aujourd'hui."
-  }, event.id_event)
+  }, event.code_event)
 }
 
 const serieASupprimer = ref(null)
@@ -156,11 +156,11 @@ function supprimer(event, suivants = false) {
     await evenementsApi.supprimer(auth.token, props.groupe.code_grp, event.code_event, suivants)
     evenements.value = evenements.value.filter(
       (e) =>
-        e.id_event !== event.id_event &&
+        e.code_event !== event.code_event &&
         !(suivants && e.id_serie === event.id_serie && e.date_debut >= event.date_debut),
     )
     store.rafraichirGroupe(props.groupe.code_grp).catch(() => {})
-  }, event.id_event)
+  }, event.code_event)
 }
 
 function evenementCree() {

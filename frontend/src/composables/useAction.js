@@ -2,7 +2,7 @@
 //
 //   const { enCours, erreur, lancer } = useAction()
 //   const ok = await lancer(async () => { … })       // enCours vaut true
-//   lancer(async () => { … }, evenement.id_event)    // enCours vaut cet id : verrou par élément
+//   lancer(async () => { … }, evenement.code_event)  // enCours vaut ce code : verrou par élément
 //
 // `enCours` vaut false hors envoi. `lancer` efface l'erreur précédente dès le départ et
 // renvoie true si l'action a réussi. On peut passer une `erreur` déjà créée quand plusieurs

@@ -36,7 +36,7 @@ describe('SetlistEvenement, setlist modifiée par un autre admin', () => {
     racine = document.createElement('div')
     app = createApp(SetlistEvenement, {
       codeGrp: 'Qn7Rt2Lp9X',
-      evenement: { id_event: 5, code_event: 'Ev005Kd2Mx', type: 'concert', toute_journee: true },
+      evenement: { code_event: 'Ev005Kd2Mx', type: 'concert', toute_journee: true },
       estAdmin: true,
     })
     app.use(createPinia())

@@ -58,11 +58,9 @@ def mes_notifications(user: CurrentUser, db: DbSession) -> list[NotificationOut]
             id_notif=n.id_notif,
             type=n.type_notif,
             lue=n.lue,
-            id_event=e.id_event,
             code_event=e.code_event,
             titre=e.titre_event,
             date_debut=e.date_event,
-            id_grp=g.id_grp,
             code_grp=g.code_grp,
             nom_grp=g.nom_grp,
         )

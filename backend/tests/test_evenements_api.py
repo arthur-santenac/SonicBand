@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+from aide import id_evenement
 from backend.models import Evenement, GroupeEvenement
 from sqlalchemy.orm import Session
 
@@ -205,7 +206,9 @@ def test_evenement_recurrent(ctx):
     assert [(e["date_debut"], e["date_fin"]) for e in serie] == [
         (_jour(1 + 14 * i), _jour(2 + 14 * i)) for i in range(4)
     ]
-    assert {e["id_serie"] for e in serie} == {r.json()["id_event"]}
+    assert {e["id_serie"] for e in serie} == {
+        id_evenement(ctx.engine, r.json()["code_event"])
+    }
 
     # Chaque date est indépendante : réponses, horaires, suppression.
     url = f"/api/groupes/{ctx.code_grp}/evenements"

@@ -5,7 +5,7 @@ import { notificationsApi } from '@/services/notifications'
 import { codeEvenement } from '@/tests/donnees'
 import { ADRESSE_QUEEN, QUEEN, monterPage } from '@/tests/monter'
 
-const AIR = { ...QUEEN, id_grp: 2, code_grp: 'Ai2Rb4Kc6D', nom_grp: 'Air' }
+const AIR = { ...QUEEN, code_grp: 'Ai2Rb4Kc6D', nom_grp: 'Air' }
 
 let page
 
@@ -16,7 +16,12 @@ afterEach(() => {
 
 describe('accueil', () => {
   it('liste mes groupes et leur prochain évènement', async () => {
-    const prochain = { id_event: 5, type: 'concert', titre: 'x', date_debut: '2030-11-15' }
+    const prochain = {
+      code_event: codeEvenement(5),
+      type: 'concert',
+      titre: 'x',
+      date_debut: '2030-11-15',
+    }
     page = await monterPage('/home', {
       groupes: [{ ...QUEEN, prochain_evenement: prochain }, AIR],
     })
@@ -33,7 +38,6 @@ describe('accueil', () => {
       invitations: [
         {
           id_invit: 9,
-          id_grp: 2,
           code_grp: AIR.code_grp,
           nom_grp: 'Air',
           url_photo: null,
@@ -65,11 +69,9 @@ describe('accueil', () => {
           id_notif: 1,
           type: 'sans_reponse',
           lue: false,
-          id_event: 5,
           code_event: codeEvenement(5),
           titre: 'Concert à La Cave',
           date_debut: '2030-11-15',
-          id_grp: 1,
           code_grp: QUEEN.code_grp,
           nom_grp: 'Queen',
         },
@@ -99,7 +101,6 @@ describe('création de groupe', () => {
   it("crée le groupe puis passe à l'invitation des musiciens", async () => {
     vi.spyOn(groupesApi, 'creer').mockResolvedValue({
       ...QUEEN,
-      id_grp: 3,
       code_grp: 'Mu3Se5Xy7Z',
       nom_grp: 'Muse',
     })
@@ -119,10 +120,8 @@ describe('création de groupe', () => {
 
   it('montre mes prochaines dates et répond depuis le tableau de bord', async () => {
     const date = {
-      id_grp: 1,
       code_grp: QUEEN.code_grp,
       nom_grp: 'Queen',
-      id_event: 5,
       code_event: codeEvenement(5),
       titre: 'Concert à La Cave',
       type: 'concert',

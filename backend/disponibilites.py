@@ -163,9 +163,7 @@ def occupations(
         vus.add((id_user, ev.id_event))
         resultat[id_user].extend(
             OccupationOut(
-                id_event=ev.id_event,
                 code_event=ev.code_event,
-                id_grp=groupe.id_grp,
                 code_grp=groupe.code_grp,
                 nom_grp=groupe.nom_grp,
                 titre=ev.titre_event,

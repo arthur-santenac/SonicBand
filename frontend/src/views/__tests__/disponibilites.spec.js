@@ -15,9 +15,7 @@ const plage = {
   retiree: false,
 }
 const occupation = {
-  id_event: 5,
   code_event: 'Ev005Kd2Mx',
-  id_grp: 1,
   code_grp: 'Qn7Rt2Lp9X',
   nom_grp: 'Queen',
   titre: 'Concert',

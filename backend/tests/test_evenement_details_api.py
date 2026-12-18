@@ -411,9 +411,9 @@ def test_migration_transforme_les_anciennes_infos_en_infos_libres(ctx):
         conn.execute(
             text(
                 "UPDATE evenement SET logement_event = 'Hôtel Ibis', repas_event = '', "
-                "contact_event = 'Julie' WHERE id_event = :id"
+                "contact_event = 'Julie' WHERE code_event = :code"
             ),
-            {"id": ev["id_event"]},
+            {"code": ev["code_event"]},
         )
     mettre_a_jour_schema(ctx.engine)
     colonnes = {c["name"] for c in inspect(ctx.engine).get_columns("evenement")}

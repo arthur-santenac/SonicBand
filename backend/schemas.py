@@ -101,7 +101,6 @@ class UtilisateurOut(BaseModel):
     id_user: int
     nom_user: str
     email_user: str
-    date_crea_user: datetime | None = None
 
 
 class CompteOut(UtilisateurOut):
@@ -200,12 +199,10 @@ class GroupeIn(BaseModel):
 
 
 class GroupeOut(BaseModel):
-    id_grp: int
     code_grp: str
     nom_grp: str
     description_grp: str | None = None
     url_photo: str | None = None
-    date_crea_grp: datetime | None = None
     nb_membres: int
     mon_role: str
     prochain_evenement: "ProchainEvenementOut | None" = None
@@ -222,7 +219,6 @@ class MembreOut(BaseModel):
     nom_user: str
     email_user: str
     role: str
-    date_rejoint: datetime | None = None
     fonctions: list[str] = []
 
 
@@ -252,7 +248,6 @@ class InvitationEnvoyeeOut(BaseModel):
     id_invit: int
     email_invit: str
     nom_user: str | None = None
-    date_invit: datetime | None = None
 
 
 class MembresGroupeOut(BaseModel):
@@ -268,12 +263,10 @@ class InvitationRecueOut(BaseModel):
     """Invitation affichée dans la boîte de réception de l'utilisateur invité."""
 
     id_invit: int
-    id_grp: int
     code_grp: str
     nom_grp: str
     url_photo: str | None = None
     invite_par: str | None = None
-    date_invit: datetime | None = None
 
 
 class RepertoireIn(BaseModel):
@@ -383,7 +376,6 @@ class PieceJointeOut(BaseModel):
     nom_fichier: str
     type_mime: str
     taille: int
-    date_ajout: datetime | None = None
 
 
 class MorceauOut(BaseModel):
@@ -402,10 +394,8 @@ class MorceauOut(BaseModel):
 class DateTableauOut(BaseModel):
     """Évènement à venir, dans le tableau de bord de l'accueil."""
 
-    id_grp: int
     code_grp: str
     nom_grp: str
-    id_event: int
     code_event: str
     titre: str
     type: str
@@ -522,9 +512,7 @@ class PlageOut(BaseModel):
 class OccupationOut(BaseModel):
     """Créneau pris par un évènement auquel l'utilisateur a répondu « Je viens »."""
 
-    id_event: int
     code_event: str
-    id_grp: int
     code_grp: str
     nom_grp: str
     titre: str
@@ -709,7 +697,6 @@ class SuggestionOut(BaseModel):
 
 
 class EvenementOut(BaseModel):
-    id_event: int
     code_event: str
     titre: str
     type: str
@@ -746,7 +733,6 @@ class ParticipationIn(BaseModel):
 
 
 class ProchainEvenementOut(BaseModel):
-    id_event: int
     code_event: str
     type: str
     titre: str
@@ -800,11 +786,9 @@ class NotificationOut(BaseModel):
     id_notif: int
     type: str
     lue: bool
-    id_event: int
     code_event: str
     titre: str
     date_debut: date
-    id_grp: int
     code_grp: str
     nom_grp: str
 

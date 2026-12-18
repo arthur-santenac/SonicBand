@@ -2,8 +2,9 @@
 
 import re
 
-from backend.models import Utilisateur
+from backend.models import Evenement, Groupe, Utilisateur
 from backend.security import create_access_token, hash_password
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 MOT_DE_PASSE = "motdepasse-de-test"
@@ -50,3 +51,17 @@ def compte_en_base(engine, nom: str, email: str, mot_de_passe: str = MOT_DE_PASS
         db.commit()
         jeton = create_access_token(user.id_user, user.version_session)
     return {"Authorization": f"Bearer {jeton}"}
+
+
+def id_groupe(engine, code_grp: str) -> int:
+    """Id interne d'un groupe : l'API ne donne que son code public."""
+    with Session(engine) as db:
+        return db.scalar(select(Groupe.id_grp).where(Groupe.code_grp == code_grp))
+
+
+def id_evenement(engine, code_event: str) -> int:
+    """Id interne d'un évènement : l'API ne donne que son code public."""
+    with Session(engine) as db:
+        return db.scalar(
+            select(Evenement.id_event).where(Evenement.code_event == code_event)
+        )

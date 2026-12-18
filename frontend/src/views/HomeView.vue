@@ -59,11 +59,11 @@ const userName = computed(() => auth.user?.nom_user ?? '')
 
 const groups = computed(() =>
   store.groupes.map((g) => ({
-    id: g.id_grp,
+    id: g.code_grp,
     lien: lienGroupe(g),
     name: g.nom_grp,
     photo: g.url_photo,
-    colorClass: couleur(g.id_grp),
+    colorClass: couleur(g.code_grp),
     membersCount: g.nb_membres,
     prochain: g.prochain_evenement,
   })),

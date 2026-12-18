@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from aide import id_evenement
 from backend.models import Evenement, Groupe, GroupeEvenement, UtilisateurGroupe
 from sqlalchemy.orm import Session
 
@@ -44,11 +45,10 @@ def test_prochaines_dates_et_reponses(ctx):
         (b["code_event"], "present"),
         (a["code_event"], None),
     ]
-    assert data["prochaines"][0]["id_event"] == b["id_event"]
     assert data["prochaines"][0]["code_grp"] == ctx.code_grp
     assert data["prochaines"][1]["heure_debut"] == "20:00"
     assert data["prochaines"][1]["nom_grp"] == ctx.groupe["nom_grp"]
-    assert [d["id_event"] for d in data["a_repondre"]] == [a["id_event"]]
+    assert [d["code_event"] for d in data["a_repondre"]] == [a["code_event"]]
     assert data["a_apporter"] == []
 
 
@@ -69,12 +69,12 @@ def test_materiel_a_apporter(ctx):
     (ligne,) = ctx.client.get("/api/tableau-de-bord").json()["a_apporter"]
     assert ligne["nom_equipement"] == "Ampli"
     assert ligne["charge"] is False
-    assert ligne["evenement"]["id_event"] == ev["id_event"]
     assert ligne["evenement"]["code_event"] == ev["code_event"]
 
 
 def test_seulement_mes_groupes_et_sans_doublon(ctx):
-    ev = _evenement(ctx, "2090-02-01")["id_event"]
+    code = _evenement(ctx, "2090-02-01")["code_event"]
+    ev = id_evenement(ctx.engine, code)
     with Session(ctx.engine) as db:
         autre = Groupe(nom_grp="Air")
         db.add(autre)
@@ -87,9 +87,9 @@ def test_seulement_mes_groupes_et_sans_doublon(ctx):
         )
         db.commit()
     assert [
-        d["id_event"]
+        d["code_event"]
         for d in ctx.client.get("/api/tableau-de-bord").json()["prochaines"]
-    ] == [ev]
+    ] == [code]
     ctx.courant["id"] = ctx.ids["Louis"]
     with Session(ctx.engine) as db:
         db.delete(db.get(UtilisateurGroupe, (ctx.ids["Louis"], ctx.id_grp)))

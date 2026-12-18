@@ -1,7 +1,7 @@
 """Changer son mot de passe et supprimer son compte, avec la vraie authentification."""
 
 import pytest
-from aide import MOT_DE_PASSE, entetes, inscrire
+from aide import MOT_DE_PASSE, entetes, id_evenement, id_groupe, inscrire
 from backend.config import LONGUEUR_MIN_SECRET, Settings, verifier_secret
 from backend.models import (
     Equipement,
@@ -91,7 +91,11 @@ def test_supprimer_son_compte(client_reel, engine, nouveau_compte):
             select(Utilisateur.id_user).where(Utilisateur.nom_user == "Paul")
         )
         db.add(
-            UtilisateurGroupe(id_user=id_paul, id_grp=partage["id_grp"], role="membre")
+            UtilisateurGroupe(
+                id_user=id_paul,
+                id_grp=id_groupe(engine, partage["code_grp"]),
+                role="membre",
+            )
         )
         db.commit()
     duo = f"/api/groupes/{partage['code_grp']}"
@@ -121,18 +125,25 @@ def test_supprimer_son_compte(client_reel, engine, nouveau_compte):
         headers=paul,
     )
     with Session(engine) as db:
-        db.add(GroupeEvenement(id_grp=partage["id_grp"], id_event=ev_solo["id_event"]))
+        db.add(
+            GroupeEvenement(
+                id_grp=id_groupe(engine, partage["code_grp"]),
+                id_event=id_evenement(engine, ev_solo["code_event"]),
+            )
+        )
         db.commit()
 
+    id_seul = id_groupe(engine, seul["code_grp"])
+    id_ev, id_ev_solo = (id_evenement(engine, e["code_event"]) for e in (ev, ev_solo))
     assert _supprimer(client_reel, paul, "mauvais").status_code == 400
     assert _supprimer(client_reel, paul).status_code == 204
     assert client_reel.get("/api/auth/me", headers=paul).status_code == 401
     with Session(engine) as db:
         assert db.get(Utilisateur, id_paul) is None
-        assert db.get(Groupe, seul["id_grp"]) is None
-        assert db.get(Groupe, partage["id_grp"]) is not None
-        assert db.get(Evenement, ev["id_event"]) is not None
-        assert db.get(Evenement, ev_solo["id_event"]) is not None
+        assert db.get(Groupe, id_seul) is None
+        assert id_groupe(engine, partage["code_grp"]) is not None
+        assert db.get(Evenement, id_ev) is not None
+        assert db.get(Evenement, id_ev_solo) is not None
         assert db.scalar(select(func.count()).select_from(EvenementEquipement)) == 0
         assert db.scalar(select(func.count()).select_from(Participation)) == 0
         assert db.get(Equipement, ampli["id_equipement"]) is None
@@ -148,7 +159,11 @@ def test_le_seul_admin_d_un_groupe_avec_des_membres_ne_peut_pas_partir(
             select(Utilisateur.id_user).where(Utilisateur.nom_user == "Arthur")
         )
         db.add(
-            UtilisateurGroupe(id_user=id_arthur, id_grp=groupe["id_grp"], role="membre")
+            UtilisateurGroupe(
+                id_user=id_arthur,
+                id_grp=id_groupe(engine, groupe["code_grp"]),
+                role="membre",
+            )
         )
         db.commit()
     r = _supprimer(client_reel, paul)

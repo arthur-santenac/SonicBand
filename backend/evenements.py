@@ -85,7 +85,6 @@ def prochain_evenement(db: Session, id_grp: int) -> ProchainEvenementOut | None:
     if evenement is None:
         return None
     return ProchainEvenementOut(
-        id_event=evenement.id_event,
         code_event=evenement.code_event,
         type=evenement.type or REPETITION,
         titre=evenement.titre_event,
@@ -121,7 +120,6 @@ def _evenement_out(
     debut = evenement.heure_debut_event or DEBUT_JOURNEE
     fin = evenement.heure_fin_event or FIN_JOURNEE
     return EvenementOut(
-        id_event=evenement.id_event,
         code_event=evenement.code_event,
         titre=evenement.titre_event,
         type=evenement.type or REPETITION,

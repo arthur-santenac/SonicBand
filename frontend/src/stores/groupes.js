@@ -7,9 +7,13 @@ import { viderPhotos } from '@/composables/photoGroupe'
 
 const COULEURS = ['bg-blue', 'bg-purple', 'bg-green', 'bg-red']
 
-// Couleur stable d'une pastille, dérivée de l'id.
-export function couleur(id) {
-  return COULEURS[(Number(id) || 0) % COULEURS.length]
+// Couleur stable d'une pastille, dérivée d'un id (membre) ou d'un code public (groupe).
+export function couleur(cle) {
+  const n =
+    typeof cle === 'string'
+      ? [...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0)
+      : Number(cle) || 0
+  return COULEURS[n % COULEURS.length]
 }
 
 export function initiale(nom) {
@@ -46,7 +50,7 @@ export const useGroupesStore = defineStore('groupes', () => {
   }
 
   function mettreAJour(groupe) {
-    const i = groupes.value.findIndex((g) => g.id_grp === groupe.id_grp)
+    const i = groupes.value.findIndex((g) => g.code_grp === groupe.code_grp)
     if (i === -1) groupes.value.push(groupe)
     else groupes.value[i] = groupe
   }

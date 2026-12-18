@@ -47,7 +47,7 @@
       <h3 v-if="invitations.length" class="titre-section">Invitations à rejoindre un groupe</h3>
       <div class="invitation-card" v-for="invit in invitations" :key="invit.id_invit">
         <div class="invit-info">
-          <div class="card-bubble" :class="couleur(invit.id_grp)">
+          <div class="card-bubble" :class="couleur(invit.code_grp)">
             <PhotoGroupe :nom="invit.nom_grp" :url="invit.url_photo" />
           </div>
           <div>

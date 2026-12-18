@@ -22,7 +22,6 @@
         />
         <h2 class="section-title section-gap">Le groupe</h2>
         <ActionsGroupe
-          :id-grp="groupe.id_grp"
           :code-grp="groupe.code_grp"
           :nom-groupe="groupe.nom_grp"
           :description="groupe.description_grp"

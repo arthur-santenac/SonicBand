@@ -26,7 +26,7 @@
     </form>
 
     <div v-if="estAdmin" class="action-row">
-      <div class="photo-bubble" :class="couleur(idGrp)">
+      <div class="photo-bubble" :class="couleur(codeGrp)">
         <PhotoGroupe :nom="nomGroupe" :url="urlPhoto" />
       </div>
       <div class="action-text">
@@ -143,8 +143,6 @@ import { useEnvoiPhoto } from '@/composables/envoiPhoto'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 
 const props = defineProps({
-  // id : couleur de la pastille ; code : appels à l'API.
-  idGrp: { type: Number, required: true },
   codeGrp: { type: String, required: true },
   nomGroupe: { type: String, required: true },
   description: { type: String, default: null },

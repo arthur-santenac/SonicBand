@@ -102,7 +102,7 @@ describe('aperçu du groupe', () => {
 
   it('supprime une date récurrente et les suivantes', async () => {
     const dates = [5, 6, 7].map((id, i) =>
-      concert({ id_event: id, id_serie: 5, date_debut: `2030-11-${15 + 7 * i}` }),
+      concert({ code_event: codeEvenement(id), id_serie: 5, date_debut: `2030-11-${15 + 7 * i}` }),
     )
     evenementsApi.aVenir.mockResolvedValue(dates)
     vi.spyOn(evenementsApi, 'supprimer').mockResolvedValue(null)
@@ -123,7 +123,7 @@ describe('aperçu du groupe', () => {
   it('un admin fixe une date', async () => {
     vi.spyOn(evenementsApi, 'creer').mockResolvedValue(concert())
     page = await monterPage(ADRESSE_QUEEN)
-    evenementsApi.aVenir.mockResolvedValue([concert(), concert({ id_event: 6 })])
+    evenementsApi.aVenir.mockResolvedValue([concert(), concert({ code_event: codeEvenement(6) })])
     await page.cliquer('+ Fixer une date')
     await page.cliquer('Concert')
     await page.envoyer('.event-form')

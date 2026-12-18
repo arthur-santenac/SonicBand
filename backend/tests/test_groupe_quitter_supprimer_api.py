@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 
+from aide import id_groupe
 from backend.models import (
     Equipement,
     Evenement,
@@ -164,7 +165,7 @@ def test_un_admin_supprime_le_groupe_et_tout_son_contenu(ctx):
 def test_supprimer_un_groupe_garde_ce_qui_est_partage(ctx):
     """Évènement, morceau et équipement aussi utilisés par un autre groupe restent."""
     oasis = ctx.client.post("/api/groupes", json={"nom": "Oasis"}).json()
-    autre = oasis["id_grp"]
+    autre = id_groupe(ctx.engine, oasis["code_grp"])
     with Session(ctx.engine) as db:
         evenement = Evenement(titre_event="Festival")
         morceau = Morceau(titre_song="Lithium")

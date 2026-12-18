@@ -101,7 +101,7 @@ useTempsReel(() => charger({ silencieux: true }), { occupe })
 
 const blocsOccupes = computed(() =>
   occupations.value.map((o) => ({
-    cle: `ev-${o.id_event}-${o.date}`,
+    cle: `ev-${o.code_event}-${o.date}`,
     jour: o.jour,
     debut: o.debut,
     fin: o.fin,

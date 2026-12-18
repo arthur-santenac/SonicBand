@@ -5,7 +5,7 @@
       v-if="estAdmin"
       type="button"
       class="group-bubble bubble-editable"
-      :class="couleur(groupe.id_grp)"
+      :class="couleur(groupe.code_grp)"
       :disabled="photo.envoi.value"
       :title="groupe.url_photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
       :aria-label="groupe.url_photo ? 'Changer la photo du groupe' : 'Ajouter une photo du groupe'"
@@ -30,7 +30,7 @@
         </svg>
       </span>
     </button>
-    <div v-else class="group-bubble" :class="couleur(groupe.id_grp)">
+    <div v-else class="group-bubble" :class="couleur(groupe.code_grp)">
       <PhotoGroupe :nom="groupe.nom_grp" :url="groupe.url_photo" />
     </div>
     <input

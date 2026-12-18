@@ -15,6 +15,7 @@ os.environ.setdefault("JWT_SECRET", "cle-de-test-assez-longue-pour-signer-les-je
 import backend.database
 import backend.main
 import pytest
+from aide import id_groupe
 from backend.auth import get_current_user
 from backend.config import Settings, get_settings
 from backend.database import get_db
@@ -159,19 +160,16 @@ def ctx(engine, api):
 
     api.courant["id"] = ids["Paul"]
     groupe = api.client.post("/api/groupes", json={"nom": "Nirvana"}).json()
+    id_grp = id_groupe(engine, groupe["code_grp"])
     with Session(engine) as db:
         for nom in ("Arthur", "Louis"):
-            db.add(
-                UtilisateurGroupe(
-                    id_user=ids[nom], id_grp=groupe["id_grp"], role="membre"
-                )
-            )
+            db.add(UtilisateurGroupe(id_user=ids[nom], id_grp=id_grp, role="membre"))
         db.commit()
     return SimpleNamespace(
         client=api.client,
         ids=ids,
         courant=api.courant,
-        id_grp=groupe["id_grp"],
+        id_grp=id_grp,
         code_grp=groupe["code_grp"],
         groupe=groupe,
         engine=engine,

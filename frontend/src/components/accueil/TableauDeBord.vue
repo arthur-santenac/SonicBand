@@ -7,7 +7,7 @@
     <article v-if="tableau.a_repondre.length" class="carte a-repondre">
       <h2>À répondre</h2>
       <ul>
-        <li v-for="d in tableau.a_repondre" :key="d.id_event">
+        <li v-for="d in tableau.a_repondre" :key="d.code_event">
           <LienDate :date="d" />
           <div class="reponses" role="group" :aria-label="`Réponse pour ${titreEvenement(d)}`">
             <button
@@ -28,7 +28,7 @@
       <h2>Prochaines dates</h2>
       <p v-if="tableau.prochaines.length === 0" class="vide">Rien de prévu pour l'instant.</p>
       <ul v-else>
-        <li v-for="d in tableau.prochaines" :key="d.id_event">
+        <li v-for="d in tableau.prochaines" :key="d.code_event">
           <LienDate :date="d" />
           <span v-if="d.ma_reponse" class="ma-reponse" :class="d.ma_reponse">
             {{ libelleReponse(d.ma_reponse) }}
@@ -40,7 +40,7 @@
     <article v-if="tableau.a_apporter.length" class="carte">
       <h2>À apporter</h2>
       <ul>
-        <li v-for="m in tableau.a_apporter" :key="`${m.evenement.id_event}-${m.id_equipement}`">
+        <li v-for="m in tableau.a_apporter" :key="`${m.evenement.code_event}-${m.id_equipement}`">
           <RouterLink class="lien" :to="lienEvenement(m.evenement, m.evenement, 'materiel')">
             <strong>{{ m.nom_equipement }}</strong>
             <span>{{ libelleJours(m.evenement) }} · {{ titreEvenement(m.evenement) }}</span>
@@ -83,8 +83,8 @@ const repondre = (d, reponse) =>
     await evenementsApi.repondre(auth.token, d.code_grp, d.code_event, reponse)
     ignorerEnCours()
     const t = tableau.value
-    t.a_repondre = t.a_repondre.filter((x) => x.id_event !== d.id_event)
-    for (const x of t.prochaines) if (x.id_event === d.id_event) x.ma_reponse = reponse
+    t.a_repondre = t.a_repondre.filter((x) => x.code_event !== d.code_event)
+    for (const x of t.prochaines) if (x.code_event === d.code_event) x.ma_reponse = reponse
   })
 
 useTempsReel(() => charger({ silencieux: true }), { occupe: enCours })
