@@ -107,7 +107,7 @@ describe('création de groupe', () => {
     vi.spyOn(groupesApi, 'membres').mockResolvedValue({ membres: [], invitations: [] })
     page = await monterPage('/groups/new')
     await page.saisir('#nom-groupe', '  Muse ')
-    await page.envoyer('#create-form')
+    await page.envoyer('.wizard form')
 
     expect(groupesApi.creer).toHaveBeenCalledWith('jeton', 'Muse')
     await vi.waitFor(
