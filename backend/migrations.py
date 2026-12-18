@@ -152,11 +152,22 @@ def mettre_a_jour_schema(engine: Engine) -> None:
         if "email_verifie" not in colonnes_existantes.get(
             "utilisateur", {"email_verifie"}
         ):
-            # Ces comptes ont déjà prouvé leur adresse : par Google ou par un code.
+            # Ces comptes ont déjà prouvé leur adresse : par un code, ou en étant créés
+            # avec Google (sans mot de passe). Un Google relié ensuite peut avoir une
+            # autre adresse que le compte : il ne prouve rien.
             conn.execute(
                 text(
-                    "UPDATE utilisateur SET email_verifie = TRUE WHERE "
-                    "google_sub IS NOT NULL OR double_auth OR rappels_email"
+                    "UPDATE utilisateur SET email_verifie = TRUE WHERE double_auth "
+                    "OR rappels_email OR (google_sub IS NOT NULL AND mdp_hash IS NULL)"
+                )
+            )
+            # Les invitations déjà rattachées à un compte non vérifié repassent à
+            # l'adresse : le vrai destinataire les retrouvera après vérification.
+            conn.execute(
+                text(
+                    "UPDATE invitation SET id_user = NULL WHERE statut = 'en_attente' "
+                    "AND id_user IN "
+                    "(SELECT id_user FROM utilisateur WHERE NOT email_verifie)"
                 )
             )
         for table, nom in COLONNES_FACULTATIVES:

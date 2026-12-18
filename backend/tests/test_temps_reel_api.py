@@ -1,10 +1,11 @@
 import asyncio
 import json
 
+import backend.temps_reel as temps_reel_module
 import pytest
 from backend.models import Utilisateur
 from backend.security import create_access_token
-from backend.temps_reel import diffuseur, evenement_pour, temps_reel
+from backend.temps_reel import Connexion, diffuseur, evenement_pour, temps_reel
 from fastapi import WebSocket
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -144,7 +145,11 @@ def test_un_invite_est_prevenu_de_son_invitation(kurt):
 def test_un_membre_retire_est_prevenu(ctx):
     ws, session = connecter(ctx)
     try:
-        r = ctx.client.delete(f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}")
+        r = ctx.client.delete(
+            f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}",
+            # Seules les requêtes avec un jeton font calculer les destinataires d'avant.
+            headers={"Authorization": "Bearer remplace-par-les-tests"},
+        )
         assert r.status_code == 204, r.text
         assert session.receive_json() == {"type": "maj", "id_grp": ctx.id_grp}
     finally:
@@ -182,4 +187,32 @@ def test_la_connexion_s_arrete_a_l_expiration_du_jeton(ctx, monkeypatch):
             session.receive_text()
         assert exc.value.code == 1008
     finally:
+        ws.__exit__(None, None, None)
+
+
+def test_un_onglet_ouvert_pendant_une_diffusion_reste_connecte(ctx, monkeypatch):
+    ws, session = connecter(ctx)
+
+    class OngletArrive:
+        recus = []
+
+        async def send_text(self, texte):
+            self.recus.append(json.loads(texte))
+
+    arrive = OngletArrive()
+    lire_versions = temps_reel_module._versions
+
+    def versions_puis_arrivee(ids):
+        # Un autre onglet se connecte pendant la lecture des versions.
+        diffuseur.ajouter(arrive, Connexion("onglet-louis", ctx.ids["Louis"], 0))
+        return lire_versions(ids)
+
+    monkeypatch.setattr(temps_reel_module, "_versions", versions_puis_arrivee)
+    try:
+        modifier_le_groupe(ctx)
+        assert session.receive_json() == {"type": "maj", "id_grp": ctx.id_grp}
+        assert arrive in diffuseur.connexions
+        assert arrive.recus == [{"type": "maj", "id_grp": ctx.id_grp}]
+    finally:
+        diffuseur.retirer(arrive)
         ws.__exit__(None, None, None)

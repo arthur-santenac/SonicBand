@@ -23,7 +23,8 @@ METHODES_MODIFIANTES = {"POST", "PUT", "PATCH", "DELETE"}
 PREFIXES_IGNORES = ("/api/auth/", "/api/notifications")
 # Le nom affiché et le compte, eux, sont visibles dans tous ses groupes.
 CHEMINS_PARTAGES = ("/api/auth/nom", "/api/auth/compte/supprimer")
-CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d+)(?:/|$)")
+# Au plus 9 chiffres : un id plus grand ne tiendrait pas dans un INTEGER de PostgreSQL.
+CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d{1,9})(?:/|$)")
 DELAI_AUTHENTIFICATION = 10
 
 
@@ -65,13 +66,12 @@ class Diffuseur:
         Mot de passe changé ou réinitialisé, compte supprimé : le jeton ne vaut plus rien,
         la connexion ouverte avec lui non plus.
         """
-        ids = {c.id_user for c in self.connexions.values()}
-        versions = await asyncio.to_thread(_versions, ids)
-        terminees = [
-            ws
-            for ws, c in self.connexions.items()
-            if versions.get(c.id_user) != c.version
-        ]
+        # Instantané : un onglet ouvert pendant la requête n'est pas jugé sans être lu.
+        connexions = list(self.connexions.items())
+        versions = await asyncio.to_thread(
+            _versions, {c.id_user for _, c in connexions}
+        )
+        terminees = [ws for ws, c in connexions if versions.get(c.id_user) != c.version]
         for ws in terminees:
             self.retirer(ws)
             with suppress(RuntimeError, OSError, WebSocketDisconnect):
@@ -210,22 +210,23 @@ class MiddlewareTempsReel:
 
         message = evenement_pour(scope["path"])
         id_grp = message["id_grp"]
+        entetes = dict(scope.get("headers", []))
         # Calculés avant la requête aussi : un groupe supprimé ou un membre retiré n'y
-        # figurent plus après, et doivent pourtant être prévenus.
+        # figurent plus après, et doivent pourtant être prévenus. Une requête sans jeton
+        # sera refusée : inutile d'interroger la base pour elle.
         avant = (
             await asyncio.to_thread(destinataires_du_groupe, id_grp)
-            if id_grp is not None and diffuseur.connexions
+            if id_grp is not None
+            and diffuseur.connexions
+            and b"authorization" in entetes
             else set()
         )
 
         await self.app(scope, receive, envoyer)
 
         if statut["code"] < 400:
-            client = None
-            for nom, valeur in scope.get("headers", []):
-                if nom == b"x-client-id":
-                    client = valeur.decode("latin-1")
-                    break
+            client = entetes.get(b"x-client-id")
+            client = client.decode("latin-1") if client is not None else None
             destinataires = None
             if id_grp is not None and diffuseur.connexions:
                 apres = await asyncio.to_thread(destinataires_du_groupe, id_grp)

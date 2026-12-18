@@ -5,7 +5,7 @@ import re
 import pytest
 from backend import google
 from backend.migrations import mettre_a_jour_schema
-from backend.models import Utilisateur
+from backend.models import Groupe, Invitation, Utilisateur
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -97,12 +97,27 @@ def test_un_compte_google_a_une_adresse_verifiee(client_reel, boite, monkeypatch
 @pytest.mark.usefixtures("api")
 def test_la_migration_reconnait_les_adresses_deja_prouvees(engine):
     with Session(engine) as db:
+        relie = Utilisateur(
+            nom_user="L", email_user="l@x.fr", mdp_hash="h", google_sub="autre"
+        )
         db.add_all(
             [
                 Utilisateur(nom_user="G", email_user="g@x.fr", google_sub="g"),
                 Utilisateur(nom_user="R", email_user="r@x.fr", rappels_email=True),
                 Utilisateur(nom_user="N", email_user="n@x.fr"),
+                relie,
             ]
+        )
+        groupe = Groupe(nom_grp="Queen")
+        db.add(groupe)
+        db.flush()
+        db.add(
+            Invitation(
+                id_grp=groupe.id_grp,
+                email_invit="l@x.fr",
+                id_user=relie.id_user,
+                statut="en_attente",
+            )
         )
         db.commit()
     with engine.begin() as conn:
@@ -114,4 +129,7 @@ def test_la_migration_reconnait_les_adresses_deja_prouvees(engine):
                 select(Utilisateur.nom_user).where(Utilisateur.email_verifie)
             ).all()
         )
+        rattache = db.scalar(select(Invitation.id_user))
+    # Un Google relié à un compte à mot de passe peut avoir une autre adresse.
     assert verifies == {"G", "R"}
+    assert rattache is None
