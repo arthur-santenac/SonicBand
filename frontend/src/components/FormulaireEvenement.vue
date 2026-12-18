@@ -82,14 +82,14 @@
       />
     </label>
 
-    <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-    <BaseAlerte v-if="succes" type="succes">{{ succes }}</BaseAlerte>
+    <BaseAlerte v-if="erreur" compacte>{{ erreur }}</BaseAlerte>
+    <BaseAlerte v-if="succes" type="succes" compacte>{{ succes }}</BaseAlerte>
 
     <div class="actions">
-      <button v-if="annulable" type="button" class="btn-outline" @click="emit('annuler')">
+      <button v-if="annulable" type="button" class="btn-annuler" @click="emit('annuler')">
         Annuler
       </button>
-      <button type="submit" class="btn-dark" :disabled="envoi">
+      <button type="submit" class="btn-creer" :disabled="envoi">
         {{ envoi ? 'Création…' : "Créer l'événement" }}
       </button>
     </div>
@@ -309,8 +309,8 @@ select:focus {
   margin-top: 4px;
 }
 
-.btn-dark,
-.btn-outline {
+.btn-creer,
+.btn-annuler {
   flex: 1;
   border-radius: 30px;
   padding: 12px 18px;
@@ -320,25 +320,20 @@ select:focus {
   cursor: pointer;
 }
 
-.btn-dark {
+.btn-creer {
   background: var(--bouton);
   color: var(--sur-bouton);
   border: 1px solid var(--bouton);
 }
 
-.btn-dark:disabled {
+.btn-creer:disabled {
   opacity: 0.6;
   cursor: default;
 }
 
-.btn-outline {
+.btn-annuler {
   background: var(--surface);
   color: var(--texte);
   border: 1px solid var(--bord);
-}
-
-.alerte {
-  padding: 9px 12px;
-  font-size: 0.85rem;
 }
 </style>

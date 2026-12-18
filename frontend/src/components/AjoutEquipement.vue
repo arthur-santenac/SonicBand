@@ -32,7 +32,7 @@
 
         <p v-if="erreur" class="error-message" role="alert">{{ erreur }}</p>
         <div class="modal-actions">
-          <button type="button" class="btn-secondary" :disabled="busy" @click="fermer">
+          <button type="button" class="btn-contour" :disabled="busy" @click="fermer">
             Annuler
           </button>
           <button type="submit" class="btn-primary" :disabled="busy || !nom.trim()">
@@ -71,16 +71,12 @@ function fermer() {
 h2 {
   margin: 0 0 8px;
   color: var(--texte-fort);
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.5px;
 }
 
-h2 {
-  font-size: 1.5rem;
-}
-
-.btn-primary,
-.btn-secondary {
+.btn-primary {
   padding: 12px 24px;
   border-radius: 30px;
   font-family: inherit;
@@ -90,9 +86,6 @@ h2 {
   transition:
     background-color 0.2s,
     border-color 0.2s;
-}
-
-.btn-primary {
   margin-top: 4px;
   border: 0;
   background: var(--encre);
@@ -103,26 +96,9 @@ h2 {
   background: var(--bouton-survol);
 }
 
-.btn-secondary {
-  border: 1px solid var(--bord-fort);
-  background: transparent;
-  color: var(--texte);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--encre);
-  background: var(--surface);
-}
-
-.btn-primary:disabled,
-.btn-secondary:disabled {
+.btn-primary:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.error-message {
-  margin: 0 0 16px;
-  color: var(--rouge-fonce);
 }
 
 .ajout-equipement {
@@ -133,11 +109,6 @@ h2 {
   max-width: 450px;
   padding: 32px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-}
-
-.modal-header h2 {
-  margin-bottom: 8px;
-  font-size: 1.5rem;
 }
 
 .modal-subtitle {

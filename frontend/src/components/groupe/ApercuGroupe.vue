@@ -174,15 +174,7 @@ button {
   font-family: inherit;
 }
 
-.section-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--texte-fort);
-  margin: 0 0 16px 0;
-}
-
 .empty-state {
-  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 
@@ -208,19 +200,8 @@ button {
 }
 
 .btn-dark {
-  background: var(--bouton);
-  color: var(--sur-bouton);
-  border: 1px solid var(--bouton);
-  border-radius: 30px;
-  padding: 9px 18px;
-  font-size: 0.9rem;
   font-weight: 600;
-  cursor: pointer;
   white-space: nowrap;
-}
-
-.btn-dark:hover {
-  background: var(--bouton-survol);
 }
 
 /* Le formulaire apporte déjà son fond blanc et ses marges. */

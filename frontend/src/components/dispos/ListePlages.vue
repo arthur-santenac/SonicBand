@@ -94,35 +94,6 @@ button {
   font-family: inherit;
 }
 
-.btn-outline,
-.btn-danger {
-  border-radius: 30px;
-  padding: 9px 18px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.btn-outline {
-  background: var(--surface);
-  color: var(--texte);
-  border: 1px solid var(--bord);
-}
-
-.btn-outline:hover {
-  background: var(--fond);
-}
-
-.btn-danger {
-  background: var(--surface);
-  color: var(--rouge-fonce);
-  border: 1px solid var(--rouge-fonce);
-}
-
-.btn-danger:hover {
-  background: var(--rouge-pale);
-}
-
 .small {
   padding: 7px 14px;
   font-size: 0.85rem;
@@ -131,28 +102,6 @@ button {
 button:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-/* Blocs du calendrier (couleurs de la maquette) */
-
-/* --- Modales --- */
-.modale-dispos :deep(.modale) {
-  max-width: 540px;
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-}
-
-.modale-dispos h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--texte-fort);
-}
-
-.modal-subtitle {
-  margin: 6px 0 20px;
-  color: var(--texte-doux);
-  font-size: 0.95rem;
 }
 
 .modal-head {
@@ -171,12 +120,6 @@ button:disabled {
   font-size: 1.3rem;
   cursor: pointer;
   flex-shrink: 0;
-}
-
-.form-error {
-  color: var(--rouge);
-  font-size: 0.9rem;
-  margin: 0 0 12px;
 }
 
 .empty {
@@ -236,9 +179,6 @@ button:disabled {
   }
   .plage-actions {
     justify-content: flex-start;
-  }
-  .modale-dispos :deep(.modale) {
-    padding: 22px;
   }
 }
 </style>

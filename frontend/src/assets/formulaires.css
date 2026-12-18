@@ -1,0 +1,22 @@
+/* Éléments communs aux formulaires. */
+
+.form-error {
+  color: var(--rouge);
+  font-size: 0.9rem;
+  margin: 0 0 12px;
+}
+
+.error-message {
+  margin: 0 0 16px;
+  color: var(--rouge-fonce);
+}
+
+/* Pièces jointes d'un morceau, sous forme de pastilles. */
+.file-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}

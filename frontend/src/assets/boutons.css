@@ -1,0 +1,81 @@
+/* Boutons arrondis communs. Une page peut ajuster taille et graisse avec une règle locale. */
+
+.btn-outline,
+.btn-dark,
+.btn-danger {
+  border-radius: 30px;
+  padding: 9px 18px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--texte);
+  border: 1px solid var(--bord);
+}
+
+.btn-outline:hover {
+  background: var(--fond);
+}
+
+.btn-dark {
+  background: var(--bouton);
+  color: var(--sur-bouton);
+  border: 1px solid var(--bouton);
+}
+
+.btn-dark:hover {
+  background: var(--bouton-survol);
+}
+
+.btn-danger {
+  background: var(--surface);
+  color: var(--rouge-fonce);
+  border: 1px solid var(--rouge-fonce);
+}
+
+.btn-danger:hover {
+  background: var(--rouge-pale);
+}
+
+/* Bouton à contour gris (pages et modale de l'équipement). */
+.btn-contour {
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+  border: 1px solid var(--bord-fort);
+  background: transparent;
+  color: var(--texte);
+}
+
+.btn-contour:hover:not(:disabled) {
+  border-color: var(--encre);
+  background: var(--surface);
+}
+
+.btn-contour:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Bouton plein du répertoire (créer un répertoire, ajouter un morceau). */
+.btn-plein {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 22px;
+  color: var(--sur-bouton);
+  background: var(--bouton);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}

@@ -47,9 +47,3 @@ const enregistrer = () =>
     enregistre.value = true
   })
 </script>
-
-<style scoped>
-.alerte {
-  margin-bottom: 12px;
-}
-</style>

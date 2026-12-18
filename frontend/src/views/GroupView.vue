@@ -89,24 +89,11 @@ watch(
 </script>
 
 <style scoped>
-.main-content {
-  flex: 1;
-  min-width: 0;
-}
-
 .members-section {
   max-width: 720px;
 }
 
-.section-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--texte-fort);
-  margin: 0 0 16px 0;
-}
-
 .empty-state {
-  color: var(--texte-doux);
   font-size: 0.95rem;
 }
 

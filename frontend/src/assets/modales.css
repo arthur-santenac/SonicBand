@@ -1,0 +1,27 @@
+/* Éléments communs aux modales (voir components/ui/BaseModal.vue). */
+
+.modal-subtitle {
+  margin: 6px 0 20px;
+  color: var(--texte-doux);
+  font-size: 0.95rem;
+}
+
+/* Modales des disponibilités : ajout d'une plage et liste des plages de la semaine. */
+.modale-dispos .modale {
+  max-width: 540px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.modale-dispos h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--texte-fort);
+}
+
+@media (max-width: 600px) {
+  .modale-dispos .modale {
+    padding: 22px;
+  }
+}

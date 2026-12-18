@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <main class="main-content">
-      <h1>Paramètres</h1>
+      <h1 class="titre-page">Paramètres</h1>
       <p class="subtitle">{{ auth.user?.nom_user }} · {{ auth.user?.email_user }}</p>
       <NomParametres />
       <VerificationParametres v-if="options.courriel" />
@@ -39,17 +39,7 @@ const options = useOptionsServeur()
 
 <style scoped>
 .main-content {
-  flex: 1;
-  min-width: 0;
   max-width: 720px;
-}
-
-h1 {
-  font-size: 2rem;
-  margin: 0;
-  font-weight: 700;
-  color: var(--texte-fort);
-  letter-spacing: -0.5px;
 }
 
 .subtitle {

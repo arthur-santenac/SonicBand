@@ -22,12 +22,7 @@
               <h2 id="group-equipment-title">Équipements du groupe</h2>
               <p class="subtitle">Le matériel du groupe et celui des autres musiciens.</p>
             </div>
-            <button
-              type="button"
-              class="btn-secondary"
-              :disabled="busy"
-              @click="openModal('groupe')"
-            >
+            <button type="button" class="btn-contour" :disabled="busy" @click="openModal('groupe')">
               + Ajouter un équipement du groupe
             </button>
           </header>
@@ -69,7 +64,7 @@
             </div>
             <button
               type="button"
-              class="btn-secondary"
+              class="btn-contour"
               :disabled="busy"
               @click="openModal('personnel')"
             >
@@ -256,8 +251,6 @@ function removeMyEquipment(item) {
 
 <style scoped>
 .main-content {
-  flex: 1;
-  min-width: 0;
   color: var(--texte);
 }
 
@@ -370,31 +363,9 @@ h2 {
 
 .empty-state {
   padding: 28px 12px;
-  color: var(--texte-doux);
   text-align: center;
 }
 
-.btn-secondary {
-  padding: 12px 24px;
-  border-radius: 30px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.2s,
-    border-color 0.2s;
-  border: 1px solid var(--bord-fort);
-  background: transparent;
-  color: var(--texte);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--encre);
-  background: var(--surface);
-}
-
-.btn-secondary:disabled,
 .btn-text-danger:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -413,11 +384,6 @@ h2 {
 
 .btn-text-danger:hover:not(:disabled) {
   background: var(--rouge-pale);
-}
-
-.error-message {
-  margin: 0 0 16px;
-  color: var(--rouge-fonce);
 }
 
 @media (max-width: 768px) {

@@ -71,10 +71,6 @@ const groups = computed(() =>
 </script>
 
 <style scoped>
-.main-content {
-  flex: 1;
-}
-
 .content-header {
   display: flex;
   justify-content: space-between;

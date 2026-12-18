@@ -1,4 +1,8 @@
 import './assets/main.css'
+import './assets/pages.css'
+import './assets/boutons.css'
+import './assets/formulaires.css'
+import './assets/modales.css'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'

@@ -2,12 +2,9 @@
   <AppLayout>
     <main class="main-content">
       <button type="button" class="back" @click="retour">‹ Retour</button>
-      <header class="content-header">
-        <h1>Mes disponibilités</h1>
-        <p class="subtitle">
-          Ajoute tes plages horaires libres. Elles sont partagées avec tous tes groupes.
-        </p>
-      </header>
+      <EnTetePage titre="Mes disponibilités">
+        Ajoute tes plages horaires libres. Elles sont partagées avec tous tes groupes.
+      </EnTetePage>
       <MesDisponibilites v-model:lundi="lundi" />
     </main>
   </AppLayout>
@@ -18,6 +15,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import MesDisponibilites from '@/components/MesDisponibilites.vue'
+import EnTetePage from '@/components/ui/EnTetePage.vue'
 import { lundiDe } from '@/utils/semaine'
 
 const router = useRouter()
@@ -30,11 +28,6 @@ function retour() {
 </script>
 
 <style scoped>
-.main-content {
-  flex: 1;
-  min-width: 0;
-}
-
 .back {
   border: none;
   background: none;
@@ -48,23 +41,5 @@ function retour() {
 
 .back:hover {
   color: var(--texte);
-}
-
-.content-header {
-  margin-bottom: 16px;
-}
-
-h1 {
-  font-size: 2rem;
-  margin: 0;
-  font-weight: 700;
-  color: var(--texte-fort);
-  letter-spacing: -0.5px;
-}
-
-.subtitle {
-  margin: 4px 0 0;
-  color: var(--texte-doux);
-  font-size: 0.95rem;
 }
 </style>

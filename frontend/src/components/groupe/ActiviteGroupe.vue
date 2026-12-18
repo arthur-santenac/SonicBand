@@ -1,7 +1,7 @@
 <!-- Onglet Activité : qui a fait quoi dans le groupe, du plus récent au plus ancien. -->
 <template>
   <section class="activite">
-    <h2 class="section-title">Activité</h2>
+    <h2 class="titre-activite">Activité</h2>
     <p class="aide">Les 90 derniers jours. Les disponibilités et les réponses n'y figurent pas.</p>
 
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
@@ -86,7 +86,7 @@ useTempsReel(() => charger({ silencieux: true }), { codeGrp: () => props.codeGrp
   max-width: 760px;
 }
 
-.section-title {
+.titre-activite {
   margin: 0 0 4px;
   font-size: 1.2rem;
   color: var(--texte-fort);

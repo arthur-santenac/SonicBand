@@ -194,15 +194,6 @@ td a {
   min-width: 150px;
 }
 
-.file-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
 .file-add {
   display: inline-block;
   padding: 4px 10px;

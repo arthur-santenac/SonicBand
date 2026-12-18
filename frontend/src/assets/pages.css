@@ -1,0 +1,38 @@
+/* Mise en page commune aux pages (contenu à droite de la barre des groupes). */
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Titre principal d'une page (h1). */
+.titre-page {
+  font-size: 2rem;
+  margin: 0;
+  font-weight: 700;
+  color: var(--texte-fort);
+  letter-spacing: -0.5px;
+}
+
+.section-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--texte-fort);
+  margin: 0 0 16px 0;
+}
+
+/* Texte affiché quand une liste est vide ou en cours de chargement. */
+.empty-state {
+  color: var(--texte-doux);
+}
+
+/* Légende sous les calendriers de disponibilités. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 12px 4px 0;
+  font-size: 0.8rem;
+  color: var(--texte-doux);
+}

@@ -96,8 +96,4 @@ function enregistrer() {
 .mot-de-passe button {
   justify-self: start;
 }
-
-.alerte {
-  margin-bottom: 12px;
-}
 </style>

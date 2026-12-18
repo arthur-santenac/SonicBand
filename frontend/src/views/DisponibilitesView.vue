@@ -2,41 +2,38 @@
   <PageGroupe onglet="dispos">
     <main class="main-content">
       <template v-if="groupe">
-        <header class="content-header">
-          <div>
-            <h1>{{ vue === 'groupe' ? 'Disponibilités du groupe' : 'Disponibilités' }}</h1>
-            <p class="subtitle">
-              <template v-if="vue === 'groupe'">
-                Plus le bleu est foncé, plus il y a de musiciens libres. Passe la souris sur une
-                plage pour voir qui est libre.
-              </template>
-              <template v-else>
-                Ajoute tes plages horaires libres pour chaque jour. Elles sont les mêmes dans tous
-                tes groupes.
-              </template>
-            </p>
-          </div>
-          <div class="toggle" role="tablist" aria-label="Affichage">
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="vue === 'moi'"
-              :class="{ active: vue === 'moi' }"
-              @click="choisirVue('moi')"
-            >
-              Mes dispos
-            </button>
-            <button
-              type="button"
-              role="tab"
-              :aria-selected="vue === 'groupe'"
-              :class="{ active: vue === 'groupe' }"
-              @click="choisirVue('groupe')"
-            >
-              Le groupe
-            </button>
-          </div>
-        </header>
+        <EnTetePage :titre="vue === 'groupe' ? 'Disponibilités du groupe' : 'Disponibilités'">
+          <template v-if="vue === 'groupe'">
+            Plus le bleu est foncé, plus il y a de musiciens libres. Passe la souris sur une plage
+            pour voir qui est libre.
+          </template>
+          <template v-else>
+            Ajoute tes plages horaires libres pour chaque jour. Elles sont les mêmes dans tous tes
+            groupes.
+          </template>
+          <template #actions>
+            <div class="toggle" role="tablist" aria-label="Affichage">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="vue === 'moi'"
+                :class="{ active: vue === 'moi' }"
+                @click="choisirVue('moi')"
+              >
+                Mes dispos
+              </button>
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="vue === 'groupe'"
+                :class="{ active: vue === 'groupe' }"
+                @click="choisirVue('groupe')"
+              >
+                Le groupe
+              </button>
+            </div>
+          </template>
+        </EnTetePage>
 
         <MesDisponibilites v-if="vue === 'moi'" v-model:lundi="lundi" />
         <div v-else class="groupe-layout" :class="{ 'avec-panneau': estAdmin }">
@@ -66,7 +63,7 @@
       <p v-else-if="!store.charge" class="empty-state">{{ store.erreur || 'Chargement…' }}</p>
 
       <template v-else>
-        <h1>Groupe introuvable</h1>
+        <h1 class="titre-page">Groupe introuvable</h1>
         <p class="empty-state">
           Ce groupe n'existe pas ou tu n'en fais pas partie.
           <RouterLink to="/home">Retour à l'accueil</RouterLink>
@@ -84,6 +81,7 @@ import MesDisponibilites from '@/components/MesDisponibilites.vue'
 import DisponibilitesGroupe from '@/components/DisponibilitesGroupe.vue'
 import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
 import SuggestionsDates from '@/components/dispos/SuggestionsDates.vue'
+import EnTetePage from '@/components/ui/EnTetePage.vue'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useGroupesStore } from '@/stores/groupes'
 import { lienGroupe } from '@/utils/adresses'
@@ -120,32 +118,7 @@ button {
   font-family: inherit;
 }
 
-.main-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.content-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-h1 {
-  font-size: 2rem;
-  margin: 0;
-  font-weight: 700;
-  color: var(--texte-fort);
-  letter-spacing: -0.5px;
-}
-
-.subtitle {
-  margin: 4px 0 0;
-  color: var(--texte-doux);
-  font-size: 0.95rem;
+.content-header :deep(.subtitle) {
   max-width: 640px;
 }
 
@@ -173,10 +146,6 @@ h1 {
   color: var(--texte);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-.empty-state {
-  color: var(--texte-doux);
 }
 
 .groupe-layout.avec-panneau {

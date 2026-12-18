@@ -110,14 +110,8 @@ const blocs = computed(() =>
 }
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
   white-space: nowrap;
-  align-items: center;
   gap: 10px;
-  margin: 12px 4px 0;
-  font-size: 0.8rem;
-  color: var(--texte-doux);
 }
 
 .gradient {

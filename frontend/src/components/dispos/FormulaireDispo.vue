@@ -124,35 +124,6 @@ button {
   font-family: inherit;
 }
 
-.btn-outline,
-.btn-dark {
-  border-radius: 30px;
-  padding: 9px 18px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.btn-outline {
-  background: var(--surface);
-  color: var(--texte);
-  border: 1px solid var(--bord);
-}
-
-.btn-outline:hover {
-  background: var(--fond);
-}
-
-.btn-dark {
-  background: var(--bouton);
-  color: var(--sur-bouton);
-  border: 1px solid var(--bouton);
-}
-
-.btn-dark:hover {
-  background: var(--bouton-survol);
-}
-
 .wide {
   flex: 1;
   padding: 12px 18px;
@@ -161,38 +132,6 @@ button {
 button:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-/* Blocs du calendrier (couleurs de la maquette) */
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  margin: 12px 4px 0;
-  font-size: 0.8rem;
-  color: var(--texte-doux);
-}
-
-/* --- Modales --- */
-.modale-dispos :deep(.modale) {
-  max-width: 540px;
-  max-height: calc(100vh - 32px);
-  overflow-y: auto;
-}
-
-.modale-dispos h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--texte-fort);
-}
-
-.modal-subtitle {
-  margin: 6px 0 20px;
-  color: var(--texte-doux);
-  font-size: 0.95rem;
 }
 
 fieldset {
@@ -278,21 +217,9 @@ label.field .field-label {
     background-color 0.15s;
 }
 
-.form-error {
-  color: var(--rouge);
-  font-size: 0.9rem;
-  margin: 0 0 12px;
-}
-
 .modal-actions {
   display: flex;
   gap: 12px;
   margin-top: 8px;
-}
-
-@media (max-width: 600px) {
-  .modale-dispos :deep(.modale) {
-    padding: 22px;
-  }
 }
 </style>

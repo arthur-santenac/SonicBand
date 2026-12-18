@@ -106,7 +106,7 @@
         </ul>
       </div>
       <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-      <button type="submit" class="btn-primary" :disabled="envoi">
+      <button type="submit" class="btn-plein" :disabled="envoi">
         <template v-if="morceau">{{ envoi ? 'Enregistrement…' : 'Enregistrer' }}</template>
         <template v-else>{{ envoi ? 'Ajout…' : 'Ajouter au répertoire' }}</template>
       </button>
@@ -227,19 +227,6 @@ defineExpose({ vider })
   font: inherit;
 }
 
-.btn-primary {
-  min-height: 42px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 22px;
-  color: var(--sur-bouton);
-  background: var(--bouton);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -252,15 +239,6 @@ button:disabled {
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 1px 4px rgb(0 0 0 / 3%);
-}
-
-.file-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
 }
 
 .file-drop {
@@ -425,7 +403,7 @@ button:disabled {
   font-weight: 600;
 }
 
-.manual-form .btn-primary {
+.manual-form .btn-plein {
   width: 100%;
   margin-top: 4px;
 }

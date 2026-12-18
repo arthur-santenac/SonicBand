@@ -7,60 +7,29 @@
       </div>
     </header>
 
-    <p v-if="erreur || erreurChargement" class="notice notice-error" role="alert">
-      {{ erreur || erreurChargement }}
-    </p>
-    <p v-if="message" class="notice notice-success" role="status">{{ message }}</p>
+    <BaseAlerte v-if="erreur || erreurChargement">{{ erreur || erreurChargement }}</BaseAlerte>
+    <BaseAlerte v-if="message" type="succes">{{ message }}</BaseAlerte>
 
-    <div class="repertoire-toolbar">
-      <label class="repertoire-select">
-        <span>Répertoire du groupe</span>
-        <select v-model="idRepertoire" :disabled="chargement || repertoires.length === 0">
-          <option v-for="rep in repertoires" :key="rep.id_rep" :value="rep.id_rep">
-            {{ rep.nom_rep }} ({{ visibles(rep).length }})
-          </option>
-        </select>
-      </label>
-      <form class="create-repertoire" @submit.prevent="creerRepertoire">
-        <label class="sr-only" for="nouveau-repertoire">Nom du nouveau répertoire</label>
-        <input
-          id="nouveau-repertoire"
-          v-model="nouveauNom"
-          maxlength="255"
-          placeholder="Nom du répertoire"
-          required
-        />
-        <button type="submit" class="btn-secondary" :disabled="envoiRepertoire">
-          {{ envoiRepertoire ? 'Création…' : 'Créer un répertoire' }}
-        </button>
-      </form>
-    </div>
+    <BarreRepertoires
+      v-model:id-repertoire="idRepertoire"
+      v-model:nouveau-nom="nouveauNom"
+      :choix="choixRepertoires"
+      :chargement="chargement"
+      :envoi="envoiRepertoire"
+      @creer="creerRepertoire"
+    />
 
     <p v-if="chargement" class="empty-state">Chargement des répertoires…</p>
     <div v-else-if="repertoireActif" class="repertoire-grid">
       <section class="songs-card" :aria-label="`Morceaux de ${repertoireActif.nom_rep}`">
-        <div class="songs-count">
-          <strong>{{ nbMorceauxTexte(visibles(repertoireActif).length) }}</strong>
-          <form v-if="nomModifie !== null" class="renommer" @submit.prevent="renommer">
-            <input v-model="nomModifie" maxlength="255" required aria-label="Nom du répertoire" />
-            <button type="submit" :disabled="repertoireEnCours || !nomModifie.trim()">
-              Enregistrer
-            </button>
-            <button type="button" @click="nomModifie = null">Annuler</button>
-          </form>
-          <div v-else class="renommer">
-            <span>{{ repertoireActif.nom_rep }}</span>
-            <button type="button" @click="nomModifie = repertoireActif.nom_rep">Renommer</button>
-            <button
-              type="button"
-              class="danger"
-              :disabled="repertoireEnCours"
-              @click="supprimerRepertoire"
-            >
-              Supprimer le répertoire
-            </button>
-          </div>
-        </div>
+        <EnTeteRepertoire
+          v-model:nom-modifie="nomModifie"
+          :nom="repertoireActif.nom_rep"
+          :nb-morceaux="visibles(repertoireActif).length"
+          :en-cours="repertoireEnCours"
+          @renommer="renommer"
+          @supprimer="supprimerRepertoire"
+        />
 
         <p v-if="visibles(repertoireActif).length === 0" class="empty-state">
           Aucun morceau pour le moment. Ajoute le premier depuis le panneau à droite.
@@ -109,8 +78,11 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import BarreRepertoires from '@/components/repertoire/BarreRepertoires.vue'
+import EnTeteRepertoire from '@/components/repertoire/EnTeteRepertoire.vue'
 import FormulaireMorceau from '@/components/repertoire/FormulaireMorceau.vue'
 import TableMorceaux from '@/components/repertoire/TableMorceaux.vue'
+import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import { useAction } from '@/composables/useAction'
 import { confirmer } from '@/composables/useConfirmation'
@@ -119,7 +91,7 @@ import { useSuppressionDifferee, validerSuppression } from '@/composables/useSup
 import { useTempsReel } from '@/composables/useTempsReel'
 import { repertoiresApi } from '@/services/repertoires'
 import { useAuthStore } from '@/stores/auth'
-import { catalogueMorceaux, nbMorceauxTexte } from '@/utils/evenements'
+import { catalogueMorceaux } from '@/utils/evenements'
 import { enregistrerFichier, verifierFichiers } from '@/utils/fichiers'
 
 const props = defineProps({
@@ -147,6 +119,14 @@ const { masque, supprimerPlusTard } = useSuppressionDifferee()
 
 // Morceaux d'un répertoire, sans ceux dont la suppression peut encore être annulée.
 const visibles = (rep) => rep.morceaux.filter((m) => !masque(`morceau-${rep.id_rep}-${m.id_song}`))
+
+// Choix du sélecteur : nom et nombre de morceaux de chaque répertoire.
+const choixRepertoires = computed(() =>
+  repertoires.value.map((rep) => ({
+    id: rep.id_rep,
+    libelle: `${rep.nom_rep} (${visibles(rep).length})`,
+  })),
+)
 
 const repertoireActif = computed(
   () => repertoires.value.find((repertoire) => repertoire.id_rep === idRepertoire.value) ?? null,
@@ -430,79 +410,14 @@ function retirerMorceau(morceau) {
   color: var(--texte-gris);
 }
 
-.notice {
+.alerte {
   padding: 12px 16px;
-  border-radius: 12px;
-  margin: 0 0 16px;
-}
-
-.notice-error {
-  color: var(--rouge-fonce);
-  background: var(--rouge-pale);
-}
-
-.notice-success {
-  color: var(--vert);
-  background: var(--vert-pale);
-}
-
-.repertoire-toolbar {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 16px;
   margin-bottom: 16px;
+  font-size: inherit;
 }
 
-.repertoire-select {
-  display: grid;
-  gap: 6px;
-  color: var(--texte-doux);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.repertoire-select select,
-.create-repertoire input {
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--bord-doux);
-  border-radius: 12px;
-  color: var(--texte);
-  background: var(--champ);
-  font: inherit;
-}
-
-.repertoire-select select {
-  min-width: 220px;
-}
-
-.create-repertoire {
-  display: flex;
-  gap: 8px;
-}
-
-.create-repertoire input {
-  width: min(230px, 30vw);
-}
-
-.btn-secondary {
-  min-height: 42px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 22px;
-  color: var(--sur-bouton);
-  background: var(--bouton);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.alerte-erreur {
+  color: var(--rouge-fonce);
 }
 
 .repertoire-grid {
@@ -519,49 +434,6 @@ button:disabled {
   border-radius: 20px;
   background: var(--surface);
   box-shadow: 0 1px 4px rgb(0 0 0 / 3%);
-}
-
-.songs-count {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-  color: var(--texte-gris);
-  font-size: 0.9rem;
-}
-
-.renommer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.renommer input {
-  padding: 6px 10px;
-  border: 1px solid var(--bord-fort);
-  border-radius: 10px;
-  background: var(--champ);
-  color: var(--texte);
-  font: inherit;
-}
-
-.renommer button,
-.fermer {
-  padding: 5px 12px;
-  border: 1px solid var(--bord-fort);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--texte);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.renommer .danger {
-  border-color: var(--rouge-bord);
-  color: var(--rouge);
 }
 
 .modifier-morceau :deep(.modale) {
@@ -581,11 +453,14 @@ button:disabled {
   width: 100%;
   min-height: 42px;
   margin-top: 8px;
-  font-size: 1rem;
-}
-
-.songs-count strong {
+  padding: 5px 12px;
+  border: 1px solid var(--bord-fort);
+  border-radius: 20px;
+  background: transparent;
   color: var(--texte);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
 }
 
 @media (max-width: 1000px) {
@@ -595,20 +470,6 @@ button:disabled {
 }
 
 @media (max-width: 640px) {
-  .repertoire-toolbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .repertoire-select select,
-  .create-repertoire input {
-    width: 100%;
-  }
-
-  .create-repertoire {
-    flex-direction: column;
-  }
-
   .songs-card {
     padding: 16px;
   }

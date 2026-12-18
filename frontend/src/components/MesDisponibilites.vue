@@ -207,35 +207,6 @@ button {
   font-family: inherit;
 }
 
-.btn-outline,
-.btn-dark {
-  border-radius: 30px;
-  padding: 9px 18px;
-  font-size: 0.9rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.btn-outline {
-  background: var(--surface);
-  color: var(--texte);
-  border: 1px solid var(--bord);
-}
-
-.btn-outline:hover {
-  background: var(--fond);
-}
-
-.btn-dark {
-  background: var(--bouton);
-  color: var(--sur-bouton);
-  border: 1px solid var(--bouton);
-}
-
-.btn-dark:hover {
-  background: var(--bouton-survol);
-}
-
 button:disabled {
   opacity: 0.6;
   cursor: default;
@@ -272,16 +243,6 @@ button:disabled {
   color: var(--rayure-texte);
   box-shadow: inset 3px 0 0 var(--rouge);
   font-weight: 600;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  margin: 12px 4px 0;
-  font-size: 0.8rem;
-  color: var(--texte-doux);
 }
 
 .swatch {

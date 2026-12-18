@@ -2,7 +2,7 @@
 <template>
   <AppLayout>
     <main class="main-content">
-      <h1>{{ titre }}</h1>
+      <h1 class="titre-page">{{ titre }}</h1>
       <p class="empty-state">
         {{ explication }}
         <RouterLink to="/home">Retour à l'accueil</RouterLink>
@@ -25,22 +25,3 @@ const explication = computed(() =>
     : "Cette adresse n'existe pas.",
 )
 </script>
-
-<style scoped>
-.main-content {
-  flex: 1;
-  min-width: 0;
-}
-
-h1 {
-  font-size: 2rem;
-  margin: 0;
-  font-weight: 700;
-  color: var(--texte-fort);
-  letter-spacing: -0.5px;
-}
-
-.empty-state {
-  color: var(--texte-doux);
-}
-</style>

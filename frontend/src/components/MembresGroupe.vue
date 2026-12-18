@@ -11,7 +11,7 @@
           autocomplete="off"
           required
         />
-        <button type="submit" class="btn-dark" :disabled="envoi">
+        <button type="submit" class="btn-inviter" :disabled="envoi">
           {{ envoi ? 'Envoi…' : 'Inviter' }}
         </button>
       </div>
@@ -259,7 +259,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   background: var(--surface);
 }
 
-.btn-dark {
+.btn-inviter {
   font-family: inherit;
   background: var(--encre);
   color: var(--sur-bouton);
@@ -271,7 +271,7 @@ watch(nbAdmins, (n) => emit('admins', n), { immediate: true })
   cursor: pointer;
 }
 
-.btn-dark:disabled {
+.btn-inviter:disabled {
   opacity: 0.6;
   cursor: default;
 }
