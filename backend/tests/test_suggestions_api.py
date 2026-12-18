@@ -32,7 +32,7 @@ def _dispo(ctx, nom, jour, debut, fin, semaine=0, repeter=False):
 
 def _suggestions(ctx, duree=120):
     r = ctx.client.get(
-        f"/api/groupes/{ctx.id_grp}/disponibilites/suggestions?duree={duree}"
+        f"/api/groupes/{ctx.code_grp}/disponibilites/suggestions?duree={duree}"
     )
     assert r.status_code == 200, r.text
     return [
@@ -73,7 +73,7 @@ def test_ecarte_le_passe_et_les_evenements_du_groupe(ctx):
     _dispo(ctx, "Paul", 1, "18:00", "22:00")
     _dispo(ctx, "Paul", 2, "18:00", "22:00", semaine=4)  # au-delà de quatre semaines
     ctx.client.post(
-        f"/api/groupes/{ctx.id_grp}/evenements",
+        f"/api/groupes/{ctx.code_grp}/evenements",
         json={
             "type": "repetition",
             "date_debut": (LUNDI + timedelta(days=1)).isoformat(),
@@ -89,7 +89,7 @@ def test_ecarte_le_passe_et_les_evenements_du_groupe(ctx):
 
 
 def test_duree_invalide_et_non_membre(ctx):
-    url = f"/api/groupes/{ctx.id_grp}/disponibilites/suggestions"
+    url = f"/api/groupes/{ctx.code_grp}/disponibilites/suggestions"
     assert ctx.client.get(f"{url}?duree=10").status_code == 422
     ctx.courant["id"] = 999
     assert ctx.client.get(url).status_code == 404

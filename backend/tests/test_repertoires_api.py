@@ -28,7 +28,7 @@ def repertoire_client(engine, api):
             )
         )
         db.commit()
-        user_id, group_id = user.id_user, groupe.id_grp
+        user_id, group_id = user.id_user, groupe.code_grp
 
     with Session(engine) as db:
         outsider = Utilisateur(
@@ -101,7 +101,7 @@ def test_repertoire_names_cannot_be_blank(repertoire_client):
 
 
 def test_duree_d_un_morceau_et_de_la_setlist(ctx):
-    base = f"/api/groupes/{ctx.id_grp}"
+    base = f"/api/groupes/{ctx.code_grp}"
     rep = ctx.client.post(f"{base}/repertoires", json={"nom_rep": "Rock"}).json()
     morceaux = f"{base}/repertoires/{rep['id_rep']}/morceaux"
     song = ctx.client.post(
@@ -124,7 +124,7 @@ def test_duree_d_un_morceau_et_de_la_setlist(ctx):
         json={"type": "concert", "date_debut": "2090-01-05", "toute_journee": True},
     ).json()
     assert ev["duree_visee"] is None
-    event = f"{base}/evenements/{ev['id_event']}"
+    event = f"{base}/evenements/{ev['code_event']}"
     setlist = ctx.client.post(f"{event}/setlist", json={"id_song": song["id_song"]})
     assert setlist.json()[0]["duree"] == 240
     r = ctx.client.patch(event, json={"duree_visee": 60})
@@ -137,7 +137,7 @@ def test_duree_d_un_morceau_et_de_la_setlist(ctx):
 
 
 def test_refuse_un_lien_qui_n_est_pas_une_page_web(ctx):
-    base = f"/api/groupes/{ctx.id_grp}/repertoires"
+    base = f"/api/groupes/{ctx.code_grp}/repertoires"
     rep = ctx.client.post(base, json={"nom_rep": "Rock"}).json()
     for champ in ("lien_youtube", "url_img"):
         r = ctx.client.post(
@@ -148,7 +148,7 @@ def test_refuse_un_lien_qui_n_est_pas_une_page_web(ctx):
 
 
 def _creer(ctx, nom, *titres):
-    base = f"/api/groupes/{ctx.id_grp}/repertoires"
+    base = f"/api/groupes/{ctx.code_grp}/repertoires"
     rep = ctx.client.post(base, json={"nom_rep": nom}).json()
     url = f"{base}/{rep['id_rep']}"
     songs = [
@@ -200,7 +200,7 @@ def test_supprimer_un_repertoire_garde_les_morceaux_partages(ctx):
         )
         db.commit()
     assert ctx.client.delete(rock).status_code == 204
-    reste = ctx.client.get(f"/api/groupes/{ctx.id_grp}/repertoires").json()
+    reste = ctx.client.get(f"/api/groupes/{ctx.code_grp}/repertoires").json()
     assert [r["nom_rep"] for r in reste] == ["Jazz"]
     assert [m["titre_song"] for m in reste[0]["morceaux"]] == ["Partagé"]
     with Session(ctx.engine) as db:
@@ -210,6 +210,6 @@ def test_supprimer_un_repertoire_garde_les_morceaux_partages(ctx):
 def test_repertoire_d_un_autre_groupe_introuvable(ctx):
     url, _ = _creer(ctx, "Rock")
     autre = ctx.client.post("/api/groupes", json={"nom": "Autre"}).json()
-    ailleurs = f"/api/groupes/{autre['id_grp']}/repertoires/{url.rsplit('/', 1)[1]}"
+    ailleurs = f"/api/groupes/{autre['code_grp']}/repertoires/{url.rsplit('/', 1)[1]}"
     assert ctx.client.patch(ailleurs, json={"nom_rep": "X"}).status_code == 404
     assert ctx.client.delete(ailleurs).status_code == 404

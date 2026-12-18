@@ -3,6 +3,8 @@ import re
 from sqlalchemy import bindparam, inspect, text
 from sqlalchemy.engine import Connection, Engine
 
+from backend.codes_publics import nouveau_code
+
 TABLES_AJOUTEES = (
     "invitation",
     "piece_jointe",
@@ -47,7 +49,9 @@ COLONNES_AJOUTEES = {
         ("lien_apple", "VARCHAR(255)"),
     ],
     "participation": [("commentaire", "VARCHAR(300)")],
+    "groupe": [("code_grp", "VARCHAR(10) UNIQUE")],
     "evenement": [
+        ("code_event", "VARCHAR(10) UNIQUE"),
         ("date_fin_event", "DATE"),
         ("heure_arrivee", "TIME"),
         ("id_serie", "INTEGER"),
@@ -59,6 +63,16 @@ COLONNES_AJOUTEES = {
         ("duree_visee", "INTEGER"),
     ],
 }
+
+# Codes publics (adresses sans id) : (table, colonne du code, clé primaire).
+# Ajoutés facultatifs, remplis ligne par ligne, puis rendus obligatoires.
+CODES_PUBLICS = (
+    ("groupe", "code_grp", "id_grp"),
+    ("evenement", "code_event", "id_event"),
+)
+
+# Ancienne adresse de la photo d'un groupe, avec son id : `v` empêche le cache.
+ANCIENNE_URL_PHOTO = re.compile(r"^/api/groupes/\d+/photo(\?.*)?$")
 
 # Colonnes devenues facultatives.
 COLONNES_FACULTATIVES = (("utilisateur", "mdp_hash"),)
@@ -108,6 +122,46 @@ def _imposer_valeurs(conn: Connection, table: str, colonne: str, valeurs) -> Non
         liste = ", ".join(f"'{v}'" for v in valeurs)
         conn.execute(text(f"ALTER TABLE {table} DROP CONSTRAINT {contrainte['name']}"))
         conn.execute(text(f"ALTER TABLE {table} ADD CHECK ({colonne} IN ({liste}))"))
+
+
+def _donner_des_codes(conn: Connection, table: str, colonne: str, cle: str) -> None:
+    """Donne un code public à chaque ligne qui n'en a pas, puis le rend obligatoire."""
+    ids = conn.scalars(
+        text(f"SELECT {cle} FROM {table} WHERE {colonne} IS NULL ORDER BY {cle}")
+    ).all()
+    pris = set(
+        conn.scalars(text(f"SELECT {colonne} FROM {table} WHERE {colonne} IS NOT NULL"))
+    )
+    for id_ligne in ids:
+        code = nouveau_code()
+        while code in pris:
+            code = nouveau_code()
+        pris.add(code)
+        conn.execute(
+            text(f"UPDATE {table} SET {colonne} = :code WHERE {cle} = :id"),
+            {"code": code, "id": id_ligne},
+        )
+    conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {colonne} SET NOT NULL"))
+
+
+def _reecrire_urls_photo(conn: Connection) -> None:
+    """Les adresses des photos de groupe passent de l'id au code public."""
+    lignes = conn.execute(
+        text(
+            "SELECT id_grp, code_grp, url_photo FROM groupe WHERE url_photo IS NOT NULL"
+        )
+    ).all()
+    for id_grp, code_grp, url_photo in lignes:
+        trouve = ANCIENNE_URL_PHOTO.match(url_photo)
+        if trouve is None:
+            continue
+        conn.execute(
+            text("UPDATE groupe SET url_photo = :url WHERE id_grp = :id"),
+            {
+                "url": f"/api/groupes/{code_grp}/photo{trouve.group(1) or ''}",
+                "id": id_grp,
+            },
+        )
 
 
 def mettre_a_jour_schema(engine: Engine) -> None:
@@ -170,6 +224,11 @@ def mettre_a_jour_schema(engine: Engine) -> None:
                     "(SELECT id_user FROM utilisateur WHERE NOT email_verifie)"
                 )
             )
+        for table, colonne, cle in CODES_PUBLICS:
+            if colonne not in colonnes_existantes.get(table, {colonne}):
+                _donner_des_codes(conn, table, colonne, cle)
+                if table == "groupe":
+                    _reecrire_urls_photo(conn)
         for table, nom in COLONNES_FACULTATIVES:
             if (table, nom) in obligatoires:
                 conn.execute(

@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 
 def _evenement(ctx, **champs):
     corps = {"type": "repetition", "date_debut": "2090-07-05", **champs}
-    r = ctx.client.post(f"/api/groupes/{ctx.id_grp}/evenements", json=corps)
+    r = ctx.client.post(f"/api/groupes/{ctx.code_grp}/evenements", json=corps)
     assert r.status_code == 201, r.text
-    return f"/api/groupes/{ctx.id_grp}/evenements/{r.json()['id_event']}"
+    return f"/api/groupes/{ctx.code_grp}/evenements/{r.json()['code_event']}"
 
 
 def _lire(reponse):
@@ -52,7 +52,7 @@ def test_sans_les_evenements_refuses_ni_ceux_des_autres_groupes(ctx):
     assert _titres(ctx.client.get(mien)) == ["Concert (Nirvana)"]
     ctx.courant["id"] = ctx.ids["Arthur"]
     assert len(_titres(ctx.client.get(mien))) == 2
-    ctx.client.post(f"/api/groupes/{ctx.id_grp}/quitter")
+    ctx.client.post(f"/api/groupes/{ctx.code_grp}/quitter")
     assert _titres(ctx.client.get(mien)) == []
 
 
@@ -122,7 +122,7 @@ def test_jeton_masque_dans_les_journaux(chemin):
 
 def test_refuse_une_date_extreme(ctx):
     r = ctx.client.post(
-        f"/api/groupes/{ctx.id_grp}/evenements",
+        f"/api/groupes/{ctx.code_grp}/evenements",
         json={"type": "concert", "date_debut": "9999-12-31", "toute_journee": True},
     )
     assert r.status_code == 422

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.activite import noter
 from backend.database import DbSession
-from backend.evenements import get_evenement
+from backend.evenements import IdEvenement, get_evenement
 from backend.models import (
     Equipement,
     EvenementEquipement,
@@ -19,12 +19,13 @@ from backend.models import (
 from backend.permissions import (
     GESTIONNAIRES,
     GestionnaireMembership,
+    IdGroupe,
     Membership,
     get_membre,
 )
 from backend.schemas import MaterielAjoutIn, MaterielOut, MaterielUpdate, MusicienOut
 
-router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["évènements"])
+router = APIRouter(prefix="/api/groupes/{code_grp}", tags=["évènements"])
 
 
 def _materiel(db: Session, id_grp: int, id_event: int) -> list[MaterielOut]:
@@ -104,22 +105,22 @@ def _equipement_disponible(db: Session, id_grp: int, id_equipement: int) -> bool
     )
 
 
-@router.get("/evenements/{id_event}/materiel", response_model=list[MaterielOut])
+@router.get("/evenements/{code_event}/materiel", response_model=list[MaterielOut])
 def lire_materiel(
-    id_grp: int, id_event: int, _membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_event: IdEvenement, _membership: Membership, db: DbSession
 ) -> list[MaterielOut]:
     get_evenement(db, id_grp, id_event)
     return _materiel(db, id_grp, id_event)
 
 
 @router.post(
-    "/evenements/{id_event}/materiel",
+    "/evenements/{code_event}/materiel",
     response_model=list[MaterielOut],
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_materiel(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     data: MaterielAjoutIn,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -153,11 +154,12 @@ def _get_ligne(db: Session, id_event: int, id_equipement: int) -> EvenementEquip
 
 
 @router.patch(
-    "/evenements/{id_event}/materiel/{id_equipement}", response_model=list[MaterielOut]
+    "/evenements/{code_event}/materiel/{id_equipement}",
+    response_model=list[MaterielOut],
 )
 def cocher_materiel(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     id_equipement: int,
     data: MaterielUpdate,
     membership: Membership,
@@ -188,11 +190,12 @@ def cocher_materiel(
 
 
 @router.delete(
-    "/evenements/{id_event}/materiel/{id_equipement}", response_model=list[MaterielOut]
+    "/evenements/{code_event}/materiel/{id_equipement}",
+    response_model=list[MaterielOut],
 )
 def retirer_materiel(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     id_equipement: int,
     membership: GestionnaireMembership,
     db: DbSession,

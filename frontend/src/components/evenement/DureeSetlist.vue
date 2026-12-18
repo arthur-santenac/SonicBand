@@ -36,7 +36,7 @@ import { useAuthStore } from '@/stores/auth'
 import { bilanSetlist, formatDuree } from '@/utils/duree'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   evenement: { type: Object, required: true },
   setlist: { type: Array, required: true },
   estAdmin: { type: Boolean, default: false },
@@ -52,7 +52,7 @@ async function changer({ target }) {
     const champs = { duree_visee: target.value === '' ? null : Number(target.value) }
     emit(
       'maj',
-      await evenementsApi.modifier(auth.token, props.idGrp, props.evenement.id_event, champs),
+      await evenementsApi.modifier(auth.token, props.codeGrp, props.evenement.code_event, champs),
     )
   })
   if (!ok) target.value = props.evenement.duree_visee ?? ''

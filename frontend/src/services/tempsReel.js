@@ -1,6 +1,6 @@
 // Connexion temps réel avec le serveur (voir backend/temps_reel.py).
 //
-// Le serveur envoie { type: 'maj', id_grp } dès qu'une donnée change. Les pages abonnées
+// Le serveur envoie { type: 'maj', code_grp } dès qu'une donnée change. Les pages abonnées
 // (voir composables/useTempsReel.js) rechargent alors ce qu'elles affichent, sans
 // recharger la page. Si la connexion tombe, elle est rétablie automatiquement, puis
 // tout est rechargé une fois pour rattraper ce qui a pu changer entre-temps.
@@ -77,7 +77,7 @@ function ouvrir() {
         if (ws.readyState === WebSocket.OPEN) ws.send('ping')
       }, INTERVALLE_PING)
       // Après une coupure, on a pu manquer des changements : on recharge tout.
-      if (dejaConnecte) prevenir({ type: 'maj', id_grp: null })
+      if (dejaConnecte) prevenir({ type: 'maj', code_grp: null })
       dejaConnecte = true
     } else if (evenement.type === 'maj') {
       prevenir(evenement)

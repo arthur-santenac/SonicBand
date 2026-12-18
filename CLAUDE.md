@@ -48,7 +48,7 @@ La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), 
 5. **Schéma de la base** : un changement touche plusieurs fichiers, sans perte de données (voir « Architecture backend »).
 6. **Suppressions** : PostgreSQL supprime les données liées (`ON DELETE CASCADE`). Toute nouvelle clé étrangère doit avoir sa règle `ON DELETE`, dans `init.sql` et dans `models.py`.
 7. **Fichiers binaires** : colonne `deferred`, jamais chargée dans une liste. Limites vérifiées côté serveur : 10 pièces jointes par morceau, 10 Mo par pièce jointe, 5 Mo pour la photo d'un groupe.
-8. **Temps réel** : la notification ne contient que `{"type": "maj", "id_grp": …}`, jamais de données.
+8. **Temps réel** : la notification ne contient que `{"type": "maj", "code_grp": …}`, jamais de données.
 9. **SQL** : toujours via SQLAlchemy (`select()`, paramètres). Jamais de f-string dans une requête ; seule exception, le DDL de `migrations.py`, construit à partir de constantes du code.
 10. **Secrets** : ils viennent de `.env` ou des variables d'environnement. Ne jamais lire ni modifier `.env`, ne jamais committer de secret. Les valeurs par défaut de `config.py` et `docker-compose.yml` ne servent qu'au développement.
 
@@ -65,7 +65,7 @@ La CI (`.github/workflows/ci.yml`) lance pytest (sur un service `postgres:16`), 
 
 Un module par domaine (`groupes`, `fonctions`, `evenements`, `materiel`, `disponibilites`, `suggestions`, `repertoires`, `equipements`, `notifications`, `calendrier`, `auth`, `comptes`, `google`), chacun avec son routeur, ses requêtes et sa logique métier. Il n'y a pas de couche service. Les schémas Pydantic sont tous dans `schemas.py`.
 
-**Autorisations** : elles passent par les dépendances de `permissions.py`. Les routes sous `/api/groupes/{id_grp}` prennent `Membership` (tout membre) ou `GestionnaireMembership` (admins seulement). Il faut aussi vérifier qu'un objet imbriqué appartient bien au groupe : c'est le rôle des fonctions `_get_*`.
+**Autorisations** : elles passent par les dépendances de `permissions.py`. Les routes sous `/api/groupes/{code_grp}` prennent `Membership` (tout membre) ou `GestionnaireMembership` (admins seulement). Dans les adresses, groupes et évènements sont désignés par leur code public (`code_grp`, `code_event` : 10 lettres et chiffres aléatoires, `codes_publics.py`), jamais par leur id : les dépendances `IdGroupe` (`permissions.py`) et `IdEvenement` (`evenements.py`) le traduisent en id, ou répondent 404. Les autres ids imbriqués (répertoire, morceau, membre…) restent numériques. Il faut aussi vérifier qu'un objet imbriqué appartient bien au groupe : c'est le rôle des fonctions `_get_*`.
 
 **Changer le schéma** touche plusieurs endroits, car il n'y a pas d'Alembic :
 - `models.py`
@@ -83,7 +83,7 @@ Un module par domaine (`groupes`, `fonctions`, `evenements`, `materiel`, `dispon
 
 ## Temps réel (backend et frontend)
 
-`MiddlewareTempsReel` (`temps_reel.py`) diffuse `{type: 'maj', id_grp}` sur le WebSocket `/api/temps-reel` après chaque POST/PUT/PATCH/DELETE réussi sous `/api/` (sauf `/api/notifications` et `/api/auth/`, hors `/api/auth/nom`). Les routes n'ont rien à faire. `id_grp` est extrait du chemin `/api/groupes/{id}` ; la notification ne part alors qu'aux membres du groupe et aux invités en attente (calculés avant et après la requête). Sinon il est nul, ce qui veut dire « concerne tout le monde ». Une connexion dont la session est fermée (version changée, compte supprimé, jeton expiré) est coupée en 1008. Les clients rechargent ensuite via l'API. Les connexions sont gardées en mémoire du processus : cela ne marche qu'avec un seul worker. La tâche de fond des rappels (`rappels.py`, lancée dans le `lifespan`) le suppose aussi.
+`MiddlewareTempsReel` (`temps_reel.py`) diffuse `{type: 'maj', code_grp}` sur le WebSocket `/api/temps-reel` après chaque POST/PUT/PATCH/DELETE réussi sous `/api/` (sauf `/api/notifications` et `/api/auth/`, hors `/api/auth/nom`). Les routes n'ont rien à faire. `code_grp` est extrait du chemin `/api/groupes/{code_grp}` ; la notification ne part alors qu'aux membres du groupe et aux invités en attente (calculés avant et après la requête). Sinon il est nul, ce qui veut dire « concerne tout le monde ». Une connexion dont la session est fermée (version changée, compte supprimé, jeton expiré) est coupée en 1008. Les clients rechargent ensuite via l'API. Les connexions sont gardées en mémoire du processus : cela ne marche qu'avec un seul worker. La tâche de fond des rappels (`rappels.py`, lancée dans le `lifespan`) le suppose aussi.
 
 L'onglet à l'origine de la modification n'est pas prévenu, grâce à l'en-tête `X-Client-Id` posé par `services/api.js`. Il doit donc mettre à jour son propre état après une modification.
 

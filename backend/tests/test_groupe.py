@@ -8,6 +8,7 @@ def test_groupe_table_name():
 def test_groupe_columns():
     assert set(Groupe.__table__.columns.keys()) == {
         "id_grp",
+        "code_grp",
         "nom_grp",
         "description_grp",
         "url_photo",

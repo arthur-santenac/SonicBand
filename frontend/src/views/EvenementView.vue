@@ -1,7 +1,10 @@
 <template>
   <PageGroupe onglet="apercu">
     <main class="main-content ev-page">
-      <RouterLink class="back-link no-print" :to="{ name: 'group', params: { id: idGrp } }">
+      <RouterLink
+        class="back-link no-print"
+        :to="{ name: 'group', params: { groupe: route.params.groupe } }"
+      >
         ‹ Retour à l'aperçu
       </RouterLink>
 
@@ -54,22 +57,26 @@
         <BaseAlerte v-if="erreurEtat" class="no-print">{{ erreurEtat }}</BaseAlerte>
         <SetlistEvenement
           v-if="section === 'setlist'"
-          :id-grp="idGrp"
+          :code-grp="codeGrp"
           :evenement="evenement"
           :est-admin="estAdmin"
           @maj="evenement = $event"
         />
         <MaterielEvenement
           v-else-if="section === 'materiel'"
-          :id-grp="idGrp"
+          :code-grp="codeGrp"
           :evenement="evenement"
           :est-admin="estAdmin"
           @maj="recharger"
         />
-        <FeuilleDeRoute v-else-if="section === 'feuille'" :id-grp="idGrp" :evenement="evenement" />
+        <FeuilleDeRoute
+          v-else-if="section === 'feuille'"
+          :code-grp="codeGrp"
+          :evenement="evenement"
+        />
         <InfosEvenement
           v-else
-          :id-grp="idGrp"
+          :code-grp="codeGrp"
           :evenement="evenement"
           :est-admin="estAdmin"
           @maj="evenement = $event"
@@ -81,7 +88,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
 import PageGroupe from '@/components/PageGroupe.vue'
 import EtatConcert from '@/components/evenement/EtatConcert.vue'
@@ -94,6 +101,7 @@ import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { useAuthStore } from '@/stores/auth'
+import { codeDe, segment } from '@/utils/adresses'
 import {
   libelleDateLongue,
   libelleHoraire,
@@ -110,8 +118,10 @@ const SECTIONS = [
 ]
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
-const { idGrp, estAdmin } = useGroupeCourant()
+const { codeGrp, estAdmin } = useGroupeCourant()
+const codeEvent = computed(() => codeDe(route.params.evenement))
 
 const section = computed(() => route.params.section)
 
@@ -131,21 +141,21 @@ const sousTitre = computed(() => {
 // Si un rechargement échoue, l'évènement déjà affiché reste à l'écran sous le message
 // d'erreur, sauf s'il n'existe plus (404).
 async function recharger() {
-  const { idEvent } = route.params
+  const code = codeEvent.value
   try {
-    const data = await evenementsApi.detail(auth.token, idGrp.value, idEvent)
-    if (idEvent !== route.params.idEvent) return
+    const data = await evenementsApi.detail(auth.token, codeGrp.value, code)
+    if (code !== codeEvent.value) return
     evenement.value = data
     erreur.value = ''
   } catch (err) {
-    if (idEvent !== route.params.idEvent) return
+    if (code !== codeEvent.value) return
     if (err.status === 404) evenement.value = null
     erreur.value = err.message
   }
 }
 
 watch(
-  () => [route.params.id, route.params.idEvent],
+  () => [codeGrp.value, codeEvent.value],
   () => {
     evenement.value = null
     erreur.value = ''
@@ -155,14 +165,31 @@ watch(
 )
 
 // Temps réel : titre, horaires, présences et infos suivent les changements des autres.
-useTempsReel(recharger, { idGrp })
+useTempsReel(recharger, { codeGrp })
+
+// Titre changé : l'adresse prend le nouveau titre, sans recharger la page.
+watch(
+  () => {
+    const ev = evenement.value
+    return [ev?.code_event === codeEvent.value && segment(ev.titre, ev.code_event), route.params]
+  },
+  ([attendu]) => {
+    if (!attendu || route.name !== 'event' || route.params.evenement === attendu) return
+    router.replace({
+      name: 'event',
+      params: { ...route.params, evenement: attendu },
+      query: route.query,
+      hash: route.hash,
+    })
+  },
+)
 
 const { enCours, erreur: erreurEtat, lancer } = useAction()
 const changerEtat = (etat) =>
   lancer(async () => {
-    const { id_event } = evenement.value
-    const maj = await evenementsApi.modifier(auth.token, idGrp.value, id_event, { etat })
-    if (evenement.value?.id_event === id_event) evenement.value = maj
+    const { code_event } = evenement.value
+    const maj = await evenementsApi.modifier(auth.token, codeGrp.value, code_event, { etat })
+    if (evenement.value?.code_event === code_event) evenement.value = maj
   })
 
 function imprimer() {

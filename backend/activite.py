@@ -13,10 +13,10 @@ from sqlalchemy.orm import Session
 
 from backend.database import DbSession
 from backend.models import Activite, Utilisateur
-from backend.permissions import Membership
+from backend.permissions import IdGroupe, Membership
 from backend.schemas import ActiviteOut
 
-router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["activité"])
+router = APIRouter(prefix="/api/groupes/{code_grp}", tags=["activité"])
 
 # La même action sur le même élément, par la même personne, ne fait qu'une ligne.
 REGROUPEMENT = timedelta(minutes=30)
@@ -53,7 +53,7 @@ def noter(
 
 @router.get("/activites", response_model=list[ActiviteOut])
 def lister_activites(
-    id_grp: int,
+    id_grp: IdGroupe,
     _membership: Membership,
     db: DbSession,
     decalage: Annotated[int, Query(ge=0)] = 0,

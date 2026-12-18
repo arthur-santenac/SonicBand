@@ -3,7 +3,7 @@ from sqlalchemy import text
 
 
 def _roles(ctx):
-    data = ctx.client.get(f"/api/groupes/{ctx.id_grp}/membres").json()
+    data = ctx.client.get(f"/api/groupes/{ctx.code_grp}/membres").json()
     return {m["nom_user"]: m["role"] for m in data["membres"]}
 
 
@@ -14,7 +14,8 @@ def test_le_createur_est_admin(ctx):
 
 def test_un_admin_peut_nommer_un_membre_admin(ctx):
     r = ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
+        json={"role": "admin"},
     )
     assert r.status_code == 200
     assert r.json()["role"] == "admin"
@@ -23,13 +24,14 @@ def test_un_admin_peut_nommer_un_membre_admin(ctx):
     ctx.courant["id"] = ctx.ids["Arthur"]
     assert (
         ctx.client.post(
-            f"/api/groupes/{ctx.id_grp}/invitations", json={"email": "kurt@example.com"}
+            f"/api/groupes/{ctx.code_grp}/invitations",
+            json={"email": "kurt@example.com"},
         ).status_code
         == 201
     )
     assert (
         ctx.client.patch(
-            f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Louis']}",
+            f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Louis']}",
             json={"role": "admin"},
         ).status_code
         == 200
@@ -39,14 +41,15 @@ def test_un_admin_peut_nommer_un_membre_admin(ctx):
 def test_un_membre_ne_peut_pas_changer_les_roles(ctx):
     ctx.courant["id"] = ctx.ids["Arthur"]
     r = ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
+        json={"role": "admin"},
     )
     assert r.status_code == 403
 
 
 def test_role_inconnu_refuse(ctx):
     r = ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}",
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
         json={"role": "super_admin"},
     )
     assert r.status_code == 422
@@ -54,15 +57,18 @@ def test_role_inconnu_refuse(ctx):
 
 def test_le_groupe_garde_au_moins_un_admin(ctx):
     r = ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Paul']}", json={"role": "membre"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Paul']}",
+        json={"role": "membre"},
     )
     assert r.status_code == 409
 
     ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
+        json={"role": "admin"},
     )
     r = ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Paul']}", json={"role": "membre"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Paul']}",
+        json={"role": "membre"},
     )
     assert r.status_code == 200
     assert _roles(ctx)["Paul"] == "membre"
@@ -70,17 +76,18 @@ def test_le_groupe_garde_au_moins_un_admin(ctx):
 
 def test_un_admin_retire_un_autre_admin_mais_pas_lui_meme(ctx):
     ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
+        json={"role": "admin"},
     )
     assert (
         ctx.client.delete(
-            f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Paul']}"
+            f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Paul']}"
         ).status_code
         == 403
     )
     assert (
         ctx.client.delete(
-            f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}"
+            f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}"
         ).status_code
         == 204
     )
@@ -107,7 +114,7 @@ def test_migration_convertit_super_admin_en_admin(ctx):
 
 
 def test_role_ou_retrait_d_un_musicien_hors_du_groupe(ctx):
-    url = f"/api/groupes/{ctx.id_grp}/membres/999"
+    url = f"/api/groupes/{ctx.code_grp}/membres/999"
     for r in (ctx.client.patch(url, json={"role": "admin"}), ctx.client.delete(url)):
         assert r.status_code == 404
         assert r.json()["detail"] == "Ce musicien ne fait pas partie du groupe."

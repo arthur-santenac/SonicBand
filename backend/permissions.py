@@ -5,8 +5,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
+from backend.codes_publics import LONGUEUR_CODE
 from backend.database import DbSession
-from backend.models import UtilisateurGroupe
+from backend.models import Groupe, UtilisateurGroupe
 
 ADMIN = "admin"
 MEMBRE = "membre"
@@ -16,8 +17,29 @@ ROLES = (ADMIN, MEMBRE)
 GESTIONNAIRES = {ADMIN}
 
 
+GROUPE_INTROUVABLE = "Groupe introuvable."
+
+
+def id_du_groupe(
+    code_grp: Annotated[str, Path(max_length=LONGUEUR_CODE)],
+    _user: CurrentUser,
+    db: DbSession,
+) -> int:
+    """Id du groupe désigné par le code public de l'adresse, ou 404.
+
+    L'utilisateur est identifié d'abord : sans jeton valide, c'est 401.
+    """
+    id_grp = db.scalar(select(Groupe.id_grp).where(Groupe.code_grp == code_grp))
+    if id_grp is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, GROUPE_INTROUVABLE)
+    return id_grp
+
+
+IdGroupe = Annotated[int, Depends(id_du_groupe)]
+
+
 def get_membership(
-    id_grp: Annotated[int, Path()],
+    id_grp: IdGroupe,
     user: CurrentUser,
     db: DbSession,
 ) -> UtilisateurGroupe:
@@ -28,7 +50,7 @@ def get_membership(
         )
     )
     if membership is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Groupe introuvable.")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, GROUPE_INTROUVABLE)
     return membership
 
 

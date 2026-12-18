@@ -5,7 +5,7 @@
       v-for="tab in TABS"
       :key="tab.id"
       :type="tab.route ? undefined : 'button'"
-      :to="tab.route ? { name: tab.route, params: { id: idGrp } } : undefined"
+      :to="tab.route ? { name: tab.route, params: { groupe: segmentGrp } } : undefined"
       class="tab"
       :class="{ active: tab.id === activeTab }"
       @click="tab.route ? undefined : $emit('select', tab.id)"
@@ -32,7 +32,8 @@
 import { RouterLink } from 'vue-router'
 
 defineProps({
-  idGrp: { type: [Number, String], required: true },
+  // Segment du groupe dans l'adresse (<nom>-<code>).
+  segmentGrp: { type: String, required: true },
   activeTab: { type: String, required: true },
 })
 

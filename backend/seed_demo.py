@@ -985,7 +985,7 @@ def seed_demo_data() -> bool:
         version = int(datetime.now().timestamp() * 1000)
         for nom, groupe in groupes.items():
             type_mime, contenu = _photo_groupe(nom)
-            groupe.url_photo = f"/api/groupes/{groupe.id_grp}/photo?v={version}"
+            groupe.url_photo = f"/api/groupes/{groupe.code_grp}/photo?v={version}"
             db.add(
                 GroupePhoto(id_grp=groupe.id_grp, type_mime=type_mime, contenu=contenu)
             )

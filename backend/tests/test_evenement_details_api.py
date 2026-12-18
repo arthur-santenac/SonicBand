@@ -20,7 +20,7 @@ def _jour(n):
 
 
 def _url(ctx, suite=""):
-    return f"/api/groupes/{ctx.id_grp}{suite}"
+    return f"/api/groupes/{ctx.code_grp}{suite}"
 
 
 def _creer(ctx, **data):
@@ -82,7 +82,7 @@ def test_evenement_autre_sans_nom_refuse(ctx):
 
 def test_heure_d_arrivee(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}")
+    url = _url(ctx, f"/evenements/{ev['code_event']}")
     r = ctx.client.patch(url, json={"heure_arrivee": "18:30"})
     assert r.status_code == 200, r.text
     assert ctx.client.get(url).json()["heure_arrivee"] == "18:30"
@@ -92,7 +92,7 @@ def test_heure_d_arrivee(ctx):
 
 def test_un_admin_ajoute_modifie_et_retire_des_infos(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/infos")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/infos")
     assert ev["infos"] == []
 
     r = ctx.client.post(
@@ -115,7 +115,7 @@ def test_un_admin_ajoute_modifie_et_retire_des_infos(ctx):
     r = ctx.client.delete(f"{url}/{logement}")
     assert r.status_code == 200
     assert [i["titre"] for i in r.json()["infos"]] == ["Tenue"]
-    detail = ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}")).json()
+    detail = ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}")).json()
     assert [i["titre"] for i in detail["infos"]] == ["Tenue"]
     # Les infos sont aussi dans la liste des évènements (Aperçu).
     liste = ctx.client.get(_url(ctx, "/evenements")).json()
@@ -124,7 +124,7 @@ def test_un_admin_ajoute_modifie_et_retire_des_infos(ctx):
 
 def test_info_sans_titre_refusee(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/infos")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/infos")
     assert (
         ctx.client.post(url, json={"titre": "  ", "description": "x"}).status_code
         == 422
@@ -135,22 +135,22 @@ def test_info_sans_titre_refusee(ctx):
 def test_info_d_un_autre_evenement_introuvable(ctx):
     ev1, ev2 = _creer(ctx), _creer(ctx)
     r = ctx.client.post(
-        _url(ctx, f"/evenements/{ev1['id_event']}/infos"), json={"titre": "Repas"}
+        _url(ctx, f"/evenements/{ev1['code_event']}/infos"), json={"titre": "Repas"}
     )
     id_info = r.json()["infos"][0]["id_info"]
-    autre = _url(ctx, f"/evenements/{ev2['id_event']}/infos/{id_info}")
+    autre = _url(ctx, f"/evenements/{ev2['code_event']}/infos/{id_info}")
     assert ctx.client.delete(autre).status_code == 404
     assert ctx.client.put(autre, json={"titre": "X"}).status_code == 404
 
 
 def test_un_membre_lit_les_infos_mais_ne_les_modifie_pas(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/infos")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/infos")
     id_info = ctx.client.post(
         url, json={"titre": "Repas", "description": "Pizza"}
     ).json()["infos"][0]["id_info"]
     _en(ctx, "Arthur")
-    detail = ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}"))
+    detail = ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}"))
     assert detail.status_code == 200
     assert detail.json()["infos"][0]["description"] == "Pizza"
     assert ctx.client.post(url, json={"titre": "Hôtel"}).status_code == 403
@@ -159,14 +159,14 @@ def test_un_membre_lit_les_infos_mais_ne_les_modifie_pas(ctx):
     )
     assert ctx.client.delete(f"{url}/{id_info}").status_code == 403
     r = ctx.client.patch(
-        _url(ctx, f"/evenements/{ev['id_event']}"), json={"heure_arrivee": "18:00"}
+        _url(ctx, f"/evenements/{ev['code_event']}"), json={"heure_arrivee": "18:00"}
     )
     assert r.status_code == 403
 
 
 def test_modifier_horaires_lieu_et_nom(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}")
+    url = _url(ctx, f"/evenements/{ev['code_event']}")
     r = ctx.client.patch(
         url, json={"heure_debut": "20:00", "heure_fin": "22:30", "lieu": "Le Trabendo"}
     )
@@ -179,7 +179,7 @@ def test_modifier_horaires_lieu_et_nom(ctx):
     )
 
     autre = _creer(ctx, type="autre", titre="Photos")
-    url = _url(ctx, f"/evenements/{autre['id_event']}")
+    url = _url(ctx, f"/evenements/{autre['code_event']}")
     assert (
         ctx.client.patch(url, json={"titre": "Shooting photo"}).json()["titre"]
         == "Shooting photo"
@@ -189,7 +189,7 @@ def test_modifier_horaires_lieu_et_nom(ctx):
 
 def test_setlist_ajouter_ordonner_retirer(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/setlist")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/setlist")
     _, lithium = _morceau(ctx, "Lithium")
     _, polly = _morceau(ctx, "Polly", "Acoustique")
     _, breed = _morceau(ctx, "Breed")
@@ -201,7 +201,9 @@ def test_setlist_ajouter_ordonner_retirer(ctx):
     assert [m["position"] for m in setlist] == [1, 2, 3]
     assert setlist[1]["repertoires"] == ["Acoustique"]
     assert (
-        ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}")).json()["nb_morceaux"]
+        ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}")).json()[
+            "nb_morceaux"
+        ]
         == 3
     )
 
@@ -223,22 +225,22 @@ def test_setlist_pour_une_repetition(ctx):
     ev = _creer(ctx, type="repetition", lieu="Studio Nord")
     _, song = _morceau(ctx, "Lithium")
     r = ctx.client.post(
-        _url(ctx, f"/evenements/{ev['id_event']}/setlist"), json={"id_song": song}
+        _url(ctx, f"/evenements/{ev['code_event']}/setlist"), json={"id_song": song}
     )
     assert r.status_code == 201
 
 
 def test_setlist_reservee_aux_morceaux_du_groupe_et_aux_admins(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/setlist")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/setlist")
     _, song = _morceau(ctx, "Lithium")
 
     autre = ctx.client.post("/api/groupes", json={"nom": "Oasis"}).json()
     rep = ctx.client.post(
-        f"/api/groupes/{autre['id_grp']}/repertoires", json={"nom_rep": "Brit"}
+        f"/api/groupes/{autre['code_grp']}/repertoires", json={"nom_rep": "Brit"}
     ).json()
     wonderwall = ctx.client.post(
-        f"/api/groupes/{autre['id_grp']}/repertoires/{rep['id_rep']}/morceaux",
+        f"/api/groupes/{autre['code_grp']}/repertoires/{rep['id_rep']}/morceaux",
         json={"titre_song": "Wonderwall"},
     ).json()
     assert (
@@ -254,11 +256,12 @@ def test_un_morceau_supprime_du_repertoire_quitte_la_setlist(ctx):
     ev = _creer(ctx)
     id_rep, song = _morceau(ctx, "Lithium")
     ctx.client.post(
-        _url(ctx, f"/evenements/{ev['id_event']}/setlist"), json={"id_song": song}
+        _url(ctx, f"/evenements/{ev['code_event']}/setlist"), json={"id_song": song}
     )
     ctx.client.delete(_url(ctx, f"/repertoires/{id_rep}/morceaux/{song}"))
     assert (
-        ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}/setlist")).json() == []
+        ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}/setlist")).json()
+        == []
     )
 
 
@@ -274,7 +277,7 @@ def _equipement_perso(ctx, nom, qui):
 
 def test_materiel_du_groupe_et_des_membres(ctx):
     ev = _creer(ctx, type="repetition")
-    url = _url(ctx, f"/evenements/{ev['id_event']}/materiel")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/materiel")
     table = ctx.client.post(
         _url(ctx, "/equipements"), json={"nom_equipement": "Table de mixage"}
     ).json()
@@ -295,7 +298,7 @@ def test_materiel_du_groupe_et_des_membres(ctx):
     ]
     assert ctx.client.post(url, json={"id_equipement": basse}).status_code == 409
     assert (
-        ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}")).json()[
+        ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}")).json()[
             "nb_equipements"
         ]
         == 2
@@ -308,7 +311,7 @@ def test_materiel_du_groupe_et_des_membres(ctx):
 
 def test_materiel_reserve_au_groupe_et_aux_admins(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/materiel")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/materiel")
     with Session(ctx.engine) as db:
         intrus = Utilisateur(
             nom_user="Intrus", email_user="intrus@example.test", mdp_hash="h"
@@ -327,7 +330,7 @@ def test_materiel_reserve_au_groupe_et_aux_admins(ctx):
 
 def test_le_materiel_disparait_avec_son_proprietaire(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/materiel")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/materiel")
     basse = _equipement_perso(ctx, "Basse", "Arthur")
     batterie = _equipement_perso(ctx, "Batterie", "Louis")
     table = ctx.client.post(
@@ -354,15 +357,15 @@ def test_le_materiel_disparait_avec_son_proprietaire(ctx):
 def test_supprimer_le_groupe_vide_setlists_materiel_et_infos(ctx):
     ev = _creer(ctx)
     ctx.client.post(
-        _url(ctx, f"/evenements/{ev['id_event']}/infos"), json={"titre": "Repas"}
+        _url(ctx, f"/evenements/{ev['code_event']}/infos"), json={"titre": "Repas"}
     )
     _, song = _morceau(ctx, "Lithium")
     ctx.client.post(
-        _url(ctx, f"/evenements/{ev['id_event']}/setlist"), json={"id_song": song}
+        _url(ctx, f"/evenements/{ev['code_event']}/setlist"), json={"id_song": song}
     )
     basse = _equipement_perso(ctx, "Basse", "Arthur")
     ctx.client.post(
-        _url(ctx, f"/evenements/{ev['id_event']}/materiel"),
+        _url(ctx, f"/evenements/{ev['code_event']}/materiel"),
         json={"id_equipement": basse},
     )
     assert ctx.client.delete(_url(ctx)).status_code == 204
@@ -386,7 +389,7 @@ def test_migration_ajoute_setlist_et_infos(ctx):
     assert "heure_arrivee" in {c["name"] for c in inspecteur.get_columns("evenement")}
     ev = _creer(ctx)
     r = ctx.client.post(
-        _url(ctx, f"/evenements/{ev['id_event']}/infos"), json={"titre": "Repas"}
+        _url(ctx, f"/evenements/{ev['code_event']}/infos"), json={"titre": "Repas"}
     )
     assert r.status_code == 201
 
@@ -421,21 +424,23 @@ def test_migration_transforme_les_anciennes_infos_en_infos_libres(ctx):
         "transport_event",
         "remarques_event",
     }
-    infos = ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}")).json()["infos"]
+    infos = ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}")).json()["infos"]
     assert [(i["titre"], i["description"]) for i in infos] == [
         ("Logement", "Hôtel Ibis"),
         ("Contact sur place", "Julie"),
     ]
     mettre_a_jour_schema(ctx.engine)
     assert (
-        len(ctx.client.get(_url(ctx, f"/evenements/{ev['id_event']}")).json()["infos"])
+        len(
+            ctx.client.get(_url(ctx, f"/evenements/{ev['code_event']}")).json()["infos"]
+        )
         == 2
     )
 
 
 def test_ajouter_un_repertoire_entier(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/setlist")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/setlist")
     rock, lithium = _morceau(ctx, "Lithium")
     _, breed = _morceau(ctx, "Breed")
     jazz, valerie = _morceau(ctx, "Valerie", "Jazz")
@@ -461,11 +466,11 @@ def test_ajouter_un_repertoire_entier(ctx):
 
 def test_ajouter_un_repertoire_droits_et_groupe(ctx):
     ev = _creer(ctx)
-    url = _url(ctx, f"/evenements/{ev['id_event']}/setlist")
+    url = _url(ctx, f"/evenements/{ev['code_event']}/setlist")
     rock, _ = _morceau(ctx, "Lithium")
     autre = ctx.client.post("/api/groupes", json={"nom": "Oasis"}).json()
     rep = ctx.client.post(
-        f"/api/groupes/{autre['id_grp']}/repertoires", json={"nom_rep": "Brit"}
+        f"/api/groupes/{autre['code_grp']}/repertoires", json={"nom_rep": "Brit"}
     ).json()
     assert ctx.client.post(f"{url}/repertoires/{rep['id_rep']}").status_code == 404
     _en(ctx, "Arthur")

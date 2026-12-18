@@ -1,15 +1,15 @@
 import { apiFetch } from '@/services/api'
 
 export const equipementsApi = {
-  duGroupe: (token, idGrp) => apiFetch(`/api/groupes/${idGrp}/equipements`, { token }),
-  ajouterAuGroupe: (token, idGrp, nomEquipement) =>
-    apiFetch(`/api/groupes/${idGrp}/equipements`, {
+  duGroupe: (token, codeGrp) => apiFetch(`/api/groupes/${codeGrp}/equipements`, { token }),
+  ajouterAuGroupe: (token, codeGrp, nomEquipement) =>
+    apiFetch(`/api/groupes/${codeGrp}/equipements`, {
       method: 'POST',
       body: { nom_equipement: nomEquipement },
       token,
     }),
-  retirerDuGroupe: (token, idGrp, idEquipement, options) =>
-    apiFetch(`/api/groupes/${idGrp}/equipements/${idEquipement}`, {
+  retirerDuGroupe: (token, codeGrp, idEquipement, options) =>
+    apiFetch(`/api/groupes/${codeGrp}/equipements/${idEquipement}`, {
       ...options,
       method: 'DELETE',
       token,

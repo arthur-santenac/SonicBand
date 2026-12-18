@@ -78,6 +78,8 @@ CREATE TABLE Utilisateur_Equipement (
 
 CREATE TABLE Groupe (
     id_grp SERIAL PRIMARY KEY,
+    -- Code public (10 lettres et chiffres), utilisé dans les adresses à la place de l'id.
+    code_grp VARCHAR(10) UNIQUE NOT NULL,
     nom_grp VARCHAR(255) NOT NULL,
     description_grp TEXT,
     url_photo VARCHAR(255),
@@ -130,6 +132,8 @@ CREATE TABLE Repertoire (
 
 CREATE TABLE Evenement (
     id_event SERIAL PRIMARY KEY,
+    -- Code public (10 lettres et chiffres), utilisé dans les adresses à la place de l'id.
+    code_event VARCHAR(10) UNIQUE NOT NULL,
     titre_event VARCHAR(255) NOT NULL,
     type VARCHAR(100),
     date_event DATE,

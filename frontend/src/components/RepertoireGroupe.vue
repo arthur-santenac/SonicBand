@@ -123,8 +123,8 @@ import { catalogueMorceaux, nbMorceauxTexte } from '@/utils/evenements'
 import { enregistrerFichier, verifierFichiers } from '@/utils/fichiers'
 
 const props = defineProps({
-  idGrp: {
-    type: Number,
+  codeGrp: {
+    type: String,
     required: true,
   },
 })
@@ -168,7 +168,7 @@ const {
   charger,
   ignorerEnCours,
 } = useChargement(
-  () => repertoiresApi.lister(auth.token, props.idGrp),
+  () => repertoiresApi.lister(auth.token, props.codeGrp),
   (data) => {
     repertoires.value = data
     if (!repertoireActif.value) idRepertoire.value = data[0]?.id_rep ?? null
@@ -178,7 +178,7 @@ const {
 watch(idRepertoire, () => (nomModifie.value = null))
 
 watch(
-  () => props.idGrp,
+  () => props.codeGrp,
   () => {
     erreur.value = ''
     message.value = ''
@@ -188,7 +188,7 @@ watch(
 )
 
 useTempsReel(() => charger({ silencieux: true }), {
-  idGrp: () => props.idGrp,
+  codeGrp: () => props.codeGrp,
   occupe: () =>
     envoiRepertoire.value ||
     envoiManuel.value ||
@@ -201,7 +201,11 @@ function creerRepertoire() {
   if (!nouveauNom.value.trim()) return
   message.value = ''
   lancerCreation(async () => {
-    const repertoire = await repertoiresApi.creer(auth.token, props.idGrp, nouveauNom.value.trim())
+    const repertoire = await repertoiresApi.creer(
+      auth.token,
+      props.codeGrp,
+      nouveauNom.value.trim(),
+    )
     repertoires.value.push(repertoire)
     idRepertoire.value = repertoire.id_rep
     nouveauNom.value = ''
@@ -212,7 +216,7 @@ function creerRepertoire() {
 async function envoyerPiecesJointes(morceau, fichiers) {
   const ajoutees = await repertoiresApi.ajouterPiecesJointes(
     auth.token,
-    props.idGrp,
+    props.codeGrp,
     repertoireActif.value.id_rep,
     morceau.id_song,
     fichiers,
@@ -239,7 +243,7 @@ async function telecharger(morceau, pj) {
   try {
     const blob = await repertoiresApi.telechargerPieceJointe(
       auth.token,
-      props.idGrp,
+      props.codeGrp,
       repertoireActif.value.id_rep,
       morceau.id_song,
       pj.id_pj,
@@ -252,14 +256,21 @@ async function telecharger(morceau, pj) {
 
 function supprimerPieceJointe(morceau, pj) {
   const { token } = auth
-  const { idGrp } = props
+  const { codeGrp } = props
   const idRep = repertoireActif.value.id_rep
   message.value = ''
   supprimerPlusTard({
     cle: `pj-${pj.id_pj}`,
     texte: `${pj.nom_fichier} supprimé.`,
     envoyer: (options) =>
-      repertoiresApi.supprimerPieceJointe(token, idGrp, idRep, morceau.id_song, pj.id_pj, options),
+      repertoiresApi.supprimerPieceJointe(
+        token,
+        codeGrp,
+        idRep,
+        morceau.id_song,
+        pj.id_pj,
+        options,
+      ),
     apres: () => {
       ignorerEnCours()
       for (const m of repertoires.value.flatMap((r) => r.morceaux)) {
@@ -277,7 +288,7 @@ function reutiliserMorceau(existant) {
     await validerSuppression() // il était peut-être en train d'être retiré d'ici
     const morceau = await repertoiresApi.reutiliserMorceau(
       auth.token,
-      props.idGrp,
+      props.codeGrp,
       rep.id_rep,
       existant.id_song,
     )
@@ -293,7 +304,7 @@ function ajouterMorceau(nouveau, fichiers) {
   const titre = nouveau.titre_song
   lancerAjout(async () => {
     const { id_rep: idRep, morceaux } = repertoireActif.value
-    morceaux.push(await repertoiresApi.ajouterMorceau(auth.token, props.idGrp, idRep, nouveau))
+    morceaux.push(await repertoiresApi.ajouterMorceau(auth.token, props.codeGrp, idRep, nouveau))
     formulaire.value?.vider()
     if (fichiers.length > 0) {
       try {
@@ -316,7 +327,7 @@ function appliquerModification(morceau, champs) {
   return lancerModification(async () => {
     const maj = await repertoiresApi.modifierMorceau(
       auth.token,
-      props.idGrp,
+      props.codeGrp,
       idRep,
       morceau.id_song,
       champs,
@@ -350,7 +361,7 @@ function renommer() {
   lancerRepertoire(async () => {
     const maj = await repertoiresApi.renommer(
       auth.token,
-      props.idGrp,
+      props.codeGrp,
       rep.id_rep,
       nomModifie.value.trim(),
     )
@@ -371,7 +382,7 @@ async function supprimerRepertoire() {
   message.value = ''
   lancerRepertoire(async () => {
     await validerSuppression()
-    await repertoiresApi.supprimer(auth.token, props.idGrp, rep.id_rep)
+    await repertoiresApi.supprimer(auth.token, props.codeGrp, rep.id_rep)
     ignorerEnCours()
     repertoires.value = repertoires.value.filter((r) => r.id_rep !== rep.id_rep)
     idRepertoire.value = repertoires.value[0]?.id_rep ?? null
@@ -381,14 +392,14 @@ async function supprimerRepertoire() {
 
 function retirerMorceau(morceau) {
   const { token } = auth
-  const { idGrp } = props
+  const { codeGrp } = props
   const idRep = repertoireActif.value.id_rep
   message.value = ''
   supprimerPlusTard({
     cle: `morceau-${idRep}-${morceau.id_song}`,
     texte: `${morceau.titre_song} retiré du répertoire.`,
     envoyer: (options) =>
-      repertoiresApi.retirerMorceau(token, idGrp, idRep, morceau.id_song, options),
+      repertoiresApi.retirerMorceau(token, codeGrp, idRep, morceau.id_song, options),
     apres: () => {
       ignorerEnCours()
       const rep = repertoires.value.find((r) => r.id_rep === idRep)

@@ -45,7 +45,7 @@ import { useAuthStore } from '@/stores/auth'
 import { JOURS_LONGS, couleurHeatmap, degradeHeatmap, formatPlage, toIso } from '@/utils/semaine'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   lundi: { type: Date, required: true },
 })
 const emit = defineEmits(['update:lundi'])
@@ -58,7 +58,7 @@ const { sombre } = useTheme()
 const degrade = computed(() => degradeHeatmap(sombre.value))
 
 const { erreur, charger } = useChargement(
-  () => disponibilitesApi.duGroupe(auth.token, props.idGrp, toIso(props.lundi)),
+  () => disponibilitesApi.duGroupe(auth.token, props.codeGrp, toIso(props.lundi)),
   (data) => {
     membres.value = data.membres
     creneaux.value = data.creneaux
@@ -66,13 +66,13 @@ const { erreur, charger } = useChargement(
 )
 
 watch(
-  () => [props.idGrp, toIso(props.lundi)],
+  () => [props.codeGrp, toIso(props.lundi)],
   () => charger(),
   { immediate: true },
 )
 
 // Temps réel : la carte du groupe suit les dispos des autres membres.
-useTempsReel(() => charger({ silencieux: true }), { idGrp: () => props.idGrp })
+useTempsReel(() => charger({ silencieux: true }), { codeGrp: () => props.codeGrp })
 
 const nomsParId = computed(() => new Map(membres.value.map((m) => [m.id_user, m.nom_user])))
 const nonRenseignes = computed(() => membres.value.filter((m) => !m.renseigne))

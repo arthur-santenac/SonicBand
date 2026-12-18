@@ -50,7 +50,7 @@ import { formatMinutes } from '@/utils/semaine'
 const DUREES = [60, 90, 120, 180, 240, 360]
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   estAdmin: { type: Boolean, default: false },
 })
 const emit = defineEmits(['choisir'])
@@ -59,14 +59,14 @@ const auth = useAuthStore()
 const duree = ref(180)
 const suggestions = ref([])
 const { chargement, erreur, charger } = useChargement(
-  () => disponibilitesApi.suggestions(auth.token, props.idGrp, duree.value),
+  () => disponibilitesApi.suggestions(auth.token, props.codeGrp, duree.value),
   (data) => (suggestions.value = data),
 )
 const recharger = () => charger({ silencieux: true })
 defineExpose({ recharger })
 
-watch([() => props.idGrp, duree], () => charger(), { immediate: true })
-useTempsReel(recharger, { idGrp: () => props.idGrp })
+watch([() => props.codeGrp, duree], () => charger(), { immediate: true })
+useTempsReel(recharger, { codeGrp: () => props.codeGrp })
 </script>
 
 <style scoped>

@@ -58,8 +58,8 @@ def dispo_client(engine, api):
             arthur=arthur.id_user,
             louis=louis.id_user,
             dehors=dehors.id_user,
-            nirvana=nirvana.id_grp,
-            u2=u2.id_grp,
+            nirvana=nirvana.code_grp,
+            u2=u2.code_grp,
         )
 
     api.courant["id"] = ids.paul
@@ -288,9 +288,9 @@ def test_memes_disponibilites_dans_tous_les_groupes(dispo_client):
     client, ids, _ = dispo_client
     ajouter(client, jours=[4], heure_debut="19:00", heure_fin="22:00")
 
-    for id_grp in (ids.nirvana, ids.u2):
+    for code_grp in (ids.nirvana, ids.u2):
         data = client.get(
-            f"/api/groupes/{id_grp}/disponibilites", params={"semaine": SEMAINE}
+            f"/api/groupes/{code_grp}/disponibilites", params={"semaine": SEMAINE}
         ).json()
         assert data["creneaux"] == [
             {

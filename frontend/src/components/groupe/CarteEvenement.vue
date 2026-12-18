@@ -23,10 +23,7 @@
         v-for="lien in LIENS_EVENEMENT"
         :key="lien.section"
         class="btn-outline"
-        :to="{
-          name: 'event',
-          params: { id: idGrp, idEvent: event.id_event, section: lien.section },
-        }"
+        :to="lienEvenement(groupe, event, lien.section)"
       >
         {{ lien.libelle }}
       </RouterLink>
@@ -120,9 +117,10 @@ import {
   listeNoms,
   nbMusiciens,
 } from '@/utils/evenements'
+import { lienEvenement } from '@/utils/adresses'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  groupe: { type: Object, required: true },
   event: { type: Object, required: true },
   estAdmin: { type: Boolean, default: false },
   // Réponse en cours d'envoi.

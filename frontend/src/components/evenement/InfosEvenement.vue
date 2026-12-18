@@ -203,7 +203,7 @@ import {
 } from '@/utils/evenements'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   evenement: { type: Object, required: true },
   estAdmin: { type: Boolean, default: false },
 })
@@ -252,14 +252,14 @@ function enregistrer() {
   lancer(async () => {
     const maj = await evenementsApi.modifier(
       auth.token,
-      props.idGrp,
-      props.evenement.id_event,
+      props.codeGrp,
+      props.evenement.code_event,
       champs,
     )
     Object.assign(form, valeursForm(maj))
     emit('maj', maj)
     succes.value = 'Enregistré. Tous les membres du groupe peuvent le voir.'
-    store.rafraichirGroupe(props.idGrp).catch(() => {})
+    store.rafraichirGroupe(props.codeGrp).catch(() => {})
   })
 }
 
@@ -277,7 +277,7 @@ const appelInfo = (appel) => lancerInfo(async () => emit('maj', await appel()))
 async function ajouter() {
   const info = { titre: nouvelle.titre, description: nouvelle.description }
   const ok = await appelInfo(() =>
-    evenementsApi.ajouterInfo(auth.token, props.idGrp, props.evenement.id_event, info),
+    evenementsApi.ajouterInfo(auth.token, props.codeGrp, props.evenement.code_event, info),
   )
   if (ok) {
     nouvelle.titre = ''
@@ -292,7 +292,7 @@ function modifier(info) {
 async function enregistrerInfo() {
   const { id_info, titre, description } = edition.value
   const ok = await appelInfo(() =>
-    evenementsApi.modifierInfo(auth.token, props.idGrp, props.evenement.id_event, id_info, {
+    evenementsApi.modifierInfo(auth.token, props.codeGrp, props.evenement.code_event, id_info, {
       titre,
       description,
     }),
@@ -302,16 +302,16 @@ async function enregistrerInfo() {
 
 function retirer(info) {
   const { token } = auth
-  const { idGrp } = props
-  const idEvent = props.evenement.id_event
+  const { codeGrp } = props
+  const codeEvent = props.evenement.code_event
   let maj
   supprimerPlusTard({
     cle: `info-${info.id_info}`,
     texte: `Info « ${info.titre} » retirée.`,
     envoyer: async (options) => {
-      maj = await evenementsApi.supprimerInfo(token, idGrp, idEvent, info.id_info, options)
+      maj = await evenementsApi.supprimerInfo(token, codeGrp, codeEvent, info.id_info, options)
     },
-    apres: () => props.evenement.id_event === idEvent && emit('maj', maj),
+    apres: () => props.evenement.code_event === codeEvent && emit('maj', maj),
   })
 }
 </script>

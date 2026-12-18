@@ -10,7 +10,7 @@ WEBP = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 32
 
 
 def _url(ctx):
-    return f"/api/groupes/{ctx.id_grp}/photo"
+    return f"/api/groupes/{ctx.code_grp}/photo"
 
 
 def _envoyer(ctx, contenu, nom="photo.png", type_mime="image/png"):
@@ -35,12 +35,12 @@ def test_admin_ajoute_une_photo_visible_par_les_membres(ctx):
     r = _envoyer(ctx, PNG)
     assert r.status_code == 200
     url = r.json()["url_photo"]
-    assert url.startswith(f"/api/groupes/{ctx.id_grp}/photo?v=")
+    assert url.startswith(f"/api/groupes/{ctx.code_grp}/photo?v=")
     assert r.json()["mon_role"] == "admin"
 
     # La liste des groupes et le détail renvoient la même adresse.
     assert ctx.client.get("/api/groupes").json()[0]["url_photo"] == url
-    assert ctx.client.get(f"/api/groupes/{ctx.id_grp}").json()["url_photo"] == url
+    assert ctx.client.get(f"/api/groupes/{ctx.code_grp}").json()["url_photo"] == url
 
     _en(ctx, "Arthur")
     photo = ctx.client.get(url)
@@ -114,7 +114,7 @@ def test_photo_visible_par_un_invite_mais_pas_par_un_inconnu(ctx):
         db.commit()
         ids = {u.nom_user: u.id_user for u in db.scalars(select(Utilisateur))}
     ctx.client.post(
-        f"/api/groupes/{ctx.id_grp}/invitations", json={"email": "dave@example.com"}
+        f"/api/groupes/{ctx.code_grp}/invitations", json={"email": "dave@example.com"}
     )
 
     def utilisateur_courant():
@@ -136,5 +136,5 @@ def test_photo_visible_par_un_invite_mais_pas_par_un_inconnu(ctx):
 
 def test_supprimer_le_groupe_supprime_sa_photo(ctx):
     _envoyer(ctx, PNG)
-    assert ctx.client.delete(f"/api/groupes/{ctx.id_grp}").status_code == 204
+    assert ctx.client.delete(f"/api/groupes/{ctx.code_grp}").status_code == 204
     assert _nb_photos(ctx) == 0

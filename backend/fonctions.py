@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from backend.database import DbSession
 from backend.models import MembreFonction
-from backend.permissions import GESTIONNAIRES, Membership, get_membre
+from backend.permissions import GESTIONNAIRES, IdGroupe, Membership, get_membre
 from backend.schemas import FonctionsIn, FonctionsOut
 
-router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["groupes"])
+router = APIRouter(prefix="/api/groupes/{code_grp}", tags=["groupes"])
 
 
 def fonctions_du_groupe(db: Session, id_grp: int) -> dict[int, list[str]]:
@@ -29,7 +29,7 @@ def fonctions_du_groupe(db: Session, id_grp: int) -> dict[int, list[str]]:
 
 @router.put("/membres/{id_user}/fonctions", response_model=FonctionsOut)
 def changer_fonctions(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_user: int,
     data: FonctionsIn,
     membership: Membership,

@@ -36,7 +36,7 @@ import { libelleHeureActivite, parJour, phraseActivite } from '@/utils/activite'
 
 const TAILLE_PAGE = 30
 
-const props = defineProps({ idGrp: { type: Number, required: true } })
+const props = defineProps({ codeGrp: { type: String, required: true } })
 
 const auth = useAuthStore()
 const activites = ref([])
@@ -49,7 +49,7 @@ const { chargement, erreur, charger } = useChargement(
     const pages = Math.max(1, Math.ceil(activites.value.length / TAILLE_PAGE))
     const lignes = []
     for (let i = 0; i < pages; i++) {
-      const page = await activiteApi.lister(auth.token, props.idGrp, i * TAILLE_PAGE)
+      const page = await activiteApi.lister(auth.token, props.codeGrp, i * TAILLE_PAGE)
       lignes.push(...page)
       if (page.length < TAILLE_PAGE) break
     }
@@ -64,21 +64,21 @@ const { chargement, erreur, charger } = useChargement(
 const { enCours: suite, lancer } = useAction(erreur)
 const chargerSuite = () =>
   lancer(async () => {
-    const page = await activiteApi.lister(auth.token, props.idGrp, activites.value.length)
+    const page = await activiteApi.lister(auth.token, props.codeGrp, activites.value.length)
     const connus = new Set(activites.value.map((a) => a.id_activite))
     activites.value.push(...page.filter((a) => !connus.has(a.id_activite)))
     encore.value = page.length === TAILLE_PAGE
   })
 
 watch(
-  () => props.idGrp,
+  () => props.codeGrp,
   () => {
     activites.value = []
     charger()
   },
   { immediate: true },
 )
-useTempsReel(() => charger({ silencieux: true }), { idGrp: () => props.idGrp, occupe: suite })
+useTempsReel(() => charger({ silencieux: true }), { codeGrp: () => props.codeGrp, occupe: suite })
 </script>
 
 <style scoped>

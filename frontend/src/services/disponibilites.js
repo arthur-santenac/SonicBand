@@ -19,8 +19,8 @@ export const disponibilitesApi = {
       token,
     }),
   // Meilleurs créneaux des quatre prochaines semaines ; `duree` en minutes.
-  suggestions: (token, idGrp, duree) =>
-    apiFetch(`/api/groupes/${idGrp}/disponibilites/suggestions?duree=${duree}`, { token }),
-  duGroupe: (token, idGrp, semaine) =>
-    apiFetch(`/api/groupes/${idGrp}/disponibilites?semaine=${semaine}`, { token }),
+  suggestions: (token, codeGrp, duree) =>
+    apiFetch(`/api/groupes/${codeGrp}/disponibilites/suggestions?duree=${duree}`, { token }),
+  duGroupe: (token, codeGrp, semaine) =>
+    apiFetch(`/api/groupes/${codeGrp}/disponibilites?semaine=${semaine}`, { token }),
 }

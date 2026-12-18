@@ -80,7 +80,7 @@ import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   // Rôle de l'utilisateur connecté dans ce groupe : admin ou membre.
   monRole: { type: String, default: 'membre' },
 })
@@ -135,15 +135,15 @@ async function changerRole(m) {
   )
     return
   lancer(async () => {
-    const maj = await groupesApi.changerRole(auth.token, props.idGrp, m.id_user, role)
+    const maj = await groupesApi.changerRole(auth.token, props.codeGrp, m.id_user, role)
     m.role = maj.role
     membres.value.sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1))
-    if (moi) store.rafraichirGroupe(props.idGrp).catch(() => {})
+    if (moi) store.rafraichirGroupe(props.codeGrp).catch(() => {})
   }, m.id_user)
 }
 
 const { chargement, erreur, charger, ignorerEnCours } = useChargement(
-  () => groupesApi.membres(auth.token, props.idGrp),
+  () => groupesApi.membres(auth.token, props.codeGrp),
   (data) => {
     membres.value = data.membres
     invitations.value = data.invitations
@@ -151,7 +151,7 @@ const { chargement, erreur, charger, ignorerEnCours } = useChargement(
 )
 
 async function changerFonctions(idUser, liste) {
-  const maj = await groupesApi.changerFonctions(auth.token, props.idGrp, idUser, liste)
+  const maj = await groupesApi.changerFonctions(auth.token, props.codeGrp, idUser, liste)
   ignorerEnCours()
   const membre = membres.value.find((m) => m.id_user === idUser)
   if (membre) membre.fonctions = maj.fonctions
@@ -161,7 +161,7 @@ async function envoyerInvitation() {
   message.value = ''
   envoi.value = true
   try {
-    const inv = await groupesApi.inviter(auth.token, props.idGrp, email.value.trim())
+    const inv = await groupesApi.inviter(auth.token, props.codeGrp, email.value.trim())
     invitations.value.push(inv)
     message.value = `Invitation envoyée à ${inv.email_invit}.`
     messageErreur.value = false
@@ -182,9 +182,9 @@ async function retirerMembre(m) {
   })
   if (!accord) return
   lancer(async () => {
-    await groupesApi.retirerMembre(auth.token, props.idGrp, m.id_user)
+    await groupesApi.retirerMembre(auth.token, props.codeGrp, m.id_user)
     membres.value = membres.value.filter((x) => x.id_user !== m.id_user)
-    store.rafraichirGroupe(props.idGrp).catch(() => {})
+    store.rafraichirGroupe(props.codeGrp).catch(() => {})
   })
 }
 
@@ -196,18 +196,18 @@ async function annuler(inv) {
   })
   if (!accord) return
   lancer(async () => {
-    await groupesApi.annulerInvitation(auth.token, props.idGrp, inv.id_invit)
+    await groupesApi.annulerInvitation(auth.token, props.codeGrp, inv.id_invit)
     invitations.value = invitations.value.filter((x) => x.id_invit !== inv.id_invit)
   })
 }
 
 onMounted(() => charger())
 watch(
-  () => props.idGrp,
+  () => props.codeGrp,
   () => charger(),
 )
 useTempsReel(() => charger({ silencieux: true }), {
-  idGrp: () => props.idGrp,
+  codeGrp: () => props.codeGrp,
   occupe: () => envoi.value || enCours.value,
 })
 watch(nbAdmins, (n) => emit('admins', n), { immediate: true })

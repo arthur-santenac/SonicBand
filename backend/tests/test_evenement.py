@@ -8,6 +8,7 @@ def test_evenement_table_name():
 def test_evenement_columns():
     assert set(Evenement.__table__.columns.keys()) == {
         "id_event",
+        "code_event",
         "titre_event",
         "type",
         "date_event",

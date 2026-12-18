@@ -107,7 +107,7 @@ import { TYPES_EVENEMENT, corpsEvenement, erreurFormulaire, nombreDates } from '
 import { toIso } from '@/utils/semaine'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   // Affiche un bouton « Annuler » (formulaire ouvert dans une fenêtre).
   annulable: { type: Boolean, default: false },
   // Date suggérée choisie par l'admin : { date, heure_debut, heure_fin }.
@@ -175,10 +175,10 @@ function envoyer() {
   if (erreur.value) return
   lancer(async () => {
     const nb = nbDates.value
-    const evenement = await evenementsApi.creer(auth.token, props.idGrp, corpsEvenement(form))
+    const evenement = await evenementsApi.creer(auth.token, props.codeGrp, corpsEvenement(form))
     succes.value = messageAjout(evenement, nb)
     Object.assign(form, formulaireVide())
-    store.rafraichirGroupe(props.idGrp).catch(() => {})
+    store.rafraichirGroupe(props.codeGrp).catch(() => {})
     emit('cree', evenement)
   })
 }

@@ -18,7 +18,7 @@ from backend.models import (
     Utilisateur,
     UtilisateurGroupe,
 )
-from backend.permissions import Membership
+from backend.permissions import IdGroupe, Membership
 from backend.schemas import (
     DEBUT_JOURNEE,
     FIN_JOURNEE,
@@ -136,7 +136,7 @@ def occupations(
     if not ids_user:
         return resultat
     rows = db.execute(
-        select(Participation.id_user, Evenement, Groupe.id_grp, Groupe.nom_grp)
+        select(Participation.id_user, Evenement, Groupe)
         .join(Evenement, Evenement.id_event == Participation.id_event)
         .join(GroupeEvenement, GroupeEvenement.id_event == Evenement.id_event)
         .join(Groupe, Groupe.id_grp == GroupeEvenement.id_grp)
@@ -157,15 +157,17 @@ def occupations(
         .order_by(Evenement.date_event, Evenement.heure_debut_event, Evenement.id_event)
     ).all()
     vus: set[tuple[int, int]] = set()
-    for id_user, ev, id_grp, nom_grp in rows:
+    for id_user, ev, groupe in rows:
         if (id_user, ev.id_event) in vus:
             continue
         vus.add((id_user, ev.id_event))
         resultat[id_user].extend(
             OccupationOut(
                 id_event=ev.id_event,
-                id_grp=id_grp,
-                nom_grp=nom_grp,
+                code_event=ev.code_event,
+                id_grp=groupe.id_grp,
+                code_grp=groupe.code_grp,
+                nom_grp=groupe.nom_grp,
                 titre=ev.titre_event,
                 type=ev.type or "repetition",
                 date=jour,
@@ -449,9 +451,11 @@ def libres_par_jour(
     return par_jour
 
 
-@router.get("/groupes/{id_grp}/disponibilites", response_model=DisponibilitesGroupeOut)
+@router.get(
+    "/groupes/{code_grp}/disponibilites", response_model=DisponibilitesGroupeOut
+)
 def disponibilites_groupe(
-    id_grp: int,
+    id_grp: IdGroupe,
     _membership: Membership,
     db: DbSession,
     semaine: Annotated[date | None, Query()] = None,

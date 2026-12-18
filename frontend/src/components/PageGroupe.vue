@@ -5,27 +5,29 @@
 <template>
   <AppLayout>
     <template #header-center>
-      <NavigationGroupe :id-grp="idGrp" :active-tab="onglet" @select="allerOnglet" />
+      <NavigationGroupe
+        :segment-grp="route.params.groupe"
+        :active-tab="onglet"
+        @select="allerOnglet"
+      />
     </template>
     <slot></slot>
   </AppLayout>
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/AppLayout.vue'
 import NavigationGroupe from '@/components/NavigationGroupe.vue'
-import { useGroupeCourant } from '@/composables/useGroupeCourant'
 
 defineProps({
   // Onglet affiché comme actif (voir TABS dans NavigationGroupe).
   onglet: { type: String, required: true },
 })
 
+const route = useRoute()
 const router = useRouter()
-const { idGrp } = useGroupeCourant()
-
 function allerOnglet(tab) {
-  router.push({ name: 'group', params: { id: idGrp.value }, query: { tab } })
+  router.push({ name: 'group', params: { groupe: route.params.groupe }, query: { tab } })
 }
 </script>

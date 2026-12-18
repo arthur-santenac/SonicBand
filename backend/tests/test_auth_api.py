@@ -264,7 +264,7 @@ def test_changer_son_nom_affiche(client_reel, paul):
         ws.send_json({"token": paul["access_token"], "client": "autre-onglet"})
         assert ws.receive_json() == {"type": "pret"}
         assert changer("  Polo ", headers=entetes).json()["nom_user"] == "Polo"
-        assert ws.receive_json() == {"type": "maj", "id_grp": None}
+        assert ws.receive_json() == {"type": "maj", "code_grp": None}
     moi = client_reel.get("/api/auth/me", headers=entetes).json()
     assert moi["nom_user"] == "Polo"
     for refuse in ("", "   ", "x" * 256):

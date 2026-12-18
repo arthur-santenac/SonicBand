@@ -151,6 +151,7 @@ def ctx(engine, api):
         ids=ids,
         courant=api.courant,
         id_grp=groupe["id_grp"],
+        code_grp=groupe["code_grp"],
         groupe=groupe,
         engine=engine,
     )

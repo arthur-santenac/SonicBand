@@ -1,7 +1,7 @@
 // Chargement de données du serveur : indicateur, message d'erreur, et réponses tardives ignorées.
 //
 //   const { chargement, erreur, charger, ignorerEnCours } = useChargement(
-//     () => api.lister(token, idGrp),
+//     () => api.lister(token, codeGrp),
 //     (data) => (liste.value = data),
 //   )
 //   charger()                       // affiche l'indicateur

@@ -4,7 +4,7 @@ import pytest
 @pytest.fixture
 def checklist(ctx):
     """Un ampli du groupe prévu à une répétition ; `modifier` agit au nom d'un membre."""
-    base = f"/api/groupes/{ctx.id_grp}"
+    base = f"/api/groupes/{ctx.code_grp}"
     ampli = ctx.client.post(
         f"{base}/equipements", json={"nom_equipement": "Ampli"}
     ).json()
@@ -16,7 +16,7 @@ def checklist(ctx):
             "toute_journee": True,
         },
     ).json()
-    url = f"{base}/evenements/{ev['id_event']}/materiel"
+    url = f"{base}/evenements/{ev['code_event']}/materiel"
     r = ctx.client.post(url, json={"id_equipement": ampli["id_equipement"]})
     assert r.json()[0]["apporte_par"] is None
     assert r.json()[0]["charge"] is False
@@ -56,6 +56,6 @@ def test_un_admin_designe_n_importe_quel_membre(checklist):
 def test_un_musicien_qui_part_n_apporte_plus_rien(checklist):
     c = checklist
     c.modifier("Arthur", apporte_par=c.ids["Arthur"])
-    c.client.post(f"/api/groupes/{c.id_grp}/quitter")
+    c.client.post(f"/api/groupes/{c.code_grp}/quitter")
     c.courant["id"] = c.ids["Paul"]
     assert c.client.get(c.url_materiel).json()[0]["apporte_par"] is None

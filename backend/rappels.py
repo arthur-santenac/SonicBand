@@ -28,7 +28,7 @@ from backend.models import (
     Utilisateur,
     UtilisateurGroupe,
 )
-from backend.temps_reel import diffuseur
+from backend.temps_reel import destinataires_du_groupe, diffuseur
 
 journal = logging.getLogger(__name__)
 
@@ -144,8 +144,8 @@ def envoyer_messages(messages: list[Message]) -> None:
         courriel.envoyer(message.destinataire, message.sujet, message.texte)
 
 
-def creer_rappels(engine: Engine) -> set[int]:
-    """Crée et envoie les rappels du moment. Renvoie les groupes concernés."""
+def creer_rappels(engine: Engine) -> set[str]:
+    """Crée et envoie les rappels du moment. Renvoie le code des groupes concernés."""
     maintenant = maintenant_local()
     if maintenant.hour not in HEURES_D_ENVOI:
         return set()
@@ -163,13 +163,16 @@ def creer_rappels(engine: Engine) -> set[int]:
             Evenement.date_event == demain,
             Participation.reponse == "present",
         )
-        groupes: set[int] = set()
+        ids_grp: set[int] = set()
         messages = []
         for type_notif, requete in ((SANS_REPONSE, a_relancer), (VEILLE, attendus)):
             nouvelles = _enregistrer(db, type_notif, db.execute(requete).all())
-            groupes.update(id_grp for _, _, id_grp in nouvelles)
+            ids_grp.update(id_grp for _, _, id_grp in nouvelles)
             messages += _messages(db, type_notif, nouvelles)
         db.commit()
+        groupes = set(
+            db.scalars(select(Groupe.code_grp).where(Groupe.id_grp.in_(ids_grp)))
+        )
     # Après l'enregistrement : un e-mail n'est jamais envoyé deux fois.
     envoyer_messages(messages)
     return groupes
@@ -207,8 +210,13 @@ def relancer(
 async def tache_de_fond(engine: Engine) -> None:
     while True:
         try:
-            for id_grp in await asyncio.to_thread(creer_rappels, engine):
-                await diffuseur.diffuser({"type": "maj", "id_grp": id_grp})
+            for code_grp in await asyncio.to_thread(creer_rappels, engine):
+                destinataires = await asyncio.to_thread(
+                    destinataires_du_groupe, code_grp
+                )
+                await diffuseur.diffuser(
+                    {"type": "maj", "code_grp": code_grp}, destinataires=destinataires
+                )
         except Exception:
             # Base indisponible, par exemple : on réessaie au prochain passage.
             journal.exception("Les rappels n'ont pas pu être créés.")

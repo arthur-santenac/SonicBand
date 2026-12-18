@@ -40,14 +40,14 @@ def _evenement(ctx, **data):
     corps.update(data)
     avant = ctx.courant["id"]
     _en(ctx, "Paul")
-    ev = ctx.client.post(f"/api/groupes/{ctx.id_grp}/evenements", json=corps).json()
+    ev = ctx.client.post(f"/api/groupes/{ctx.code_grp}/evenements", json=corps).json()
     ctx.courant["id"] = avant
     return ev
 
 
 def _repondre(ctx, ev, reponse):
     r = ctx.client.put(
-        f"/api/groupes/{ctx.id_grp}/evenements/{ev['id_event']}/participation",
+        f"/api/groupes/{ctx.code_grp}/evenements/{ev['code_event']}/participation",
         json={"reponse": reponse},
     )
     assert r.status_code == 200
@@ -61,7 +61,7 @@ def _semaine(ctx):
 
 def _groupe(ctx):
     return ctx.client.get(
-        f"/api/groupes/{ctx.id_grp}/disponibilites",
+        f"/api/groupes/{ctx.code_grp}/disponibilites",
         params={"semaine": _lundi_prochain().isoformat()},
     ).json()
 
@@ -136,5 +136,5 @@ def test_un_absent_ou_un_ancien_membre_reste_libre(ctx):
 
     _repondre(ctx, ev, "present")
     assert _semaine(ctx)["occupations"] != []
-    ctx.client.post(f"/api/groupes/{ctx.id_grp}/quitter")
+    ctx.client.post(f"/api/groupes/{ctx.code_grp}/quitter")
     assert _semaine(ctx)["occupations"] == []

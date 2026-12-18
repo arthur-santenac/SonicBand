@@ -51,36 +51,36 @@ export const useGroupesStore = defineStore('groupes', () => {
     else groupes.value[i] = groupe
   }
 
-  async function rafraichirGroupe(idGrp) {
-    mettreAJour(await groupesApi.detail(token(), idGrp))
+  async function rafraichirGroupe(codeGrp) {
+    mettreAJour(await groupesApi.detail(token(), codeGrp))
   }
 
-  async function modifier(idGrp, champs) {
-    mettreAJour(await groupesApi.modifier(token(), idGrp, champs))
+  async function modifier(codeGrp, champs) {
+    mettreAJour(await groupesApi.modifier(token(), codeGrp, champs))
   }
 
-  async function changerPhoto(idGrp, photo) {
-    const groupe = await groupesApi.changerPhoto(token(), idGrp, photo)
+  async function changerPhoto(codeGrp, photo) {
+    const groupe = await groupesApi.changerPhoto(token(), codeGrp, photo)
     mettreAJour(groupe)
     return groupe
   }
 
-  async function retirerPhoto(idGrp) {
-    mettreAJour(await groupesApi.retirerPhoto(token(), idGrp))
+  async function retirerPhoto(codeGrp) {
+    mettreAJour(await groupesApi.retirerPhoto(token(), codeGrp))
   }
 
-  function oublier(idGrp) {
-    groupes.value = groupes.value.filter((g) => g.id_grp !== Number(idGrp))
+  function oublier(codeGrp) {
+    groupes.value = groupes.value.filter((g) => g.code_grp !== codeGrp)
   }
 
-  async function supprimer(idGrp) {
-    await groupesApi.supprimer(token(), idGrp)
-    oublier(idGrp)
+  async function supprimer(codeGrp) {
+    await groupesApi.supprimer(token(), codeGrp)
+    oublier(codeGrp)
   }
 
-  async function quitter(idGrp) {
-    await groupesApi.quitter(token(), idGrp)
-    oublier(idGrp)
+  async function quitter(codeGrp) {
+    await groupesApi.quitter(token(), codeGrp)
+    oublier(codeGrp)
   }
 
   async function accepter(invitation) {

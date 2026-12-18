@@ -21,11 +21,11 @@ def _creer(ctx, **data):
         "heure_fin": "22:00",
     }
     corps.update(data)
-    return ctx.client.post(f"/api/groupes/{ctx.id_grp}/evenements", json=corps)
+    return ctx.client.post(f"/api/groupes/{ctx.code_grp}/evenements", json=corps)
 
 
 def _liste(ctx):
-    return ctx.client.get(f"/api/groupes/{ctx.id_grp}/evenements").json()
+    return ctx.client.get(f"/api/groupes/{ctx.code_grp}/evenements").json()
 
 
 def test_un_admin_fixe_une_repetition(ctx):
@@ -79,7 +79,8 @@ def test_un_membre_ne_peut_pas_creer_d_evenement(ctx):
 
 def test_un_admin_nomme_peut_creer_un_evenement(ctx):
     ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}", json={"role": "admin"}
+        f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
+        json={"role": "admin"},
     )
     _en(ctx, "Arthur")
     assert _creer(ctx).status_code == 201
@@ -115,11 +116,11 @@ def test_l_apercu_ne_montre_que_les_evenements_a_venir_dans_l_ordre(ctx):
         db.commit()
     assert [e["lieu"] for e in _liste(ctx)] == ["A", "B"]
     tous = ctx.client.get(
-        f"/api/groupes/{ctx.id_grp}/evenements", params={"tous": True}
+        f"/api/groupes/{ctx.code_grp}/evenements", params={"tous": True}
     ).json()
     assert len(tous) == 3
 
-    groupe = ctx.client.get(f"/api/groupes/{ctx.id_grp}").json()
+    groupe = ctx.client.get(f"/api/groupes/{ctx.code_grp}").json()
     assert groupe["prochain_evenement"]["date_debut"] == _jour(0)
     assert groupe["prochain_evenement"]["type"] == "repetition"
 
@@ -129,12 +130,13 @@ def test_les_evenements_sont_reserves_aux_membres_du_groupe(ctx):
     autre = ctx.client.post("/api/groupes", json={"nom": "Oasis"}).json()
     _en(ctx, "Arthur")
     assert (
-        ctx.client.get(f"/api/groupes/{autre['id_grp']}/evenements").status_code == 404
+        ctx.client.get(f"/api/groupes/{autre['code_grp']}/evenements").status_code
+        == 404
     )
     # Un évènement ne peut pas être lu à travers un autre groupe.
     _en(ctx, "Paul")
     r = ctx.client.put(
-        f"/api/groupes/{autre['id_grp']}/evenements/{ev['id_event']}/participation",
+        f"/api/groupes/{autre['code_grp']}/evenements/{ev['code_event']}/participation",
         json={"reponse": "present"},
     )
     assert r.status_code == 404
@@ -142,7 +144,7 @@ def test_les_evenements_sont_reserves_aux_membres_du_groupe(ctx):
 
 def test_repondre_je_viens_puis_je_ne_peux_pas(ctx):
     ev = _creer(ctx).json()
-    url = f"/api/groupes/{ctx.id_grp}/evenements/{ev['id_event']}/participation"
+    url = f"/api/groupes/{ctx.code_grp}/evenements/{ev['code_event']}/participation"
     _en(ctx, "Arthur")
     r = ctx.client.put(url, json={"reponse": "present"})
     assert r.status_code == 200
@@ -174,11 +176,11 @@ def test_un_membre_retire_ne_compte_plus(ctx):
     ev = _creer(ctx).json()
     _en(ctx, "Louis")
     ctx.client.put(
-        f"/api/groupes/{ctx.id_grp}/evenements/{ev['id_event']}/participation",
+        f"/api/groupes/{ctx.code_grp}/evenements/{ev['code_event']}/participation",
         json={"reponse": "absent"},
     )
     _en(ctx, "Paul")
-    ctx.client.delete(f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Louis']}")
+    ctx.client.delete(f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Louis']}")
     ev = _liste(ctx)[0]
     assert ev["absents"] == []
     assert len(ev["sans_reponse"]) == 2
@@ -186,7 +188,7 @@ def test_un_membre_retire_ne_compte_plus(ctx):
 
 def test_seul_un_admin_supprime_un_evenement(ctx):
     ev = _creer(ctx).json()
-    url = f"/api/groupes/{ctx.id_grp}/evenements/{ev['id_event']}"
+    url = f"/api/groupes/{ctx.code_grp}/evenements/{ev['code_event']}"
     ctx.client.put(f"{url}/participation", json={"reponse": "present"})
     _en(ctx, "Arthur")
     assert ctx.client.delete(url).status_code == 403
@@ -206,13 +208,14 @@ def test_evenement_recurrent(ctx):
     assert {e["id_serie"] for e in serie} == {r.json()["id_event"]}
 
     # Chaque date est indépendante : réponses, horaires, suppression.
-    url = f"/api/groupes/{ctx.id_grp}/evenements"
-    ids = [e["id_event"] for e in serie]
-    ctx.client.patch(f"{url}/{ids[1]}", json={"lieu": "La Cave"})
+    url = f"/api/groupes/{ctx.code_grp}/evenements"
+    codes = [e["code_event"] for e in serie]
+    assert len(set(codes)) == 4
+    ctx.client.patch(f"{url}/{codes[1]}", json={"lieu": "La Cave"})
     assert [e["lieu"] for e in _liste(ctx)] == [None, "La Cave", None, None]
-    assert ctx.client.delete(f"{url}/{ids[0]}").status_code == 204
-    assert ctx.client.delete(f"{url}/{ids[2]}?suivants=true").status_code == 204
-    assert [e["id_event"] for e in _liste(ctx)] == [ids[1]]
+    assert ctx.client.delete(f"{url}/{codes[0]}").status_code == 204
+    assert ctx.client.delete(f"{url}/{codes[2]}?suivants=true").status_code == 204
+    assert [e["code_event"] for e in _liste(ctx)] == [codes[1]]
 
 
 def test_la_suppression_d_une_serie_garde_les_autres_evenements(ctx):
@@ -220,7 +223,7 @@ def test_la_suppression_d_une_serie_garde_les_autres_evenements(ctx):
     assert seul["id_serie"] is None
     _creer(ctx, semaines=1, jusqu_au=_jour(30))
     autre = _creer(ctx, semaines=1, jusqu_au=_jour(8)).json()
-    url = f"/api/groupes/{ctx.id_grp}/evenements/{autre['id_event']}?suivants=true"
+    url = f"/api/groupes/{ctx.code_grp}/evenements/{autre['code_event']}?suivants=true"
     ctx.client.delete(url)
     assert len(_liste(ctx)) == 1 + 5
 
@@ -243,16 +246,16 @@ def test_repetitions_refusees(ctx, repetition):
 def test_etat_d_un_concert(ctx):
     concert = _creer(ctx, type="concert").json()
     assert concert["etat"] is None
-    url = f"/api/groupes/{ctx.id_grp}/evenements/{concert['id_event']}"
+    url = f"/api/groupes/{ctx.code_grp}/evenements/{concert['code_event']}"
     for etat in ("idee", "salle_reservee", "assure", None):
         assert ctx.client.patch(url, json={"etat": etat}).json()["etat"] == etat
     ctx.client.patch(url, json={"etat": "planifie"})
     assert ctx.client.patch(url, json={"lieu": "X"}).json()["etat"] == "planifie"
     assert ctx.client.patch(url, json={"etat": "annule"}).status_code == 422
 
-    repetition = _creer(ctx).json()["id_event"]
+    repetition = _creer(ctx).json()["code_event"]
     r = ctx.client.patch(
-        f"/api/groupes/{ctx.id_grp}/evenements/{repetition}", json={"etat": "idee"}
+        f"/api/groupes/{ctx.code_grp}/evenements/{repetition}", json={"etat": "idee"}
     )
     assert r.status_code == 422
     _en(ctx, "Arthur")
@@ -260,7 +263,7 @@ def test_etat_d_un_concert(ctx):
 
 
 def test_reponse_avec_commentaire(ctx):
-    url = f"/api/groupes/{ctx.id_grp}/evenements/{_creer(ctx).json()['id_event']}"
+    url = f"/api/groupes/{ctx.code_grp}/evenements/{_creer(ctx).json()['code_event']}"
     _en(ctx, "Arthur")
 
     def repondre(**corps):

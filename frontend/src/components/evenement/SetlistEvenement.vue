@@ -62,7 +62,7 @@
         </ol>
         <DureeSetlist
           v-if="setlist.length"
-          :id-grp="idGrp"
+          :code-grp="codeGrp"
           :evenement="evenement"
           :setlist="setlist"
           :est-admin="estAdmin"
@@ -172,7 +172,7 @@ import {
 } from '@/utils/evenements'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   evenement: { type: Object, required: true },
   estAdmin: { type: Boolean, default: false },
 })
@@ -202,7 +202,7 @@ const catalogueFiltre = computed(() =>
 )
 
 const { chargement, erreur, charger, ignorerEnCours } = useChargement(
-  () => evenementsApi.setlist(auth.token, props.idGrp, props.evenement.id_event),
+  () => evenementsApi.setlist(auth.token, props.codeGrp, props.evenement.code_event),
   (data) => (setlist.value = data),
 )
 
@@ -226,7 +226,12 @@ const resumeRepertoires = computed(() => resumer(repertoires.value, dansLaSetlis
 
 function ajouterRepertoire(r) {
   action(() =>
-    evenementsApi.ajouterRepertoire(auth.token, props.idGrp, props.evenement.id_event, r.id_rep),
+    evenementsApi.ajouterRepertoire(
+      auth.token,
+      props.codeGrp,
+      props.evenement.code_event,
+      r.id_rep,
+    ),
   )
 }
 
@@ -237,18 +242,18 @@ async function vider() {
     bouton: 'Tout retirer',
   })
   if (!accord) return
-  action(() => evenementsApi.viderSetlist(auth.token, props.idGrp, props.evenement.id_event))
+  action(() => evenementsApi.viderSetlist(auth.token, props.codeGrp, props.evenement.code_event))
 }
 
 function ajouter(m) {
   action(() =>
-    evenementsApi.ajouterMorceau(auth.token, props.idGrp, props.evenement.id_event, m.id_song),
+    evenementsApi.ajouterMorceau(auth.token, props.codeGrp, props.evenement.code_event, m.id_song),
   )
 }
 
 function retirer(m) {
   action(() =>
-    evenementsApi.retirerMorceau(auth.token, props.idGrp, props.evenement.id_event, m.id_song),
+    evenementsApi.retirerMorceau(auth.token, props.codeGrp, props.evenement.code_event, m.id_song),
   )
 }
 
@@ -256,7 +261,7 @@ function deplacer(i, sens) {
   const ordre = setlist.value.map((m) => m.id_song)
   ;[ordre[i], ordre[i + sens]] = [ordre[i + sens], ordre[i]]
   action(() =>
-    evenementsApi.ordonnerSetlist(auth.token, props.idGrp, props.evenement.id_event, ordre),
+    evenementsApi.ordonnerSetlist(auth.token, props.codeGrp, props.evenement.code_event, ordre),
   )
 }
 
@@ -264,7 +269,7 @@ function deplacer(i, sens) {
 // premier affichage, quand on ouvre la page directement).
 async function chargerCatalogue() {
   try {
-    repertoires.value = await repertoiresApi.lister(auth.token, props.idGrp)
+    repertoires.value = await repertoiresApi.lister(auth.token, props.codeGrp)
   } catch (err) {
     erreur.value = err.message
   }
@@ -276,7 +281,7 @@ useTempsReel(
     charger({ silencieux: true })
     if (props.estAdmin) chargerCatalogue()
   },
-  { idGrp: () => props.idGrp, occupe: () => occupe.value },
+  { codeGrp: () => props.codeGrp, occupe: () => occupe.value },
 )
 watch(
   () => props.estAdmin,

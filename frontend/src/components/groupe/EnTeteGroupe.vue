@@ -62,7 +62,7 @@ const props = defineProps({
 })
 
 const inputPhoto = ref(null)
-const photo = useEnvoiPhoto(() => props.groupe.id_grp)
+const photo = useEnvoiPhoto(() => props.groupe.code_grp)
 </script>
 
 <style scoped>

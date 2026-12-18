@@ -116,7 +116,7 @@ import { useAuthStore } from '@/stores/auth'
 import { normaliser, tousLesMusiciens } from '@/utils/evenements'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   evenement: { type: Object, required: true },
   estAdmin: { type: Boolean, default: false },
 })
@@ -143,7 +143,7 @@ const disponibles = computed(() => {
 })
 
 const { chargement, erreur, charger, ignorerEnCours } = useChargement(
-  () => evenementsApi.materiel(auth.token, props.idGrp, props.evenement.id_event),
+  () => evenementsApi.materiel(auth.token, props.codeGrp, props.evenement.code_event),
   (data) => (materiel.value = data),
 )
 
@@ -160,8 +160,8 @@ function ajouter(e) {
   action(() =>
     evenementsApi.ajouterMateriel(
       auth.token,
-      props.idGrp,
-      props.evenement.id_event,
+      props.codeGrp,
+      props.evenement.code_event,
       e.id_equipement,
     ),
   )
@@ -175,8 +175,8 @@ function modifier(m, champs) {
   action(() =>
     evenementsApi.cocherMateriel(
       auth.token,
-      props.idGrp,
-      props.evenement.id_event,
+      props.codeGrp,
+      props.evenement.code_event,
       m.id_equipement,
       champs,
     ),
@@ -194,8 +194,8 @@ function retirer(m) {
   action(() =>
     evenementsApi.retirerMateriel(
       auth.token,
-      props.idGrp,
-      props.evenement.id_event,
+      props.codeGrp,
+      props.evenement.code_event,
       m.id_equipement,
     ),
   )
@@ -205,7 +205,7 @@ function retirer(m) {
 // premier affichage, quand on ouvre la page directement).
 async function chargerEquipements() {
   try {
-    equipements.value = await equipementsApi.duGroupe(auth.token, props.idGrp)
+    equipements.value = await equipementsApi.duGroupe(auth.token, props.codeGrp)
   } catch (err) {
     erreur.value = err.message
   }
@@ -218,7 +218,7 @@ useTempsReel(
     charger({ silencieux: true })
     if (props.estAdmin) chargerEquipements()
   },
-  { idGrp: () => props.idGrp, occupe: () => occupe.value },
+  { codeGrp: () => props.codeGrp, occupe: () => occupe.value },
 )
 watch(
   () => props.estAdmin,

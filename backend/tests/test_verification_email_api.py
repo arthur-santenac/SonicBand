@@ -27,11 +27,11 @@ def code_recu(boite) -> str:
 
 
 def inviter(client, admin, email):
-    id_grp = client.post("/api/groupes", json={"nom": "Queen"}, headers=admin).json()[
-        "id_grp"
+    code_grp = client.post("/api/groupes", json={"nom": "Queen"}, headers=admin).json()[
+        "code_grp"
     ]
     r = client.post(
-        f"/api/groupes/{id_grp}/invitations", json={"email": email}, headers=admin
+        f"/api/groupes/{code_grp}/invitations", json={"email": email}, headers=admin
     )
     assert r.status_code == 201, r.text
     return r.json()

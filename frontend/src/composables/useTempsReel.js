@@ -1,10 +1,10 @@
 // Recharge les données d'un composant quand elles changent sur le serveur.
 //
-//   useTempsReel(recharger, { idGrp: () => props.idGrp, occupe: () => envoi.value })
+//   useTempsReel(recharger, { codeGrp: () => props.codeGrp, occupe: () => envoi.value })
 //
 // - `recharger` est appelé (au plus une fois par rafale de changements) quand le
 //   serveur signale une modification. Il doit recharger sans effacer l'affichage.
-// - `idGrp` (facultatif) : on ignore les changements qui concernent un autre groupe.
+// - `codeGrp` (facultatif) : on ignore les changements qui concernent un autre groupe.
 // - `occupe` (facultatif) : tant qu'il renvoie vrai (envoi en cours…), le rechargement
 //   attend, pour ne pas mélanger l'ancienne et la nouvelle liste.
 import { onScopeDispose, toValue, watch } from 'vue'
@@ -12,13 +12,13 @@ import { abonner } from '@/services/tempsReel'
 
 export const DELAI_REGROUPEMENT = 300
 
-export function concerne(evenement, idGrp) {
+export function concerne(evenement, codeGrp) {
   if (evenement?.type !== 'maj') return false
-  if (evenement.id_grp == null || idGrp == null) return true
-  return Number(evenement.id_grp) === Number(idGrp)
+  if (evenement.code_grp == null || codeGrp == null) return true
+  return evenement.code_grp === codeGrp
 }
 
-export function useTempsReel(recharger, { idGrp = null, occupe = null } = {}) {
+export function useTempsReel(recharger, { codeGrp = null, occupe = null } = {}) {
   let minuterie = null
   let enAttente = false
 
@@ -33,7 +33,7 @@ export function useTempsReel(recharger, { idGrp = null, occupe = null } = {}) {
   }
 
   const desabonner = abonner((evenement) => {
-    if (!concerne(evenement, toValue(idGrp))) return
+    if (!concerne(evenement, toValue(codeGrp))) return
     clearTimeout(minuterie)
     minuterie = setTimeout(lancer, DELAI_REGROUPEMENT)
   })

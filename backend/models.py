@@ -25,6 +25,8 @@ from sqlalchemy.orm import (
     relationship,
 )
 
+from backend.codes_publics import LONGUEUR_CODE, nouveau_code
+
 
 class Base(DeclarativeBase):
     pass
@@ -201,6 +203,10 @@ class Groupe(Base):
     __tablename__ = "groupe"
 
     id_grp: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Code public, utilisé dans les adresses à la place de l'id.
+    code_grp: Mapped[str] = mapped_column(
+        String(LONGUEUR_CODE), unique=True, nullable=False, default=nouveau_code
+    )
     nom_grp: Mapped[str] = mapped_column(String(255), nullable=False)
     description_grp: Mapped[str | None] = mapped_column(Text)
     url_photo: Mapped[str | None] = mapped_column(String(255))
@@ -367,6 +373,10 @@ class Evenement(Base):
     )
 
     id_event: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Code public, utilisé dans les adresses à la place de l'id.
+    code_event: Mapped[str] = mapped_column(
+        String(LONGUEUR_CODE), unique=True, nullable=False, default=nouveau_code
+    )
     titre_event: Mapped[str] = mapped_column(String(255), nullable=False)
     type: Mapped[str | None] = mapped_column(String(100))
     date_event: Mapped[date | None] = mapped_column(Date)

@@ -24,6 +24,7 @@ export const PAUL = {
 
 export const QUEEN = {
   id_grp: 1,
+  code_grp: 'Qn7Rt2Lp9X',
   nom_grp: 'Queen',
   description_grp: null,
   url_photo: null,
@@ -31,6 +32,9 @@ export const QUEEN = {
   mon_role: 'admin',
   prochain_evenement: null,
 }
+
+// Adresse de la page de Queen (nom simplifié, puis code public).
+export const ADRESSE_QUEEN = '/groups/queen-Qn7Rt2Lp9X'
 
 // Serveur sans e-mail ni Google.
 const SANS_OPTION = { courriel: false, google_client_id: null }

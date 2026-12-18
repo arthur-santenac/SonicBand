@@ -81,6 +81,7 @@ import { useTempsReel } from '@/composables/useTempsReel'
 import { notificationsApi } from '@/services/notifications'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, useGroupesStore } from '@/stores/groupes'
+import { lienGroupe } from '@/utils/adresses'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -127,7 +128,7 @@ function accepter(invit) {
   lancer(async () => {
     const groupe = await store.accepter(invit)
     isInboxOpen.value = false
-    router.push({ name: 'group', params: { id: groupe.id_grp } })
+    router.push(lienGroupe(groupe))
   }, invit.id_invit)
 }
 

@@ -37,7 +37,7 @@ def kurt(ctx):
 
 def modifier_le_groupe(ctx):
     r = ctx.client.post(
-        f"/api/groupes/{ctx.id_grp}/repertoires", json={"nom_rep": "Reprises"}
+        f"/api/groupes/{ctx.code_grp}/repertoires", json={"nom_rep": "Reprises"}
     )
     assert r.status_code == 201, r.text
 
@@ -48,13 +48,18 @@ def modifier_pour_tous(ctx):
 
 
 def test_evenement_pour_extrait_le_groupe():
-    assert evenement_pour("/api/groupes/12/evenements/3") == {
+    assert evenement_pour("/api/groupes/k3F9xQ2pLm/evenements/Ab12Cd34Ef") == {
         "type": "maj",
-        "id_grp": 12,
+        "code_grp": "k3F9xQ2pLm",
     }
-    assert evenement_pour("/api/groupes/7") == {"type": "maj", "id_grp": 7}
-    assert evenement_pour("/api/groupes") == {"type": "maj", "id_grp": None}
-    assert evenement_pour("/api/disponibilites/4") == {"type": "maj", "id_grp": None}
+    assert evenement_pour("/api/groupes/k3F9xQ2pLm") == {
+        "type": "maj",
+        "code_grp": "k3F9xQ2pLm",
+    }
+    assert evenement_pour("/api/groupes") == {"type": "maj", "code_grp": None}
+    assert evenement_pour("/api/disponibilites/4") == {"type": "maj", "code_grp": None}
+    # Un ancien id numérique n'est pas un code : rien à extraire.
+    assert evenement_pour("/api/groupes/7") == {"type": "maj", "code_grp": None}
 
 
 def test_jeton_invalide_refuse(ctx):
@@ -70,12 +75,12 @@ def test_modification_notifie_les_autres_onglets(ctx):
     ws, session = connecter(ctx)
     try:
         r = ctx.client.post(
-            f"/api/groupes/{ctx.id_grp}/repertoires",
+            f"/api/groupes/{ctx.code_grp}/repertoires",
             json={"nom_rep": "Reprises"},
             headers={"X-Client-Id": "onglet-paul"},
         )
         assert r.status_code == 201, r.text
-        assert session.receive_json() == {"type": "maj", "id_grp": ctx.id_grp}
+        assert session.receive_json() == {"type": "maj", "code_grp": ctx.code_grp}
     finally:
         ws.__exit__(None, None, None)
     assert not diffuseur.connexions
@@ -85,15 +90,15 @@ def test_onglet_auteur_pas_notifie_et_lecture_ignoree(ctx):
     ws, session = connecter(ctx, client_id="onglet-paul")
     try:
         ctx.client.post(
-            f"/api/groupes/{ctx.id_grp}/repertoires",
+            f"/api/groupes/{ctx.code_grp}/repertoires",
             json={"nom_rep": "Compos"},
             headers={"X-Client-Id": "onglet-paul"},
         )
-        ctx.client.get(f"/api/groupes/{ctx.id_grp}/repertoires")
-        r = ctx.client.post(f"/api/groupes/{ctx.id_grp}/repertoires", json={})
+        ctx.client.get(f"/api/groupes/{ctx.code_grp}/repertoires")
+        r = ctx.client.post(f"/api/groupes/{ctx.code_grp}/repertoires", json={})
         assert r.status_code == 422
         ctx.client.post("/api/groupes", json={"nom": "Pixies"})
-        assert session.receive_json() == {"type": "maj", "id_grp": None}
+        assert session.receive_json() == {"type": "maj", "code_grp": None}
     finally:
         ws.__exit__(None, None, None)
 
@@ -124,7 +129,7 @@ def test_un_musicien_hors_du_groupe_n_est_pas_prevenu(kurt):
         modifier_le_groupe(kurt)
         modifier_pour_tous(kurt)
         # Le premier message reçu est celui de la modification hors groupe.
-        assert session.receive_json() == {"type": "maj", "id_grp": None}
+        assert session.receive_json() == {"type": "maj", "code_grp": None}
     finally:
         ws.__exit__(None, None, None)
 
@@ -133,11 +138,11 @@ def test_un_invite_est_prevenu_de_son_invitation(kurt):
     ws, session = connecter(kurt, client_id="onglet-kurt", nom="Kurt")
     try:
         r = kurt.client.post(
-            f"/api/groupes/{kurt.id_grp}/invitations",
+            f"/api/groupes/{kurt.code_grp}/invitations",
             json={"email": "kurt@sonicband.fr"},
         )
         assert r.status_code == 201, r.text
-        assert session.receive_json() == {"type": "maj", "id_grp": kurt.id_grp}
+        assert session.receive_json() == {"type": "maj", "code_grp": kurt.code_grp}
     finally:
         ws.__exit__(None, None, None)
 
@@ -146,12 +151,12 @@ def test_un_membre_retire_est_prevenu(ctx):
     ws, session = connecter(ctx)
     try:
         r = ctx.client.delete(
-            f"/api/groupes/{ctx.id_grp}/membres/{ctx.ids['Arthur']}",
+            f"/api/groupes/{ctx.code_grp}/membres/{ctx.ids['Arthur']}",
             # Seules les requêtes avec un jeton font calculer les destinataires d'avant.
             headers={"Authorization": "Bearer remplace-par-les-tests"},
         )
         assert r.status_code == 204, r.text
-        assert session.receive_json() == {"type": "maj", "id_grp": ctx.id_grp}
+        assert session.receive_json() == {"type": "maj", "code_grp": ctx.code_grp}
     finally:
         ws.__exit__(None, None, None)
 
@@ -210,9 +215,9 @@ def test_un_onglet_ouvert_pendant_une_diffusion_reste_connecte(ctx, monkeypatch)
     monkeypatch.setattr(temps_reel_module, "_versions", versions_puis_arrivee)
     try:
         modifier_le_groupe(ctx)
-        assert session.receive_json() == {"type": "maj", "id_grp": ctx.id_grp}
+        assert session.receive_json() == {"type": "maj", "code_grp": ctx.code_grp}
         assert arrive in diffuseur.connexions
-        assert arrive.recus == [{"type": "maj", "id_grp": ctx.id_grp}]
+        assert arrive.recus == [{"type": "maj", "code_grp": ctx.code_grp}]
     finally:
         diffuseur.retirer(arrive)
         ws.__exit__(None, None, None)

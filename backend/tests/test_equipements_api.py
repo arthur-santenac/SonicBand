@@ -22,7 +22,7 @@ def equipement_client(engine, api):
             )
         )
         db.commit()
-        user_id, group_id = user.id_user, groupe.id_grp
+        user_id, group_id = user.id_user, groupe.code_grp
 
         outsider = Utilisateur(
             nom_user="Autre",

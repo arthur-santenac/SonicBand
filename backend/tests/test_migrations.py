@@ -1,5 +1,6 @@
 """Une base créée avec un ancien schéma doit devenir identique à une base neuve."""
 
+import re
 from pathlib import Path
 
 from backend.migrations import mettre_a_jour_schema
@@ -21,6 +22,19 @@ INSERT INTO evenement_equipement VALUES (1, 1);
 INSERT INTO morceau (titre_song) VALUES ('Lithium');
 INSERT INTO evenement_morceau VALUES (1, 1, 1);
 """
+
+# Les mêmes données dans une base neuve, où groupes et évènements ont un code public.
+DONNEES_NEUVES = (
+    DONNEES.replace(
+        "INSERT INTO groupe (nom_grp) VALUES ('Nirvana')",
+        "INSERT INTO groupe (code_grp, nom_grp) VALUES ('Nirvana123', 'Nirvana')",
+    )
+    .replace(
+        "INSERT INTO evenement (titre_event,",
+        "INSERT INTO evenement (code_event, titre_event,",
+    )
+    .replace("VALUES ('Concert',", "VALUES ('Concert123', 'Concert',")
+)
 
 
 def recreer(engine, sql: str) -> None:
@@ -118,7 +132,7 @@ def test_les_anciens_liens_spotify_et_apple_sont_ranges(engine):
 def test_les_reponses_peut_etre_sont_retirees(engine):
     neuve = structure(engine)
     with engine.begin() as conn:
-        conn.exec_driver_sql(DONNEES)
+        conn.exec_driver_sql(DONNEES_NEUVES)
         conn.exec_driver_sql(
             "ALTER TABLE participation DROP CONSTRAINT participation_reponse_check;"
             "ALTER TABLE participation ADD CHECK"
@@ -134,3 +148,32 @@ def test_les_reponses_peut_etre_sont_retirees(engine):
             text("SELECT id_user, reponse FROM participation")
         ).all()
     assert [tuple(r) for r in reponses] == [(1, "present")]
+
+
+def test_groupes_et_evenements_recoivent_un_code_public(engine):
+    recreer(engine, ANCIEN_SCHEMA.read_text(encoding="utf-8") + DONNEES)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(
+            "INSERT INTO groupe (nom_grp, url_photo) VALUES "
+            "('Queen', '/api/groupes/2/photo?v=1734'), "
+            "('Muse', NULL), ('Blur', '/api/groupes/4/photo');"
+            "INSERT INTO evenement (titre_event) VALUES ('Répétition')"
+        )
+    mettre_a_jour_schema(engine)
+
+    requete = "SELECT nom_grp, code_grp, url_photo FROM groupe ORDER BY id_grp"
+    with engine.connect() as conn:
+        groupes = conn.execute(text(requete)).all()
+        evenements = conn.scalars(text("SELECT code_event FROM evenement")).all()
+    codes = [g.code_grp for g in groupes]
+    for liste in (codes, evenements):
+        assert all(re.fullmatch(r"[A-Za-z0-9]{10}", code) for code in liste)
+        assert len(set(liste)) == len(liste)
+    _, queen, muse, blur = groupes
+    assert queen.url_photo == f"/api/groupes/{queen.code_grp}/photo?v=1734"
+    assert muse.url_photo is None
+    assert blur.url_photo == f"/api/groupes/{blur.code_grp}/photo"
+
+    mettre_a_jour_schema(engine)
+    with engine.connect() as conn:
+        assert conn.execute(text(requete)).all() == groupes

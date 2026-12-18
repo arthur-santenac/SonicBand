@@ -39,7 +39,7 @@ def test_parcours_complet(client_reel):
 
     # Freddie crée un groupe et invite Brian, qui n'a pas encore de compte.
     groupe = c.post("/api/groupes", json={"nom": "Queen"}, headers=freddie).json()
-    url = f"/api/groupes/{groupe['id_grp']}"
+    url = f"/api/groupes/{groupe['code_grp']}"
     r = c.post(
         f"{url}/invitations", json={"email": "brian@example.com"}, headers=freddie
     )
@@ -64,7 +64,7 @@ def test_parcours_complet(client_reel):
     assert c.post(f"{url}/evenements", json=concert, headers=brian).status_code == 403
     evenement = c.post(f"{url}/evenements", json=concert, headers=freddie).json()
     r = c.put(
-        f"{url}/evenements/{evenement['id_event']}/participation",
+        f"{url}/evenements/{evenement['code_event']}/participation",
         json={"reponse": "present"},
         headers=brian,
     )

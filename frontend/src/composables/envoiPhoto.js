@@ -4,7 +4,7 @@ import { useAction } from '@/composables/useAction'
 import { useGroupesStore } from '@/stores/groupes'
 import { reduirePhoto, verifierPhoto } from '@/utils/photo'
 
-export function useEnvoiPhoto(idGrp) {
+export function useEnvoiPhoto(codeGrp) {
   const store = useGroupesStore()
   const { enCours: envoi, erreur, lancer } = useAction()
 
@@ -19,11 +19,11 @@ export function useEnvoiPhoto(idGrp) {
       erreur.value = probleme
       return false
     }
-    return lancer(async () => store.changerPhoto(toValue(idGrp), await reduirePhoto(fichier)))
+    return lancer(async () => store.changerPhoto(toValue(codeGrp), await reduirePhoto(fichier)))
   }
 
   function retirer() {
-    return lancer(() => store.retirerPhoto(toValue(idGrp)))
+    return lancer(() => store.retirerPhoto(toValue(codeGrp)))
   }
 
   return { envoi, erreur, choisir, retirer }

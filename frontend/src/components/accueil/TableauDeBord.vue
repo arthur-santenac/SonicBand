@@ -41,17 +41,7 @@
       <h2>À apporter</h2>
       <ul>
         <li v-for="m in tableau.a_apporter" :key="`${m.evenement.id_event}-${m.id_equipement}`">
-          <RouterLink
-            class="lien"
-            :to="{
-              name: 'event',
-              params: {
-                id: m.evenement.id_grp,
-                idEvent: m.evenement.id_event,
-                section: 'materiel',
-              },
-            }"
-          >
+          <RouterLink class="lien" :to="lienEvenement(m.evenement, m.evenement, 'materiel')">
             <strong>{{ m.nom_equipement }}</strong>
             <span>{{ libelleJours(m.evenement) }} · {{ titreEvenement(m.evenement) }}</span>
           </RouterLink>
@@ -73,6 +63,7 @@ import { useTempsReel } from '@/composables/useTempsReel'
 import { evenementsApi } from '@/services/evenements'
 import { tableauApi } from '@/services/tableau'
 import { useAuthStore } from '@/stores/auth'
+import { lienEvenement } from '@/utils/adresses'
 import { REPONSES, libelleJours, titreEvenement } from '@/utils/evenements'
 
 const auth = useAuthStore()
@@ -89,7 +80,7 @@ const libelleReponse = (id) => REPONSES.find((r) => r.id === id)?.libelle ?? ''
 const { enCours, lancer } = useAction(erreur)
 const repondre = (d, reponse) =>
   lancer(async () => {
-    await evenementsApi.repondre(auth.token, d.id_grp, d.id_event, reponse)
+    await evenementsApi.repondre(auth.token, d.code_grp, d.code_event, reponse)
     ignorerEnCours()
     const t = tableau.value
     t.a_repondre = t.a_repondre.filter((x) => x.id_event !== d.id_event)

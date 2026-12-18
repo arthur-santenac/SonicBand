@@ -35,8 +35,8 @@ describe('SetlistEvenement, setlist modifiée par un autre admin', () => {
 
     racine = document.createElement('div')
     app = createApp(SetlistEvenement, {
-      idGrp: 1,
-      evenement: { id_event: 5, type: 'concert', toute_journee: true },
+      codeGrp: 'Qn7Rt2Lp9X',
+      evenement: { id_event: 5, code_event: 'Ev005Kd2Mx', type: 'concert', toute_journee: true },
       estAdmin: true,
     })
     app.use(createPinia())
@@ -61,7 +61,7 @@ describe('SetlistEvenement, setlist modifiée par un autre admin', () => {
 
   it("garde le message quand le temps réel signale la modification de l'autre admin", async () => {
     racine.querySelector('[aria-label="Descendre Innuendo"]').click()
-    prevenir({ type: 'maj', id_grp: 1 })
+    prevenir({ type: 'maj', code_grp: 'Qn7Rt2Lp9X' })
     await vi.advanceTimersByTimeAsync(DELAI_REGROUPEMENT)
 
     expect(evenementsApi.setlist).toHaveBeenCalledTimes(3)

@@ -60,6 +60,7 @@ import { useChargement } from '@/composables/useChargement'
 import { useTempsReel } from '@/composables/useTempsReel'
 import { disponibilitesApi } from '@/services/disponibilites'
 import { useAuthStore } from '@/stores/auth'
+import { lienEvenement } from '@/utils/adresses'
 import { JOURS_LONGS, formatPlage, libelleSemaine, toIso, versMinutes } from '@/utils/semaine'
 
 const props = defineProps({
@@ -133,11 +134,7 @@ const blocs = computed(() => [
 
 function cliquerBloc(bloc) {
   if (bloc.occupation) {
-    const o = bloc.occupation
-    router.push({
-      name: 'event',
-      params: { id: o.id_grp, idEvent: o.id_event, section: 'infos' },
-    })
+    router.push(lienEvenement(bloc.occupation, bloc.occupation))
     return
   }
   if (bloc.plage.retiree) remettre(bloc.plage)

@@ -22,7 +22,7 @@
       <CarteEvenement
         v-for="event in evenements"
         :key="event.id_event"
-        :id-grp="groupe.id_grp"
+        :groupe="groupe"
         :event="event"
         :est-admin="estAdmin"
         :occupe="enCours === event.id_event"
@@ -42,7 +42,7 @@
     <!-- Fixer une date depuis l'aperçu (admins) -->
     <BaseModal v-if="formulaireOuvert" class="fixer-date" @fermer="formulaireOuvert = false">
       <FormulaireEvenement
-        :id-grp="groupe.id_grp"
+        :code-grp="groupe.code_grp"
         annulable
         @annuler="formulaireOuvert = false"
         @cree="evenementCree"
@@ -77,7 +77,7 @@ const store = useGroupesStore()
 
 const evenements = ref([])
 const { chargement, erreur, charger } = useChargement(
-  () => evenementsApi.aVenir(auth.token, props.groupe.id_grp),
+  () => evenementsApi.aVenir(auth.token, props.groupe.code_grp),
   (data) => (evenements.value = data),
 )
 const recharger = () => charger({ silencieux: true })
@@ -88,14 +88,14 @@ const formulaireOuvert = ref(false)
 // La page garde cet onglet en mémoire (KeepAlive) : on recharge à chaque retour.
 onActivated(recharger)
 watch(
-  () => props.groupe.id_grp,
+  () => props.groupe.code_grp,
   () => {
     evenements.value = []
     charger()
   },
 )
 // Les évènements à venir et les réponses des autres se mettent à jour seuls.
-useTempsReel(recharger, { idGrp: () => props.groupe.id_grp, occupe: enCours })
+useTempsReel(recharger, { codeGrp: () => props.groupe.code_grp, occupe: enCours })
 
 function remplacer(maj) {
   const i = evenements.value.findIndex((e) => e.id_event === maj.id_event)
@@ -107,8 +107,8 @@ function repondre(event, reponse, commentaire) {
     remplacer(
       await evenementsApi.repondre(
         auth.token,
-        props.groupe.id_grp,
-        event.id_event,
+        props.groupe.code_grp,
+        event.code_event,
         reponse,
         commentaire,
       ),
@@ -122,8 +122,8 @@ function relancer(event) {
   lancer(async () => {
     const { nb_relances: nb } = await evenementsApi.relancer(
       auth.token,
-      props.groupe.id_grp,
-      event.id_event,
+      props.groupe.code_grp,
+      event.code_event,
     )
     message.value = nb
       ? `Rappel envoyé à ${nb} musicien${nb > 1 ? 's' : ''} pour « ${event.titre} ».`
@@ -153,13 +153,13 @@ function supprimerSerie(suivants) {
 
 function supprimer(event, suivants = false) {
   lancer(async () => {
-    await evenementsApi.supprimer(auth.token, props.groupe.id_grp, event.id_event, suivants)
+    await evenementsApi.supprimer(auth.token, props.groupe.code_grp, event.code_event, suivants)
     evenements.value = evenements.value.filter(
       (e) =>
         e.id_event !== event.id_event &&
         !(suivants && e.id_serie === event.id_serie && e.date_debut >= event.date_debut),
     )
-    store.rafraichirGroupe(props.groupe.id_grp).catch(() => {})
+    store.rafraichirGroupe(props.groupe.code_grp).catch(() => {})
   }, event.id_event)
 }
 

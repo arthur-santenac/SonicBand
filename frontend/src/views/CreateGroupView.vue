@@ -73,10 +73,13 @@
           peux retirer quelqu'un à tout moment.
         </p>
 
-        <MembresGroupe :id-grp="idGrp" :mon-role="groupe?.mon_role ?? 'membre'" />
+        <MembresGroupe :code-grp="codeGrp" :mon-role="groupe?.mon_role ?? 'membre'" />
 
         <div class="actions">
-          <RouterLink :to="{ name: 'group', params: { id: idGrp } }" class="btn-primary">
+          <RouterLink
+            :to="{ name: 'group', params: { groupe: route.params.groupe } }"
+            class="btn-primary"
+          >
             Terminer
           </RouterLink>
         </div>
@@ -95,6 +98,7 @@ import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import { useAction } from '@/composables/useAction'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { couleur, useGroupesStore } from '@/stores/groupes'
+import { lienGroupe } from '@/utils/adresses'
 import { reduirePhoto, verifierPhoto } from '@/utils/photo'
 
 const route = useRoute()
@@ -102,7 +106,7 @@ const router = useRouter()
 const store = useGroupesStore()
 
 const etape = computed(() => (route.name === 'group-musicians' ? 2 : 1))
-const { idGrp, groupe } = useGroupeCourant()
+const { codeGrp, groupe } = useGroupeCourant()
 
 const nom = ref('')
 const { enCours: envoi, erreur, lancer } = useAction()
@@ -140,12 +144,12 @@ function creerGroupe() {
       // Le groupe existe déjà : si la photo ne passe pas, on continue quand même.
       // Un admin pourra la remettre depuis la page du groupe (onglet Membres).
       try {
-        await store.changerPhoto(g.id_grp, await reduirePhoto(photo.value))
+        await store.changerPhoto(g.code_grp, await reduirePhoto(photo.value))
       } catch {
         // rien
       }
     }
-    router.push({ name: 'group-musicians', params: { id: g.id_grp } })
+    router.push(lienGroupe(g, { name: 'group-musicians' }))
   })
 }
 </script>

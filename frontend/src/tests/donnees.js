@@ -2,8 +2,12 @@
 export const ARTHUR = { id_user: 2, nom_user: 'Arthur' }
 const PAUL = { id_user: 1, nom_user: 'Paul' }
 
+// Code public d'un évènement factice (10 caractères, comme ceux du serveur).
+export const codeEvenement = (id) => `Ev${String(id).padStart(3, '0')}Kd2Mx`
+
 export const concert = (champs = {}) => ({
   id_event: 5,
+  code_event: codeEvenement(champs.id_event ?? 5),
   titre: 'Concert à La Cave',
   type: 'concert',
   date_debut: '2030-11-15',

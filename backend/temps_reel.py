@@ -11,8 +11,9 @@ from sqlalchemy.orm import Session
 
 import backend.database
 from backend.auth import utilisateur_du_jeton
+from backend.codes_publics import LONGUEUR_CODE
 from backend.groupes import EN_ATTENTE
-from backend.models import Invitation, Utilisateur, UtilisateurGroupe
+from backend.models import Groupe, Invitation, Utilisateur, UtilisateurGroupe
 from backend.security import lire_session
 
 router = APIRouter(prefix="/api", tags=["temps réel"])
@@ -23,8 +24,8 @@ METHODES_MODIFIANTES = {"POST", "PUT", "PATCH", "DELETE"}
 PREFIXES_IGNORES = ("/api/auth/", "/api/notifications")
 # Le nom affiché et le compte, eux, sont visibles dans tous ses groupes.
 CHEMINS_PARTAGES = ("/api/auth/nom", "/api/auth/compte/supprimer")
-# Au plus 9 chiffres : un id plus grand ne tiendrait pas dans un INTEGER de PostgreSQL.
-CHEMIN_GROUPE = re.compile(r"^/api/groupes/(\d{1,9})(?:/|$)")
+# Code public du groupe (voir codes_publics.py).
+CHEMIN_GROUPE = re.compile(rf"^/api/groupes/([A-Za-z0-9]{{{LONGUEUR_CODE}}})(?:/|$)")
 DELAI_AUTHENTIFICATION = 10
 
 
@@ -110,12 +111,15 @@ diffuseur = Diffuseur()
 def evenement_pour(chemin: str) -> dict:
     """Message envoyé aux onglets après une modification sur `chemin`."""
     trouve = CHEMIN_GROUPE.match(chemin)
-    return {"type": "maj", "id_grp": int(trouve.group(1)) if trouve else None}
+    return {"type": "maj", "code_grp": trouve.group(1) if trouve else None}
 
 
-def destinataires_du_groupe(id_grp: int) -> set[int]:
+def destinataires_du_groupe(code_grp: str) -> set[int]:
     """Ceux qui voient le groupe : ses membres et les invités qui n'ont pas répondu."""
     with Session(backend.database.engine) as db:
+        id_grp = db.scalar(select(Groupe.id_grp).where(Groupe.code_grp == code_grp))
+        if id_grp is None:
+            return set()
         membres = db.scalars(
             select(UtilisateurGroupe.id_user).where(UtilisateurGroupe.id_grp == id_grp)
         )
@@ -209,14 +213,14 @@ class MiddlewareTempsReel:
             await send(message)
 
         message = evenement_pour(scope["path"])
-        id_grp = message["id_grp"]
+        code_grp = message["code_grp"]
         entetes = dict(scope.get("headers", []))
         # Calculés avant la requête aussi : un groupe supprimé ou un membre retiré n'y
         # figurent plus après, et doivent pourtant être prévenus. Une requête sans jeton
         # sera refusée : inutile d'interroger la base pour elle.
         avant = (
-            await asyncio.to_thread(destinataires_du_groupe, id_grp)
-            if id_grp is not None
+            await asyncio.to_thread(destinataires_du_groupe, code_grp)
+            if code_grp is not None
             and diffuseur.connexions
             and b"authorization" in entetes
             else set()
@@ -228,8 +232,8 @@ class MiddlewareTempsReel:
             client = entetes.get(b"x-client-id")
             client = client.decode("latin-1") if client is not None else None
             destinataires = None
-            if id_grp is not None and diffuseur.connexions:
-                apres = await asyncio.to_thread(destinataires_du_groupe, id_grp)
+            if code_grp is not None and diffuseur.connexions:
+                apres = await asyncio.to_thread(destinataires_du_groupe, code_grp)
                 destinataires = avant | apres
             await diffuseur.diffuser(
                 message, sauf_client=client, destinataires=destinataires

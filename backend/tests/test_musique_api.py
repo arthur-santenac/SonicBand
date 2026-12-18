@@ -7,7 +7,7 @@ from backend import musique
 
 
 def _rep(ctx, nom):
-    base = f"/api/groupes/{ctx.id_grp}/repertoires"
+    base = f"/api/groupes/{ctx.code_grp}/repertoires"
     return f"{base}/{ctx.client.post(base, json={'nom_rep': nom}).json()['id_rep']}"
 
 
@@ -46,13 +46,13 @@ def test_reutiliser_un_morceau_d_un_autre_repertoire(ctx):
     )
     assert ctx.client.post(f"{live}/morceaux/{song['id_song']}").status_code == 409
     ctx.client.patch(f"{live}/morceaux/{song['id_song']}", json={"duree": 260})
-    reps = ctx.client.get(f"/api/groupes/{ctx.id_grp}/repertoires").json()
+    reps = ctx.client.get(f"/api/groupes/{ctx.code_grp}/repertoires").json()
     assert [r["morceaux"][0]["duree"] for r in reps] == [260, 260]
 
 
 def test_on_ne_reutilise_pas_le_morceau_d_un_autre_groupe(ctx):
     autre = ctx.client.post("/api/groupes", json={"nom": "Autre"}).json()
-    base = f"/api/groupes/{autre['id_grp']}/repertoires"
+    base = f"/api/groupes/{autre['code_grp']}/repertoires"
     rep = ctx.client.post(base, json={"nom_rep": "Secret"}).json()
     song = ctx.client.post(
         f"{base}/{rep['id_rep']}/morceaux", json={"titre_song": "Inédit"}

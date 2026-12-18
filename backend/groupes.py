@@ -34,6 +34,7 @@ from backend.permissions import (
     ADMIN,
     MEMBRE,
     GestionnaireMembership,
+    IdGroupe,
     Membership,
     get_membre,
     peut_retirer,
@@ -69,6 +70,7 @@ def _nb_membres(db: Session, id_grp: int) -> int:
 def _groupe_out(db: Session, groupe: Groupe, role: str) -> GroupeOut:
     return GroupeOut(
         id_grp=groupe.id_grp,
+        code_grp=groupe.code_grp,
         nom_grp=groupe.nom_grp,
         description_grp=groupe.description_grp,
         url_photo=groupe.url_photo,
@@ -125,14 +127,14 @@ def mes_groupes(user: CurrentUser, db: DbSession) -> list[GroupeOut]:
     return [_groupe_out(db, groupe, role) for groupe, role in rows]
 
 
-@router.get("/groupes/{id_grp}", response_model=GroupeOut)
-def detail_groupe(id_grp: int, membership: Membership, db: DbSession) -> GroupeOut:
+@router.get("/groupes/{code_grp}", response_model=GroupeOut)
+def detail_groupe(id_grp: IdGroupe, membership: Membership, db: DbSession) -> GroupeOut:
     return _groupe_out(db, db.get(Groupe, id_grp), membership.role)
 
 
-@router.patch("/groupes/{id_grp}", response_model=GroupeOut)
+@router.patch("/groupes/{code_grp}", response_model=GroupeOut)
 def modifier_groupe(
-    id_grp: int, data: GroupeIn, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe, data: GroupeIn, membership: GestionnaireMembership, db: DbSession
 ) -> GroupeOut:
     groupe = db.get(Groupe, id_grp)
     groupe.nom_grp = data.nom
@@ -174,9 +176,9 @@ def supprimer_donnees_groupe(db: Session, id_grp: int) -> None:
     supprimer_equipements_orphelins(db, ids_equipement)
 
 
-@router.delete("/groupes/{id_grp}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/groupes/{code_grp}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_groupe(
-    id_grp: int, _membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe, _membership: GestionnaireMembership, db: DbSession
 ) -> Response:
     """Supprime définitivement le groupe (réservé aux admins)."""
     supprimer_donnees_groupe(db, id_grp)
@@ -184,8 +186,8 @@ def supprimer_groupe(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/groupes/{id_grp}/quitter", status_code=status.HTTP_204_NO_CONTENT)
-def quitter_groupe(id_grp: int, membership: Membership, db: DbSession) -> Response:
+@router.post("/groupes/{code_grp}/quitter", status_code=status.HTTP_204_NO_CONTENT)
+def quitter_groupe(id_grp: IdGroupe, membership: Membership, db: DbSession) -> Response:
     """Le musicien connecté quitte le groupe.
 
     Un admin ne peut partir que s'il reste au moins un autre admin.
@@ -219,9 +221,9 @@ def _type_image(contenu: bytes) -> str | None:
     return None
 
 
-@router.put("/groupes/{id_grp}/photo", response_model=GroupeOut)
+@router.put("/groupes/{code_grp}/photo", response_model=GroupeOut)
 async def changer_photo(
-    id_grp: int,
+    id_grp: IdGroupe,
     membership: GestionnaireMembership,
     db: DbSession,
     photo: Annotated[UploadFile, File(description="Image JPEG, PNG, WebP ou GIF")],
@@ -248,16 +250,18 @@ async def changer_photo(
         existante.type_mime = type_mime
         existante.contenu = contenu
         existante.date_maj = func.now()
-    groupe.url_photo = f"/api/groupes/{id_grp}/photo?v={time.time_ns() // 1_000_000}"
+    groupe.url_photo = (
+        f"/api/groupes/{groupe.code_grp}/photo?v={time.time_ns() // 1_000_000}"
+    )
     noter(db, id_grp, membership.id_user, "photo_modifiee")
     db.commit()
     db.refresh(groupe)
     return _groupe_out(db, groupe, membership.role)
 
 
-@router.delete("/groupes/{id_grp}/photo", response_model=GroupeOut)
+@router.delete("/groupes/{code_grp}/photo", response_model=GroupeOut)
 def retirer_photo(
-    id_grp: int, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe, membership: GestionnaireMembership, db: DbSession
 ) -> GroupeOut:
     """Retire la photo : la pastille affiche de nouveau l'initiale du groupe."""
     db.execute(delete(GroupePhoto).where(GroupePhoto.id_grp == id_grp))
@@ -269,8 +273,8 @@ def retirer_photo(
     return _groupe_out(db, groupe, membership.role)
 
 
-@router.get("/groupes/{id_grp}/photo")
-def voir_photo(id_grp: int, user: CurrentUser, db: DbSession) -> Response:
+@router.get("/groupes/{code_grp}/photo")
+def voir_photo(id_grp: IdGroupe, user: CurrentUser, db: DbSession) -> Response:
     """Renvoie la photo aux membres du groupe et aux musiciens invités à le rejoindre."""
     autorise = db.get(UtilisateurGroupe, (user.id_user, id_grp)) is not None
     if not autorise:
@@ -305,9 +309,9 @@ def voir_photo(id_grp: int, user: CurrentUser, db: DbSession) -> Response:
     )
 
 
-@router.get("/groupes/{id_grp}/membres", response_model=MembresGroupeOut)
+@router.get("/groupes/{code_grp}/membres", response_model=MembresGroupeOut)
 def membres_groupe(
-    id_grp: int, _membership: Membership, db: DbSession
+    id_grp: IdGroupe, _membership: Membership, db: DbSession
 ) -> MembresGroupeOut:
     ordre_role = {ADMIN: 0, MEMBRE: 1}
     fonctions = fonctions_du_groupe(db, id_grp)
@@ -353,10 +357,10 @@ def membres_groupe(
 
 
 @router.delete(
-    "/groupes/{id_grp}/membres/{id_user}", status_code=status.HTTP_204_NO_CONTENT
+    "/groupes/{code_grp}/membres/{id_user}", status_code=status.HTTP_204_NO_CONTENT
 )
 def retirer_membre(
-    id_grp: int, id_user: int, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe, id_user: int, membership: GestionnaireMembership, db: DbSession
 ) -> Response:
     cible = get_membre(db, id_grp, id_user)
     if cible.id_user == membership.id_user:
@@ -387,9 +391,9 @@ def _nb_admins(db: Session, id_grp: int) -> int:
     )
 
 
-@router.patch("/groupes/{id_grp}/membres/{id_user}", response_model=MembreOut)
+@router.patch("/groupes/{code_grp}/membres/{id_user}", response_model=MembreOut)
 def changer_role(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_user: int,
     data: RoleIn,
     membership: GestionnaireMembership,
@@ -427,12 +431,15 @@ def changer_role(
 
 
 @router.post(
-    "/groupes/{id_grp}/invitations",
+    "/groupes/{code_grp}/invitations",
     response_model=InvitationEnvoyeeOut,
     status_code=status.HTTP_201_CREATED,
 )
 def inviter(
-    id_grp: int, data: InvitationIn, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe,
+    data: InvitationIn,
+    membership: GestionnaireMembership,
+    db: DbSession,
 ) -> InvitationEnvoyeeOut:
     email = data.email.lower()
     invite = db.scalar(
@@ -490,10 +497,10 @@ def inviter(
 
 
 @router.delete(
-    "/groupes/{id_grp}/invitations/{id_invit}", status_code=status.HTTP_204_NO_CONTENT
+    "/groupes/{code_grp}/invitations/{id_invit}", status_code=status.HTTP_204_NO_CONTENT
 )
 def annuler_invitation(
-    id_grp: int, id_invit: int, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe, id_invit: int, membership: GestionnaireMembership, db: DbSession
 ) -> Response:
     invitation = db.scalar(
         select(Invitation).where(
@@ -513,7 +520,7 @@ def annuler_invitation(
 @router.get("/invitations", response_model=list[InvitationRecueOut])
 def mes_invitations(user: CurrentUser, db: DbSession) -> list[InvitationRecueOut]:
     rows = db.execute(
-        select(Invitation, Groupe.nom_grp, Groupe.url_photo, Utilisateur.nom_user)
+        select(Invitation, Groupe, Utilisateur.nom_user)
         .join(Groupe, Groupe.id_grp == Invitation.id_grp)
         .outerjoin(Utilisateur, Utilisateur.id_user == Invitation.invite_par)
         .where(*_invitations_pour(user))
@@ -523,12 +530,13 @@ def mes_invitations(user: CurrentUser, db: DbSession) -> list[InvitationRecueOut
         InvitationRecueOut(
             id_invit=inv.id_invit,
             id_grp=inv.id_grp,
-            nom_grp=nom_grp,
-            url_photo=url_photo,
+            code_grp=groupe.code_grp,
+            nom_grp=groupe.nom_grp,
+            url_photo=groupe.url_photo,
             invite_par=nom_inviteur,
             date_invit=inv.date_invit,
         )
-        for inv, nom_grp, url_photo, nom_inviteur in rows
+        for inv, groupe, nom_inviteur in rows
     ]
 
 

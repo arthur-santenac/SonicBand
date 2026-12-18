@@ -17,10 +17,10 @@ from backend.disponibilites import (
 )
 from backend.horloge import maintenant_local
 from backend.models import Evenement, GroupeEvenement, Utilisateur, UtilisateurGroupe
-from backend.permissions import Membership
+from backend.permissions import IdGroupe, Membership
 from backend.schemas import MusicienOut, SuggestionOut
 
-router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["disponibilités"])
+router = APIRouter(prefix="/api/groupes/{code_grp}", tags=["disponibilités"])
 
 NB_JOURS = 28
 NB_SUGGESTIONS = 3
@@ -97,7 +97,7 @@ def _hhmm(minutes: int) -> str:
 
 @router.get("/disponibilites/suggestions", response_model=list[SuggestionOut])
 def suggerer_dates(
-    id_grp: int,
+    id_grp: IdGroupe,
     _membership: Membership,
     db: DbSession,
     duree: Annotated[int, Query(ge=30, le=720, description="En minutes")] = 180,

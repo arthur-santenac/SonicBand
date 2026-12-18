@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { evenementsApi } from '@/services/evenements'
 import { groupesApi } from '@/services/groupes'
 import { notificationsApi } from '@/services/notifications'
-import { QUEEN, monterPage } from '@/tests/monter'
+import { codeEvenement } from '@/tests/donnees'
+import { ADRESSE_QUEEN, QUEEN, monterPage } from '@/tests/monter'
+
+const AIR = { ...QUEEN, id_grp: 2, code_grp: 'Ai2Rb4Kc6D', nom_grp: 'Air' }
 
 let page
 
@@ -15,10 +18,7 @@ describe('accueil', () => {
   it('liste mes groupes et leur prochain évènement', async () => {
     const prochain = { id_event: 5, type: 'concert', titre: 'x', date_debut: '2030-11-15' }
     page = await monterPage('/home', {
-      groupes: [
-        { ...QUEEN, prochain_evenement: prochain },
-        { ...QUEEN, id_grp: 2, nom_grp: 'Air' },
-      ],
+      groupes: [{ ...QUEEN, prochain_evenement: prochain }, AIR],
     })
     const cartes = [...page.racine.querySelectorAll('.group-card:not(.create-card)')]
     expect(cartes.map((c) => c.querySelector('h3').textContent)).toEqual(['Queen', 'Air'])
@@ -27,10 +27,19 @@ describe('accueil', () => {
   })
 
   it('accepte une invitation depuis la boîte de réception', async () => {
-    const air = { ...QUEEN, id_grp: 2, nom_grp: 'Air', mon_role: 'membre' }
+    const air = { ...AIR, mon_role: 'membre' }
     vi.spyOn(groupesApi, 'accepter').mockResolvedValue(air)
     page = await monterPage('/home', {
-      invitations: [{ id_invit: 9, id_grp: 2, nom_grp: 'Air', url_photo: null, invite_par: 'Zoé' }],
+      invitations: [
+        {
+          id_invit: 9,
+          id_grp: 2,
+          code_grp: AIR.code_grp,
+          nom_grp: 'Air',
+          url_photo: null,
+          invite_par: 'Zoé',
+        },
+      ],
     })
     expect(page.racine.querySelector('.badge').textContent).toBe('1')
     await page.cliquer(page.racine.querySelector('[aria-label="Boîte de réception"]'))
@@ -39,9 +48,12 @@ describe('accueil', () => {
 
     expect(groupesApi.accepter).toHaveBeenCalledWith('jeton', 9)
     // La page du groupe est chargée à la demande.
-    await vi.waitFor(() => expect(page.router.currentRoute.value.fullPath).toBe('/groups/2'), {
-      timeout: 4000,
-    })
+    await vi.waitFor(
+      () => expect(page.router.currentRoute.value.fullPath).toBe('/groups/air-Ai2Rb4Kc6D'),
+      {
+        timeout: 4000,
+      },
+    )
     expect(page.racine.querySelector('.badge')).toBeNull()
   })
 
@@ -54,9 +66,11 @@ describe('accueil', () => {
           type: 'sans_reponse',
           lue: false,
           id_event: 5,
+          code_event: codeEvenement(5),
           titre: 'Concert à La Cave',
           date_debut: '2030-11-15',
           id_grp: 1,
+          code_grp: QUEEN.code_grp,
           nom_grp: 'Queen',
         },
       ],
@@ -67,7 +81,7 @@ describe('accueil', () => {
     const rappel = page.racine.querySelector('.notifications a')
     expect(rappel.textContent).toContain('Concert à La Cave · Vendredi 15 novembre · Queen')
     expect(rappel.className).toContain('nouvelle')
-    expect(rappel.getAttribute('href')).toBe('/groups/1')
+    expect(rappel.getAttribute('href')).toBe(ADRESSE_QUEEN)
     await page.cliquer(page.racine.querySelector('.close-btn'))
     expect(page.racine.querySelector('.badge')).toBeNull()
   })
@@ -83,7 +97,12 @@ describe('accueil', () => {
 
 describe('création de groupe', () => {
   it("crée le groupe puis passe à l'invitation des musiciens", async () => {
-    vi.spyOn(groupesApi, 'creer').mockResolvedValue({ ...QUEEN, id_grp: 3, nom_grp: 'Muse' })
+    vi.spyOn(groupesApi, 'creer').mockResolvedValue({
+      ...QUEEN,
+      id_grp: 3,
+      code_grp: 'Mu3Se5Xy7Z',
+      nom_grp: 'Muse',
+    })
     vi.spyOn(groupesApi, 'membres').mockResolvedValue({ membres: [], invitations: [] })
     page = await monterPage('/groups/new')
     await page.saisir('#nom-groupe', '  Muse ')
@@ -91,7 +110,8 @@ describe('création de groupe', () => {
 
     expect(groupesApi.creer).toHaveBeenCalledWith('jeton', 'Muse')
     await vi.waitFor(
-      () => expect(page.router.currentRoute.value.fullPath).toBe('/groups/3/musiciens'),
+      () =>
+        expect(page.router.currentRoute.value.fullPath).toBe('/groups/muse-Mu3Se5Xy7Z/musiciens'),
       { timeout: 4000 },
     )
     expect(page.racine.querySelector('h1').textContent).toBe('Gère les musiciens')
@@ -100,8 +120,10 @@ describe('création de groupe', () => {
   it('montre mes prochaines dates et répond depuis le tableau de bord', async () => {
     const date = {
       id_grp: 1,
+      code_grp: QUEEN.code_grp,
       nom_grp: 'Queen',
       id_event: 5,
+      code_event: codeEvenement(5),
       titre: 'Concert à La Cave',
       type: 'concert',
       date_debut: '2030-11-15',
@@ -125,7 +147,12 @@ describe('création de groupe', () => {
     expect(texte).toContain('Queen · Ven 15 nov · 20h – 23h')
     expect(texte).toContain('Ampli')
     await page.cliquer('Je viens')
-    expect(evenementsApi.repondre).toHaveBeenCalledWith('jeton', 1, 5, 'present')
+    expect(evenementsApi.repondre).toHaveBeenCalledWith(
+      'jeton',
+      QUEEN.code_grp,
+      codeEvenement(5),
+      'present',
+    )
     expect(page.texte()).not.toContain('À répondre')
     expect(page.racine.querySelector('.ma-reponse').textContent.trim()).toBe('Je viens')
   })

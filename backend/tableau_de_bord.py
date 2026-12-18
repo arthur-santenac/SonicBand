@@ -36,8 +36,10 @@ def _date_out(
     fin = evenement.heure_fin_event or FIN_JOURNEE
     return DateTableauOut(
         id_grp=groupe.id_grp,
+        code_grp=groupe.code_grp,
         nom_grp=groupe.nom_grp,
         id_event=evenement.id_event,
+        code_event=evenement.code_event,
         titre=evenement.titre_event,
         type=evenement.type or REPETITION,
         date_debut=evenement.date_event,

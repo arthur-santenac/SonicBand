@@ -22,7 +22,7 @@ def ctx(engine, api):
 
     api.courant["id"] = ids["paul"]
     client = api.client
-    g = client.post("/api/groupes", json={"nom": "Nirvana"}).json()["id_grp"]
+    g = client.post("/api/groupes", json={"nom": "Nirvana"}).json()["code_grp"]
     rep = client.post(
         f"/api/groupes/{g}/repertoires", json={"nom_rep": "Concert"}
     ).json()

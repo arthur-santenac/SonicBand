@@ -21,7 +21,7 @@ from backend.models import (
     Repertoire,
     RepertoireMorceau,
 )
-from backend.permissions import Membership
+from backend.permissions import IdGroupe, Membership
 from backend.schemas import (
     MorceauIn,
     MorceauOut,
@@ -34,7 +34,7 @@ from backend.schemas import (
 TAILLE_MAX_PJ = 10 * 1024 * 1024
 NB_MAX_PJ = 10
 
-router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["répertoires"])
+router = APIRouter(prefix="/api/groupes/{code_grp}", tags=["répertoires"])
 
 
 def get_repertoire(db: Session, id_grp: int, id_rep: int) -> Repertoire:
@@ -143,7 +143,7 @@ def _get_piece_jointe(
 
 @router.get("/repertoires", response_model=list[RepertoireOut])
 def lister_repertoires(
-    id_grp: int, _membership: Membership, db: DbSession
+    id_grp: IdGroupe, _membership: Membership, db: DbSession
 ) -> list[RepertoireOut]:
     repertoires = db.scalars(
         select(Repertoire)
@@ -157,7 +157,7 @@ def lister_repertoires(
     "/repertoires", response_model=RepertoireOut, status_code=status.HTTP_201_CREATED
 )
 def creer_repertoire(
-    id_grp: int, data: RepertoireIn, membership: Membership, db: DbSession
+    id_grp: IdGroupe, data: RepertoireIn, membership: Membership, db: DbSession
 ) -> RepertoireOut:
     repertoire = Repertoire(nom_rep=data.nom_rep, id_grp=id_grp)
     db.add(repertoire)
@@ -169,7 +169,7 @@ def creer_repertoire(
 
 @router.patch("/repertoires/{id_rep}", response_model=RepertoireOut)
 def renommer_repertoire(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_rep: int,
     data: RepertoireIn,
     membership: Membership,
@@ -184,7 +184,7 @@ def renommer_repertoire(
 
 @router.delete("/repertoires/{id_rep}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_repertoire(
-    id_grp: int, id_rep: int, membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_rep: int, membership: Membership, db: DbSession
 ) -> Response:
     """Supprime le répertoire et ses morceaux, sauf ceux d'un autre répertoire."""
     repertoire = get_repertoire(db, id_grp, id_rep)
@@ -204,7 +204,11 @@ def supprimer_repertoire(
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_morceau(
-    id_grp: int, id_rep: int, data: MorceauIn, membership: Membership, db: DbSession
+    id_grp: IdGroupe,
+    id_rep: int,
+    data: MorceauIn,
+    membership: Membership,
+    db: DbSession,
 ) -> MorceauOut:
     repertoire = get_repertoire(db, id_grp, id_rep)
     morceau = Morceau(
@@ -250,7 +254,7 @@ def _ajouter_a_la_fin(db: Session, id_rep: int, id_song: int) -> int:
     status_code=status.HTTP_201_CREATED,
 )
 def reutiliser_morceau(
-    id_grp: int, id_rep: int, id_song: int, membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_rep: int, id_song: int, membership: Membership, db: DbSession
 ) -> MorceauOut:
     """Ajoute un morceau déjà présent dans un autre répertoire du groupe (sans copie)."""
     repertoire = get_repertoire(db, id_grp, id_rep)
@@ -274,7 +278,7 @@ def reutiliser_morceau(
 
 @router.patch("/repertoires/{id_rep}/morceaux/{id_song}", response_model=MorceauOut)
 def modifier_morceau(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_rep: int,
     id_song: int,
     data: MorceauUpdate,
@@ -296,7 +300,7 @@ def modifier_morceau(
     "/repertoires/{id_rep}/morceaux/{id_song}", status_code=status.HTTP_204_NO_CONTENT
 )
 def retirer_morceau(
-    id_grp: int, id_rep: int, id_song: int, membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_rep: int, id_song: int, membership: Membership, db: DbSession
 ) -> Response:
     repertoire = get_repertoire(db, id_grp, id_rep)
     association = db.get(RepertoireMorceau, (repertoire.id_rep, id_song))
@@ -324,7 +328,7 @@ def retirer_morceau(
     status_code=status.HTTP_201_CREATED,
 )
 async def ajouter_pieces_jointes(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_rep: int,
     id_song: int,
     membership: Membership,
@@ -372,7 +376,7 @@ async def ajouter_pieces_jointes(
 
 @router.get("/repertoires/{id_rep}/morceaux/{id_song}/pieces-jointes/{id_pj}")
 def telecharger_piece_jointe(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_rep: int,
     id_song: int,
     id_pj: int,
@@ -395,7 +399,7 @@ def telecharger_piece_jointe(
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def supprimer_piece_jointe(
-    id_grp: int,
+    id_grp: IdGroupe,
     id_rep: int,
     id_song: int,
     id_pj: int,

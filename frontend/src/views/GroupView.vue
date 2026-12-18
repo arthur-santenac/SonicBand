@@ -1,7 +1,11 @@
 <template>
   <AppLayout>
     <template #header-center>
-      <NavigationGroupe :id-grp="idGrp" :active-tab="activeTab" @select="activeTab = $event" />
+      <NavigationGroupe
+        :segment-grp="route.params.groupe"
+        :active-tab="activeTab"
+        @select="activeTab = $event"
+      />
     </template>
 
     <!-- Contenu principal -->
@@ -12,13 +16,14 @@
       <section v-if="activeTab === 'membres'" class="members-section">
         <h2 class="section-title">Membres</h2>
         <MembresGroupe
-          :id-grp="groupe.id_grp"
+          :code-grp="groupe.code_grp"
           :mon-role="groupe.mon_role"
           @admins="nbAdmins = $event"
         />
         <h2 class="section-title section-gap">Le groupe</h2>
         <ActionsGroupe
           :id-grp="groupe.id_grp"
+          :code-grp="groupe.code_grp"
           :nom-groupe="groupe.nom_grp"
           :description="groupe.description_grp"
           :url-photo="groupe.url_photo"
@@ -27,9 +32,9 @@
         />
       </section>
 
-      <RepertoireGroupe v-else-if="activeTab === 'repertoires'" :id-grp="groupe.id_grp" />
+      <RepertoireGroupe v-else-if="activeTab === 'repertoires'" :code-grp="groupe.code_grp" />
 
-      <ActiviteGroupe v-else-if="activeTab === 'activite'" :id-grp="groupe.id_grp" />
+      <ActiviteGroupe v-else-if="activeTab === 'activite'" :code-grp="groupe.code_grp" />
 
       <KeepAlive>
         <ApercuGroupe v-if="activeTab === 'apercu'" :groupe="groupe" :est-admin="estAdmin" />
@@ -67,13 +72,13 @@ import { useGroupesStore } from '@/stores/groupes'
 
 const route = useRoute()
 const store = useGroupesStore()
-const { idGrp, groupe, estAdmin } = useGroupeCourant()
+const { codeGrp, groupe, estAdmin } = useGroupeCourant()
 
 const nbAdmins = ref(null)
 
 const activeTab = ref('apercu')
 watch(
-  () => [route.params.id, route.query.tab],
+  () => [codeGrp.value, route.query.tab],
   () => {
     const tab = route.query.tab
     activeTab.value = ['apercu', 'repertoires', 'membres', 'activite'].includes(tab)

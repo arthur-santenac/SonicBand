@@ -41,10 +41,10 @@
         <MesDisponibilites v-if="vue === 'moi'" v-model:lundi="lundi" />
         <div v-else class="groupe-layout" :class="{ 'avec-panneau': estAdmin }">
           <div>
-            <DisponibilitesGroupe v-model:lundi="lundi" :id-grp="groupe.id_grp" />
+            <DisponibilitesGroupe v-model:lundi="lundi" :code-grp="groupe.code_grp" />
             <SuggestionsDates
               ref="suggestions"
-              :id-grp="groupe.id_grp"
+              :code-grp="groupe.code_grp"
               :est-admin="estAdmin"
               @choisir="choisirCreneau"
             />
@@ -52,11 +52,11 @@
           <!-- Fixer une date : réservé aux admins (manuel §4) -->
           <aside v-if="estAdmin" ref="panneau" class="panneau">
             <FormulaireEvenement
-              :id-grp="groupe.id_grp"
+              :code-grp="groupe.code_grp"
               :creneau="creneau"
               @cree="suggestions?.recharger()"
             />
-            <RouterLink class="lien-apercu" :to="{ name: 'group', params: { id: groupe.id_grp } }">
+            <RouterLink class="lien-apercu" :to="lienGroupe(groupe)">
               Voir les événements dans l'aperçu ›
             </RouterLink>
           </aside>
@@ -86,6 +86,7 @@ import FormulaireEvenement from '@/components/FormulaireEvenement.vue'
 import SuggestionsDates from '@/components/dispos/SuggestionsDates.vue'
 import { useGroupeCourant } from '@/composables/useGroupeCourant'
 import { useGroupesStore } from '@/stores/groupes'
+import { lienGroupe } from '@/utils/adresses'
 import { lundiDe, parseIso } from '@/utils/semaine'
 
 const route = useRoute()

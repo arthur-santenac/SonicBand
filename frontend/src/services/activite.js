@@ -2,6 +2,6 @@
 import { apiFetch } from '@/services/api'
 
 export const activiteApi = {
-  lister: (token, idGrp, decalage = 0) =>
-    apiFetch(`/api/groupes/${idGrp}/activites?decalage=${decalage}`, { token }),
+  lister: (token, codeGrp, decalage = 0) =>
+    apiFetch(`/api/groupes/${codeGrp}/activites?decalage=${decalage}`, { token }),
 }

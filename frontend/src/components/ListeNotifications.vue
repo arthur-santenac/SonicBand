@@ -12,6 +12,7 @@
 
 <script setup>
 import { RouterLink } from 'vue-router'
+import { lienEvenement, lienGroupe } from '@/utils/adresses'
 import { libelleDateLongue } from '@/utils/evenements'
 
 const TITRES = {
@@ -23,10 +24,9 @@ const TITRES = {
 defineProps({ notifications: { type: Array, required: true } })
 const emit = defineEmits(['ouvrir'])
 
+// Une notification porte le nom et le code de son groupe et de son évènement.
 function destination(n) {
-  if (n.type !== 'veille') return { name: 'group', params: { id: n.id_grp } }
-  const params = { id: n.id_grp, idEvent: n.id_event, section: 'infos' }
-  return { name: 'event', params }
+  return n.type === 'veille' ? lienEvenement(n, n) : lienGroupe(n)
 }
 </script>
 

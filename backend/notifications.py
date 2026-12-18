@@ -7,7 +7,7 @@ from sqlalchemy import func, select, update
 
 from backend.auth import CurrentUser
 from backend.database import DbSession
-from backend.evenements import fin_evenement, get_evenement
+from backend.evenements import IdEvenement, fin_evenement, get_evenement
 from backend.horloge import aujourd_hui
 from backend.models import (
     Evenement,
@@ -17,7 +17,7 @@ from backend.models import (
     Participation,
     UtilisateurGroupe,
 )
-from backend.permissions import GestionnaireMembership
+from backend.permissions import GestionnaireMembership, IdGroupe
 from backend.rappels import VEILLE, envoyer_messages, relancer
 from backend.schemas import NotificationOut, RelanceOut
 
@@ -59,9 +59,11 @@ def mes_notifications(user: CurrentUser, db: DbSession) -> list[NotificationOut]
             type=n.type_notif,
             lue=n.lue,
             id_event=e.id_event,
+            code_event=e.code_event,
             titre=e.titre_event,
             date_debut=e.date_event,
             id_grp=g.id_grp,
+            code_grp=g.code_grp,
             nom_grp=g.nom_grp,
         )
         for n, e, g in reversed(uniques.values())
@@ -79,11 +81,11 @@ def marquer_lues(user: CurrentUser, db: DbSession) -> None:
 
 
 @router.post(
-    "/groupes/{id_grp}/evenements/{id_event}/relance", response_model=RelanceOut
+    "/groupes/{code_grp}/evenements/{code_event}/relance", response_model=RelanceOut
 )
 def relancer_sans_reponse(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     membership: GestionnaireMembership,
     db: DbSession,
     taches: BackgroundTasks,

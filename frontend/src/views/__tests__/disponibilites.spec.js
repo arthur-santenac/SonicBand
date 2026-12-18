@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { disponibilitesApi } from '@/services/disponibilites'
-import { QUEEN, monterPage } from '@/tests/monter'
+import { ADRESSE_QUEEN, QUEEN, monterPage } from '@/tests/monter'
 import { ajouterJours, lundiDe, toIso } from '@/utils/semaine'
 
 const semaine = toIso(lundiDe())
@@ -16,7 +16,9 @@ const plage = {
 }
 const occupation = {
   id_event: 5,
+  code_event: 'Ev005Kd2Mx',
   id_grp: 1,
+  code_grp: 'Qn7Rt2Lp9X',
   nom_grp: 'Queen',
   titre: 'Concert',
   date: semaine,
@@ -109,7 +111,7 @@ describe('mes disponibilités', () => {
 
 describe('disponibilités du groupe', () => {
   it('affiche la carte du groupe ; le formulaire est réservé aux admins', async () => {
-    page = await monterPage('/groups/1/disponibilites?vue=groupe')
+    page = await monterPage(`${ADRESSE_QUEEN}/disponibilites?vue=groupe`)
     expect(page.racine.querySelector('.bloc').getAttribute('aria-label')).toContain(
       '1 sur 2 libres (Paul)',
     )
@@ -117,7 +119,7 @@ describe('disponibilités du groupe', () => {
     expect(page.racine.querySelector('.event-form')).not.toBeNull()
     page.demonter()
 
-    page = await monterPage('/groups/1/disponibilites?vue=groupe', {
+    page = await monterPage(`${ADRESSE_QUEEN}/disponibilites?vue=groupe`, {
       groupes: [{ ...QUEEN, mon_role: 'membre' }],
     })
     expect(page.racine.querySelector('.event-form')).toBeNull()
@@ -125,7 +127,7 @@ describe('disponibilités du groupe', () => {
   })
 
   it('suggère des dates ; « Choisir » remplit le formulaire', async () => {
-    page = await monterPage('/groups/1/disponibilites?vue=groupe')
+    page = await monterPage(`${ADRESSE_QUEEN}/disponibilites?vue=groupe`)
     const carte = page.racine.querySelector('.suggestions')
     expect(carte.textContent).toContain('Vendredi 15 novembre')
     expect(carte.textContent).toContain('1/2 libres : Paul')
@@ -136,6 +138,6 @@ describe('disponibilités du groupe', () => {
     expect(page.racine.querySelector('.week-label').textContent).toContain('nov')
 
     await page.saisir('.suggestions select', '60')
-    expect(disponibilitesApi.suggestions).toHaveBeenLastCalledWith('jeton', 1, 60)
+    expect(disponibilitesApi.suggestions).toHaveBeenLastCalledWith('jeton', QUEEN.code_grp, 60)
   })
 })

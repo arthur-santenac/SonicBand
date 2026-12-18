@@ -143,7 +143,9 @@ import { useEnvoiPhoto } from '@/composables/envoiPhoto'
 import { couleur, useGroupesStore } from '@/stores/groupes'
 
 const props = defineProps({
+  // id : couleur de la pastille ; code : appels à l'API.
   idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   nomGroupe: { type: String, required: true },
   description: { type: String, default: null },
   urlPhoto: { type: String, default: null },
@@ -172,13 +174,13 @@ watch(identiteActuelle, (actuelle, ancienne) => {
   }
 })
 watch(
-  () => props.idGrp,
+  () => props.codeGrp,
   () => Object.assign(identite, identiteActuelle()),
 )
 
 const enregistrer = () =>
   lancerIdentite(async () => {
-    await store.modifier(props.idGrp, {
+    await store.modifier(props.codeGrp, {
       nom: identite.nom.trim(),
       description: identite.description.trim(),
     })
@@ -186,7 +188,7 @@ const enregistrer = () =>
   })
 
 const inputPhoto = ref(null)
-const photo = useEnvoiPhoto(() => props.idGrp)
+const photo = useEnvoiPhoto(() => props.codeGrp)
 // Même règle que l'API : un admin ne part que s'il reste au moins un autre admin.
 const seulAdmin = computed(() => estAdmin.value && props.nbAdmins !== null && props.nbAdmins <= 1)
 
@@ -213,8 +215,8 @@ function fermer() {
 function valider() {
   if (!confirmable.value) return
   lancer(async () => {
-    if (confirmation.value === 'supprimer') await store.supprimer(props.idGrp)
-    else await store.quitter(props.idGrp)
+    if (confirmation.value === 'supprimer') await store.supprimer(props.codeGrp)
+    else await store.quitter(props.codeGrp)
     confirmation.value = null
     router.push({ name: 'home' })
   })

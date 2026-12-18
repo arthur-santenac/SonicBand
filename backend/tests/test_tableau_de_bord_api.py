@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 def _evenement(ctx, date, **champs):
     r = ctx.client.post(
-        f"/api/groupes/{ctx.id_grp}/evenements",
+        f"/api/groupes/{ctx.code_grp}/evenements",
         json={
             "type": "repetition",
             "date_debut": date,
@@ -17,7 +17,7 @@ def _evenement(ctx, date, **champs):
         },
     )
     assert r.status_code == 201
-    return r.json()["id_event"]
+    return r.json()
 
 
 def test_prochaines_dates_et_reponses(ctx):
@@ -34,31 +34,34 @@ def test_prochaines_dates_et_reponses(ctx):
     )
     b = _evenement(ctx, "2090-02-01")
     ctx.client.put(
-        f"/api/groupes/{ctx.id_grp}/evenements/{b}/participation",
+        f"/api/groupes/{ctx.code_grp}/evenements/{b['code_event']}/participation",
         json={"reponse": "present"},
     )
     r = ctx.client.get("/api/tableau-de-bord")
     assert r.status_code == 200
     data = r.json()
-    assert [(d["id_event"], d["ma_reponse"]) for d in data["prochaines"]] == [
-        (b, "present"),
-        (a, None),
+    assert [(d["code_event"], d["ma_reponse"]) for d in data["prochaines"]] == [
+        (b["code_event"], "present"),
+        (a["code_event"], None),
     ]
+    assert data["prochaines"][0]["id_event"] == b["id_event"]
+    assert data["prochaines"][0]["code_grp"] == ctx.code_grp
     assert data["prochaines"][1]["heure_debut"] == "20:00"
     assert data["prochaines"][1]["nom_grp"] == ctx.groupe["nom_grp"]
-    assert [d["id_event"] for d in data["a_repondre"]] == [a]
+    assert [d["id_event"] for d in data["a_repondre"]] == [a["id_event"]]
     assert data["a_apporter"] == []
 
 
 def test_materiel_a_apporter(ctx):
-    base = f"/api/groupes/{ctx.id_grp}"
+    base = f"/api/groupes/{ctx.code_grp}"
     ev = _evenement(ctx, "2090-02-01")
     eq = ctx.client.post(f"{base}/equipements", json={"nom_equipement": "Ampli"}).json()
     ctx.client.post(
-        f"{base}/evenements/{ev}/materiel", json={"id_equipement": eq["id_equipement"]}
+        f"{base}/evenements/{ev['code_event']}/materiel",
+        json={"id_equipement": eq["id_equipement"]},
     )
     ctx.client.patch(
-        f"{base}/evenements/{ev}/materiel/{eq['id_equipement']}",
+        f"{base}/evenements/{ev['code_event']}/materiel/{eq['id_equipement']}",
         json={"apporte_par": ctx.ids["Arthur"]},
     )
     assert ctx.client.get("/api/tableau-de-bord").json()["a_apporter"] == []
@@ -66,11 +69,12 @@ def test_materiel_a_apporter(ctx):
     (ligne,) = ctx.client.get("/api/tableau-de-bord").json()["a_apporter"]
     assert ligne["nom_equipement"] == "Ampli"
     assert ligne["charge"] is False
-    assert ligne["evenement"]["id_event"] == ev
+    assert ligne["evenement"]["id_event"] == ev["id_event"]
+    assert ligne["evenement"]["code_event"] == ev["code_event"]
 
 
 def test_seulement_mes_groupes_et_sans_doublon(ctx):
-    ev = _evenement(ctx, "2090-02-01")
+    ev = _evenement(ctx, "2090-02-01")["id_event"]
     with Session(ctx.engine) as db:
         autre = Groupe(nom_grp="Air")
         db.add(autre)

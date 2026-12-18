@@ -50,9 +50,9 @@
         <RouterLink
           v-for="g in store.groupes"
           :key="g.id_grp"
-          :to="{ name: 'group', params: { id: g.id_grp } }"
+          :to="lienGroupe(g)"
           class="sidebar-bubble"
-          :class="[couleur(g.id_grp), { active: activeGroupId === g.id_grp }]"
+          :class="[couleur(g.id_grp), { active: activeGroupCode === g.code_grp }]"
           :title="g.nom_grp"
         >
           <PhotoGroupe :nom="g.nom_grp" :url="g.url_photo" />
@@ -86,12 +86,13 @@ import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import BarreAnnuler from '@/components/ui/BarreAnnuler.vue'
 import ConfirmationModale from '@/components/ui/ConfirmationModale.vue'
 import { couleur, useGroupesStore } from '@/stores/groupes'
+import { codeDe, lienGroupe } from '@/utils/adresses'
 
 const route = useRoute()
 const store = useGroupesStore()
 
-// Toutes les pages d'un groupe, évènements compris, ont son identifiant dans leur adresse.
-const activeGroupId = computed(() => (route.params.id ? Number(route.params.id) : null))
+// Toutes les pages d'un groupe, évènements compris, ont son code dans leur adresse.
+const activeGroupCode = computed(() => codeDe(route.params.groupe))
 
 onMounted(() => {
   if (!store.charge) store.charger()

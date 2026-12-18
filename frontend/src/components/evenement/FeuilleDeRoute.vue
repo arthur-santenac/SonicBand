@@ -94,7 +94,7 @@ import {
 } from '@/utils/evenements'
 
 const props = defineProps({
-  idGrp: { type: Number, required: true },
+  codeGrp: { type: String, required: true },
   evenement: { type: Object, required: true },
 })
 
@@ -106,10 +106,10 @@ const noms = (musiciens) => musiciens.map((m) => m.nom_user).join(', ') || 'Pers
 
 const { chargement, erreur, charger } = useChargement(
   () => {
-    const { id_event } = props.evenement
+    const { code_event } = props.evenement
     return Promise.all([
-      evenementsApi.setlist(auth.token, props.idGrp, id_event),
-      evenementsApi.materiel(auth.token, props.idGrp, id_event),
+      evenementsApi.setlist(auth.token, props.codeGrp, code_event),
+      evenementsApi.materiel(auth.token, props.codeGrp, code_event),
     ])
   },
   ([s, m]) => {
@@ -119,11 +119,11 @@ const { chargement, erreur, charger } = useChargement(
 )
 
 watch(
-  () => props.evenement.id_event,
+  () => props.evenement.code_event,
   () => charger(),
   { immediate: true },
 )
-useTempsReel(() => charger({ silencieux: true }), { idGrp: () => props.idGrp })
+useTempsReel(() => charger({ silencieux: true }), { codeGrp: () => props.codeGrp })
 </script>
 
 <style scoped>

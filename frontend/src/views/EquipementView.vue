@@ -135,7 +135,7 @@ import { useGroupesStore } from '@/stores/groupes'
 
 const auth = useAuthStore()
 const store = useGroupesStore()
-const { idGrp, groupe } = useGroupeCourant()
+const { codeGrp, groupe } = useGroupeCourant()
 const groupEquipment = ref([])
 const myEquipment = ref([])
 const loading = ref(true)
@@ -145,7 +145,7 @@ const { enCours: busy, erreur: modalError, lancer: lancerAjout } = useAction()
 const modalType = ref(null)
 const cle = (item) =>
   item.est_equipement_groupe
-    ? `materiel-${idGrp.value}-${item.id_equipement}`
+    ? `materiel-${codeGrp.value}-${item.id_equipement}`
     : `mon-materiel-${item.id_equipement}`
 // Mes équipements personnels sont déjà dans « Mes équipements » : la liste du groupe ne
 // garde que ceux du groupe et ceux des autres musiciens.
@@ -165,7 +165,7 @@ let loadedGroupId = null // groupe dont les listes sont affichées
 // Si les listes du groupe sont déjà affichées, elles le restent pendant le rechargement,
 // et aussi s'il échoue.
 async function loadEquipment() {
-  const groupId = idGrp.value
+  const groupId = codeGrp.value
   const sequence = ++loadSequence
   if (!store.charge) {
     loading.value = !store.erreur
@@ -205,12 +205,12 @@ async function loadEquipment() {
   }
 }
 
-watch([idGrp, () => store.charge, () => store.erreur], () => loadEquipment(), {
+watch([codeGrp, () => store.charge, () => store.erreur], () => loadEquipment(), {
   immediate: true,
 })
 
 useTempsReel(loadEquipment, {
-  idGrp,
+  codeGrp,
   occupe: busy,
 })
 
@@ -222,7 +222,7 @@ function openModal(type) {
 function addEquipment(name) {
   lancerAjout(async () => {
     if (modalType.value === 'groupe') {
-      await equipementsApi.ajouterAuGroupe(auth.token, idGrp.value, name)
+      await equipementsApi.ajouterAuGroupe(auth.token, codeGrp.value, name)
     } else {
       await equipementsApi.ajouterPersonnel(auth.token, name)
     }
@@ -233,7 +233,7 @@ function addEquipment(name) {
 
 function removeGroupEquipment(item) {
   const { token } = auth
-  const groupId = idGrp.value
+  const groupId = codeGrp.value
   supprimerPlusTard({
     cle: cle(item),
     texte: `« ${item.nom_equipement} » supprimé.`,

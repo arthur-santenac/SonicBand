@@ -17,7 +17,7 @@ from backend.models import (
     UtilisateurEquipement,
     UtilisateurGroupe,
 )
-from backend.permissions import Membership
+from backend.permissions import IdGroupe, Membership
 from backend.schemas import EquipementIn, EquipementOut
 
 router = APIRouter(prefix="/api", tags=["équipements"])
@@ -56,9 +56,9 @@ def _supprimer_si_orphelin(db: Session, equipement: Equipement) -> None:
         db.delete(equipement)
 
 
-@router.get("/groupes/{id_grp}/equipements", response_model=list[EquipementOut])
+@router.get("/groupes/{code_grp}/equipements", response_model=list[EquipementOut])
 def lister_equipements_groupe(
-    id_grp: int, _membership: Membership, db: DbSession
+    id_grp: IdGroupe, _membership: Membership, db: DbSession
 ) -> list[EquipementOut]:
     result: dict[int, EquipementOut] = {}
     group_rows = db.execute(
@@ -118,12 +118,12 @@ def lister_equipements_groupe(
 
 
 @router.post(
-    "/groupes/{id_grp}/equipements",
+    "/groupes/{code_grp}/equipements",
     response_model=EquipementOut,
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_equipement_groupe(
-    id_grp: int, data: EquipementIn, membership: Membership, db: DbSession
+    id_grp: IdGroupe, data: EquipementIn, membership: Membership, db: DbSession
 ) -> EquipementOut:
     groupe = db.get(Groupe, id_grp)
     equipement = Equipement(nom_equipement=data.nom_equipement)
@@ -144,11 +144,11 @@ def ajouter_equipement_groupe(
 
 
 @router.delete(
-    "/groupes/{id_grp}/equipements/{id_equipement}",
+    "/groupes/{code_grp}/equipements/{id_equipement}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def retirer_equipement_groupe(
-    id_grp: int, id_equipement: int, membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_equipement: int, membership: Membership, db: DbSession
 ) -> Response:
     association = db.get(GroupeEquipement, (id_grp, id_equipement))
     if association is None:

@@ -15,12 +15,7 @@
       <!-- Grille des groupes -->
       <section class="groups-section">
         <div class="groups-grid">
-          <RouterLink
-            class="group-card"
-            v-for="group in groups"
-            :key="group.id"
-            :to="{ name: 'group', params: { id: group.id } }"
-          >
+          <RouterLink class="group-card" v-for="group in groups" :key="group.id" :to="group.lien">
             <div class="group-card-header">
               <div class="card-bubble" :class="group.colorClass">
                 <PhotoGroupe :nom="group.name" :url="group.photo" />
@@ -54,6 +49,7 @@ import PhotoGroupe from '@/components/PhotoGroupe.vue'
 import TableauDeBord from '@/components/accueil/TableauDeBord.vue'
 import { useAuthStore } from '@/stores/auth'
 import { couleur, useGroupesStore } from '@/stores/groupes'
+import { lienGroupe } from '@/utils/adresses'
 import { resumeProchainEvenement } from '@/utils/evenements'
 
 const auth = useAuthStore()
@@ -64,6 +60,7 @@ const userName = computed(() => auth.user?.nom_user ?? '')
 const groups = computed(() =>
   store.groupes.map((g) => ({
     id: g.id_grp,
+    lien: lienGroupe(g),
     name: g.nom_grp,
     photo: g.url_photo,
     colorClass: couleur(g.id_grp),

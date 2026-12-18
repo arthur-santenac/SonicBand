@@ -5,15 +5,14 @@ import { prevenir, urlTempsReel } from '@/services/tempsReel'
 
 describe('concerne', () => {
   it('garde les changements du groupe affiché et ceux hors groupe', () => {
-    expect(concerne({ type: 'maj', id_grp: 3 }, 3)).toBe(true)
-    expect(concerne({ type: 'maj', id_grp: 3 }, '3')).toBe(true)
-    expect(concerne({ type: 'maj', id_grp: null }, 3)).toBe(true)
-    expect(concerne({ type: 'maj', id_grp: 5 }, null)).toBe(true)
+    expect(concerne({ type: 'maj', code_grp: 'QueenCode1' }, 'QueenCode1')).toBe(true)
+    expect(concerne({ type: 'maj', code_grp: null }, 'QueenCode1')).toBe(true)
+    expect(concerne({ type: 'maj', code_grp: 'AutreCode5' }, null)).toBe(true)
   })
 
   it('ignore les autres groupes et les messages qui ne sont pas des mises à jour', () => {
-    expect(concerne({ type: 'maj', id_grp: 4 }, 3)).toBe(false)
-    expect(concerne({ type: 'pret' }, 3)).toBe(false)
+    expect(concerne({ type: 'maj', code_grp: 'AutreCode4' }, 'QueenCode1')).toBe(false)
+    expect(concerne({ type: 'pret' }, 'QueenCode1')).toBe(false)
   })
 })
 
@@ -43,11 +42,11 @@ describe('useTempsReel', () => {
 
   it('regroupe une rafale de changements en un seul rechargement', () => {
     const recharger = vi.fn()
-    scope.run(() => useTempsReel(recharger, { idGrp: () => 3 }))
+    scope.run(() => useTempsReel(recharger, { codeGrp: () => 'QueenCode1' }))
 
-    prevenir({ type: 'maj', id_grp: 3 })
-    prevenir({ type: 'maj', id_grp: 3 })
-    prevenir({ type: 'maj', id_grp: 7 }) // autre groupe : ignoré
+    prevenir({ type: 'maj', code_grp: 'QueenCode1' })
+    prevenir({ type: 'maj', code_grp: 'QueenCode1' })
+    prevenir({ type: 'maj', code_grp: 'AutreCode7' }) // autre groupe : ignoré
     expect(recharger).not.toHaveBeenCalled()
     vi.advanceTimersByTime(DELAI_REGROUPEMENT)
     expect(recharger).toHaveBeenCalledTimes(1)
@@ -57,7 +56,7 @@ describe('useTempsReel', () => {
     const recharger = vi.fn()
     scope.run(() => useTempsReel(recharger))
     scope.stop()
-    prevenir({ type: 'maj', id_grp: null })
+    prevenir({ type: 'maj', code_grp: null })
     vi.advanceTimersByTime(DELAI_REGROUPEMENT)
     expect(recharger).not.toHaveBeenCalled()
   })
@@ -67,7 +66,7 @@ describe('useTempsReel', () => {
     const occupe = ref(true)
     scope.run(() => useTempsReel(recharger, { occupe: () => occupe.value }))
 
-    prevenir({ type: 'maj', id_grp: null })
+    prevenir({ type: 'maj', code_grp: null })
     vi.advanceTimersByTime(DELAI_REGROUPEMENT)
     expect(recharger).not.toHaveBeenCalled()
     occupe.value = false

@@ -94,14 +94,14 @@ def test_supprimer_son_compte(client_reel, engine):
             UtilisateurGroupe(id_user=id_paul, id_grp=partage["id_grp"], role="membre")
         )
         db.commit()
-    duo = f"/api/groupes/{partage['id_grp']}"
+    duo = f"/api/groupes/{partage['code_grp']}"
     ev = client_reel.post(
         f"{duo}/evenements",
         json={"type": "concert", "date_debut": "2090-01-05", "toute_journee": True},
         headers=arthur,
     ).json()
     client_reel.put(
-        f"{duo}/evenements/{ev['id_event']}/participation",
+        f"{duo}/evenements/{ev['code_event']}/participation",
         json={"reponse": "present"},
         headers=paul,
     )
@@ -109,14 +109,14 @@ def test_supprimer_son_compte(client_reel, engine):
         "/api/equipements/personnels", json={"nom_equipement": "Ampli"}, headers=paul
     ).json()
     # Évènement du groupe Solo partagé avec Duo : le matériel de Paul n'y reste pas.
-    solo = f"/api/groupes/{seul['id_grp']}"
+    solo = f"/api/groupes/{seul['code_grp']}"
     ev_solo = client_reel.post(
         f"{solo}/evenements",
         json={"type": "concert", "date_debut": "2090-01-06", "toute_journee": True},
         headers=paul,
     ).json()
     client_reel.post(
-        f"{solo}/evenements/{ev_solo['id_event']}/materiel",
+        f"{solo}/evenements/{ev_solo['code_event']}/materiel",
         json={"id_equipement": ampli["id_equipement"]},
         headers=paul,
     )
@@ -157,7 +157,7 @@ def test_le_seul_admin_d_un_groupe_avec_des_membres_ne_peut_pas_partir(
     assert client_reel.get("/api/auth/me", headers=paul).status_code == 200
 
     client_reel.patch(
-        f"/api/groupes/{groupe['id_grp']}/membres/{id_arthur}",
+        f"/api/groupes/{groupe['code_grp']}/membres/{id_arthur}",
         json={"role": "admin"},
         headers=paul,
     )

@@ -1,4 +1,4 @@
-<!-- Adresse inconnue (/groups/abc, /nimporte-quoi…). -->
+<!-- Adresse inconnue (/groups/abc, /nimporte-quoi…), ou groupe désigné par un code invalide. -->
 <template>
   <AppLayout>
     <main class="main-content">

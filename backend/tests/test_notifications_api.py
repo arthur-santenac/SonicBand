@@ -33,8 +33,8 @@ def _evenement(ctx, dans_jours, **champs):
         "lieu": "La Cave",
         **champs,
     }
-    r = ctx.client.post(f"/api/groupes/{ctx.id_grp}/evenements", json=corps)
-    return f"/api/groupes/{ctx.id_grp}/evenements/{r.json()['id_event']}"
+    r = ctx.client.post(f"/api/groupes/{ctx.code_grp}/evenements", json=corps)
+    return f"/api/groupes/{ctx.code_grp}/evenements/{r.json()['code_event']}"
 
 
 def _repondre(ctx, nom, url, reponse):
@@ -53,10 +53,13 @@ def test_rappels_trois_jours_avant_puis_la_veille(ctx, horloge):
     assert creer_rappels(ctx.engine) == set()
 
     horloge(jours=1)
-    assert creer_rappels(ctx.engine) == {ctx.id_grp}
+    assert creer_rappels(ctx.engine) == {ctx.code_grp}
     assert creer_rappels(ctx.engine) == set()  # jamais deux fois
     assert _recues(ctx, "Paul") == []
     assert _recues(ctx, "Arthur") == _recues(ctx, "Louis") == ["sans_reponse"]
+    (notif,) = ctx.client.get("/api/notifications").json()
+    assert notif["code_grp"] == ctx.code_grp
+    assert url.endswith(f"/evenements/{notif['code_event']}")
 
     # Répondre fait disparaître la demande de réponse.
     _repondre(ctx, "Arthur", url, "present")
@@ -92,7 +95,7 @@ def test_marquer_lues_et_quitter_le_groupe(ctx, horloge):
     assert ctx.client.get("/api/notifications").json()[0]["lue"] is True
     ctx.courant["id"] = ctx.ids["Louis"]
     assert ctx.client.get("/api/notifications").json()[0]["lue"] is False
-    ctx.client.post(f"/api/groupes/{ctx.id_grp}/quitter")
+    ctx.client.post(f"/api/groupes/{ctx.code_grp}/quitter")
     assert _recues(ctx, "Louis") == []
 
 

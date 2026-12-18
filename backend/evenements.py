@@ -2,11 +2,12 @@ from collections.abc import Collection
 from datetime import date, time
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend.activite import noter
+from backend.codes_publics import LONGUEUR_CODE
 from backend.database import DbSession
 from backend.horloge import aujourd_hui
 from backend.models import (
@@ -24,7 +25,7 @@ from backend.models import (
     UtilisateurEquipement,
     UtilisateurGroupe,
 )
-from backend.permissions import GestionnaireMembership, Membership
+from backend.permissions import GestionnaireMembership, IdGroupe, Membership
 from backend.repertoires import est_dans_le_groupe, get_repertoire
 from backend.schemas import (
     DEBUT_JOURNEE,
@@ -43,7 +44,7 @@ from backend.schemas import (
     SetlistOrdreIn,
 )
 
-router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["évènements"])
+router = APIRouter(prefix="/api/groupes/{code_grp}", tags=["évènements"])
 
 
 REPETITION = "repetition"
@@ -85,6 +86,7 @@ def prochain_evenement(db: Session, id_grp: int) -> ProchainEvenementOut | None:
         return None
     return ProchainEvenementOut(
         id_event=evenement.id_event,
+        code_event=evenement.code_event,
         type=evenement.type or REPETITION,
         titre=evenement.titre_event,
         date_debut=evenement.date_event,
@@ -120,6 +122,7 @@ def _evenement_out(
     fin = evenement.heure_fin_event or FIN_JOURNEE
     return EvenementOut(
         id_event=evenement.id_event,
+        code_event=evenement.code_event,
         titre=evenement.titre_event,
         type=evenement.type or REPETITION,
         date_debut=evenement.date_event,
@@ -227,6 +230,31 @@ def get_evenement(db: Session, id_grp: int, id_event: int) -> Evenement:
     return evenement
 
 
+def id_de_l_evenement(
+    code_event: Annotated[str, Path(max_length=LONGUEUR_CODE)],
+    membership: Membership,
+    db: DbSession,
+) -> int:
+    """Id de l'évènement désigné par son code public, s'il est lié au groupe ; sinon 404.
+
+    L'adhésion est vérifiée d'abord : un non-membre reçoit « Groupe introuvable. ».
+    """
+    id_event = db.scalar(
+        select(Evenement.id_event)
+        .join(GroupeEvenement, GroupeEvenement.id_event == Evenement.id_event)
+        .where(
+            GroupeEvenement.id_grp == membership.id_grp,
+            Evenement.code_event == code_event,
+        )
+    )
+    if id_event is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Évènement introuvable.")
+    return id_event
+
+
+IdEvenement = Annotated[int, Depends(id_de_l_evenement)]
+
+
 def supprimer_evenements(db: Session, ids_event: Collection[int]) -> None:
     """Supprime des évènements ; la base supprime en cascade tout ce qui en dépend."""
     if ids_event:
@@ -270,7 +298,7 @@ def oublier_membre(db: Session, id_user: int, id_grp: int) -> None:
 
 @router.get("/evenements", response_model=list[EvenementOut])
 def lister_evenements(
-    id_grp: int,
+    id_grp: IdGroupe,
     membership: Membership,
     db: DbSession,
     tous: Annotated[bool, Query(description="Inclure les évènements passés")] = False,
@@ -286,7 +314,10 @@ def lister_evenements(
     "/evenements", response_model=EvenementOut, status_code=status.HTTP_201_CREATED
 )
 def creer_evenement(
-    id_grp: int, data: EvenementIn, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe,
+    data: EvenementIn,
+    membership: GestionnaireMembership,
+    db: DbSession,
 ) -> EvenementOut:
     if (data.date_fin or data.date_debut) < aujourd_hui():
         raise HTTPException(
@@ -320,18 +351,18 @@ def creer_evenement(
     return _sortie(db, id_grp, dates[:1], membership.id_user)[0]
 
 
-@router.get("/evenements/{id_event}", response_model=EvenementOut)
+@router.get("/evenements/{code_event}", response_model=EvenementOut)
 def detail_evenement(
-    id_grp: int, id_event: int, membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_event: IdEvenement, membership: Membership, db: DbSession
 ) -> EvenementOut:
     evenement = get_evenement(db, id_grp, id_event)
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
 
-@router.patch("/evenements/{id_event}", response_model=EvenementOut)
+@router.patch("/evenements/{code_event}", response_model=EvenementOut)
 def modifier_evenement(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     data: EvenementUpdate,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -401,10 +432,10 @@ def modifier_evenement(
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
 
-@router.delete("/evenements/{id_event}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/evenements/{code_event}", status_code=status.HTTP_204_NO_CONTENT)
 def supprimer_evenement(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     membership: GestionnaireMembership,
     db: DbSession,
     suivants: Annotated[
@@ -440,10 +471,10 @@ def supprimer_evenement(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.put("/evenements/{id_event}/participation", response_model=EvenementOut)
+@router.put("/evenements/{code_event}/participation", response_model=EvenementOut)
 def repondre(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     data: ParticipationIn,
     membership: Membership,
     db: DbSession,
@@ -469,13 +500,13 @@ def _get_info(db: Session, id_event: int, id_info: int) -> EvenementInfo:
 
 
 @router.post(
-    "/evenements/{id_event}/infos",
+    "/evenements/{code_event}/infos",
     response_model=EvenementOut,
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_info(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     data: InfoEvenementIn,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -492,10 +523,10 @@ def ajouter_info(
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
 
-@router.put("/evenements/{id_event}/infos/{id_info}", response_model=EvenementOut)
+@router.put("/evenements/{code_event}/infos/{id_info}", response_model=EvenementOut)
 def modifier_info(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     id_info: int,
     data: InfoEvenementIn,
     membership: GestionnaireMembership,
@@ -509,10 +540,10 @@ def modifier_info(
     return _sortie(db, id_grp, [evenement], membership.id_user)[0]
 
 
-@router.delete("/evenements/{id_event}/infos/{id_info}", response_model=EvenementOut)
+@router.delete("/evenements/{code_event}/infos/{id_info}", response_model=EvenementOut)
 def supprimer_info(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     id_info: int,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -577,22 +608,22 @@ def _renumeroter(db: Session, id_event: int, ordre: list[int]) -> None:
         lignes[id_song].position = position
 
 
-@router.get("/evenements/{id_event}/setlist", response_model=list[SetlistMorceauOut])
+@router.get("/evenements/{code_event}/setlist", response_model=list[SetlistMorceauOut])
 def lire_setlist(
-    id_grp: int, id_event: int, _membership: Membership, db: DbSession
+    id_grp: IdGroupe, id_event: IdEvenement, _membership: Membership, db: DbSession
 ) -> list[SetlistMorceauOut]:
     get_evenement(db, id_grp, id_event)
     return _setlist(db, id_grp, id_event)
 
 
 @router.post(
-    "/evenements/{id_event}/setlist",
+    "/evenements/{code_event}/setlist",
     response_model=list[SetlistMorceauOut],
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_a_la_setlist(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     data: SetlistAjoutIn,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -620,13 +651,13 @@ def ajouter_a_la_setlist(
 
 
 @router.post(
-    "/evenements/{id_event}/setlist/repertoires/{id_rep}",
+    "/evenements/{code_event}/setlist/repertoires/{id_rep}",
     response_model=list[SetlistMorceauOut],
     status_code=status.HTTP_201_CREATED,
 )
 def ajouter_un_repertoire(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     id_rep: int,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -661,9 +692,14 @@ def ajouter_un_repertoire(
     return _setlist(db, id_grp, id_event)
 
 
-@router.delete("/evenements/{id_event}/setlist", response_model=list[SetlistMorceauOut])
+@router.delete(
+    "/evenements/{code_event}/setlist", response_model=list[SetlistMorceauOut]
+)
 def vider_setlist(
-    id_grp: int, id_event: int, membership: GestionnaireMembership, db: DbSession
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
+    membership: GestionnaireMembership,
+    db: DbSession,
 ) -> list[SetlistMorceauOut]:
     """Retire tous les morceaux de la setlist."""
     evenement = get_evenement(db, id_grp, id_event)
@@ -675,10 +711,10 @@ def vider_setlist(
     return []
 
 
-@router.put("/evenements/{id_event}/setlist", response_model=list[SetlistMorceauOut])
+@router.put("/evenements/{code_event}/setlist", response_model=list[SetlistMorceauOut])
 def ordonner_setlist(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     data: SetlistOrdreIn,
     membership: GestionnaireMembership,
     db: DbSession,
@@ -703,11 +739,11 @@ def ordonner_setlist(
 
 
 @router.delete(
-    "/evenements/{id_event}/setlist/{id_song}", response_model=list[SetlistMorceauOut]
+    "/evenements/{code_event}/setlist/{id_song}", response_model=list[SetlistMorceauOut]
 )
 def retirer_de_la_setlist(
-    id_grp: int,
-    id_event: int,
+    id_grp: IdGroupe,
+    id_event: IdEvenement,
     id_song: int,
     membership: GestionnaireMembership,
     db: DbSession,

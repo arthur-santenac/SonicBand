@@ -3,6 +3,7 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import { useAuthStore } from '@/stores/auth'
+import { codeDe } from '@/utils/adresses'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -26,32 +27,32 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id(\\d+)/musiciens',
+      path: '/groups/:groupe/musiciens',
       name: 'group-musicians',
       component: () => import('../views/CreateGroupView.vue'),
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id(\\d+)',
+      path: '/groups/:groupe',
       name: 'group',
       component: () => import('../views/GroupView.vue'),
       meta: { requiresAuth: true },
     },
     {
       // Pages d'un évènement : infos pratiques, setlist et matériel.
-      path: '/groups/:id(\\d+)/evenements/:idEvent(\\d+)/:section(infos|setlist|materiel|feuille)',
+      path: '/groups/:groupe/evenements/:evenement/:section(infos|setlist|materiel|feuille)',
       name: 'event',
       component: () => import('../views/EvenementView.vue'),
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id(\\d+)/equipment',
+      path: '/groups/:groupe/equipment',
       name: 'group-equipment',
       component: () => import('../views/EquipementView.vue'),
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id(\\d+)/disponibilites',
+      path: '/groups/:groupe/disponibilites',
       name: 'group-dispos',
       component: () => import('../views/DisponibilitesView.vue'),
       meta: { requiresAuth: true },
@@ -102,6 +103,16 @@ router.beforeEach(async (to) => {
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) return { name: 'login' }
   if (to.meta.guestOnly && auth.isAuthenticated) return { name: 'home' }
+
+  // Adresse sans code valide (/groups/abc, ancien lien /groups/1…) : page introuvable,
+  // sans changer l'adresse affichée.
+  const valide = ['groupe', 'evenement'].every(
+    (p) => to.params[p] === undefined || codeDe(to.params[p]),
+  )
+  if (!valide) {
+    const chemin = to.path.split('/').filter(Boolean).map(decodeURIComponent)
+    return { name: 'introuvable', params: { chemin }, query: to.query, hash: to.hash }
+  }
 })
 
 export default router
