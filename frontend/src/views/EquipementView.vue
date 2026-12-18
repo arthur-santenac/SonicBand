@@ -14,7 +14,7 @@
       <p v-if="loadError" class="error-message" role="alert">
         {{ loadError }}
       </p>
-      <Squelette v-if="loading" :lignes="4" :hauteur="52" />
+      <SqueletteChargement v-if="loading" :lignes="4" :hauteur="52" />
 
       <template v-else-if="groupe">
         <section class="equipment-section" aria-labelledby="group-equipment-title">
@@ -118,7 +118,7 @@
 
 <script setup>
 import EtatVide from '@/components/ui/EtatVide.vue'
-import Squelette from '@/components/ui/Squelette.vue'
+import SqueletteChargement from '@/components/ui/SqueletteChargement.vue'
 import { ICONES } from '@/utils/icones'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'

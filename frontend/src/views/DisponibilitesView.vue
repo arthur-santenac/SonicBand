@@ -66,7 +66,7 @@
 
       <template v-else-if="!store.charge">
         <p v-if="store.erreur" class="empty-state">{{ store.erreur }}</p>
-        <Squelette v-else :lignes="2" :hauteur="240" />
+        <SqueletteChargement v-else :lignes="2" :hauteur="240" />
       </template>
 
       <template v-else>
@@ -81,7 +81,7 @@
 </template>
 
 <script setup>
-import Squelette from '@/components/ui/Squelette.vue'
+import SqueletteChargement from '@/components/ui/SqueletteChargement.vue'
 import { computed, ref, useTemplateRef } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import PageGroupe from '@/components/PageGroupe.vue'

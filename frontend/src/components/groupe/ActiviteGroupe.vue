@@ -4,7 +4,7 @@
     <h2 class="titre-activite">Activité</h2>
 
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-    <Squelette v-if="chargement" :lignes="5" :hauteur="36" />
+    <SqueletteChargement v-if="chargement" :lignes="5" :hauteur="36" />
     <EtatVide
       v-else-if="activites.length === 0"
       :icone="ICONES.activite"
@@ -30,7 +30,7 @@
 
 <script setup>
 import EtatVide from '@/components/ui/EtatVide.vue'
-import Squelette from '@/components/ui/Squelette.vue'
+import SqueletteChargement from '@/components/ui/SqueletteChargement.vue'
 import { ICONES } from '@/utils/icones'
 import { computed, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'

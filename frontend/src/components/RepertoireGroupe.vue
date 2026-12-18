@@ -19,7 +19,7 @@
       @creer="creerRepertoire"
     />
 
-    <Squelette v-if="chargement" :lignes="4" :hauteur="48" />
+    <SqueletteChargement v-if="chargement" :lignes="4" :hauteur="48" />
     <section
       v-else-if="repertoireActif"
       class="songs-card"
@@ -110,7 +110,7 @@
 </template>
 
 <script setup>
-import Squelette from '@/components/ui/Squelette.vue'
+import SqueletteChargement from '@/components/ui/SqueletteChargement.vue'
 import { computed, ref, watch } from 'vue'
 import BarreRepertoires from '@/components/repertoire/BarreRepertoires.vue'
 import EnTeteRepertoire from '@/components/repertoire/EnTeteRepertoire.vue'

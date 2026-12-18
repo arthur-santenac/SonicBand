@@ -14,7 +14,7 @@
     </div>
 
     <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
-    <Squelette v-else-if="chargement" :lignes="3" :hauteur="84" />
+    <SqueletteChargement v-else-if="chargement" :lignes="3" :hauteur="84" />
     <EtatVide
       v-else-if="evenements.length === 0"
       :icone="ICONES.dispos"
@@ -68,7 +68,7 @@
 
 <script setup>
 import EtatVide from '@/components/ui/EtatVide.vue'
-import Squelette from '@/components/ui/Squelette.vue'
+import SqueletteChargement from '@/components/ui/SqueletteChargement.vue'
 import { ICONES } from '@/utils/icones'
 import { onActivated, ref, watch } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
