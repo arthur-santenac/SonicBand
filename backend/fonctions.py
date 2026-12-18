@@ -3,15 +3,13 @@
 Ce sont de simples étiquettes : les droits dépendent seulement de admin / membre.
 """
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
-from backend.models import MembreFonction, UtilisateurGroupe
-from backend.permissions import GESTIONNAIRES, Membership
+from backend.database import DbSession
+from backend.models import MembreFonction
+from backend.permissions import GESTIONNAIRES, Membership, get_membre
 from backend.schemas import FonctionsIn, FonctionsOut
 
 router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["groupes"])
@@ -35,13 +33,10 @@ def changer_fonctions(
     id_user: int,
     data: FonctionsIn,
     membership: Membership,
-    db: Annotated[Session, Depends(get_db)],
+    db: DbSession,
 ) -> FonctionsOut:
     """Remplace les rôles d'un membre : chacun les siens, un admin ceux de tous."""
-    if db.get(UtilisateurGroupe, (id_user, id_grp)) is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, "Ce musicien ne fait pas partie du groupe."
-        )
+    get_membre(db, id_grp, id_user)
     if id_user != membership.id_user and membership.role not in GESTIONNAIRES:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Tu ne peux modifier que tes propres rôles."

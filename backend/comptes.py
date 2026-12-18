@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 import backend.database
 from backend import courriel
-from backend.auth import CurrentUser, DbSession, find_by_email, ouvrir_session
+from backend.auth import CurrentUser, find_by_email, ouvrir_session
 from backend.codes import (
     ACTIVATION,
     CODE_REFUSE,
@@ -19,6 +19,7 @@ from backend.codes import (
     envoyer_code,
     verifier_code,
 )
+from backend.database import DbSession
 from backend.equipements import supprimer_equipements_orphelins
 from backend.evenements import oublier_membre
 from backend.google import verifier_jeton_google

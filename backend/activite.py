@@ -7,17 +7,16 @@ disponibilités et les réponses aux évènements, plus personnelles, n'y sont p
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
+from backend.database import DbSession
 from backend.models import Activite, Utilisateur
 from backend.permissions import Membership
 from backend.schemas import ActiviteOut
 
 router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["activité"])
-DbSession = Annotated[Session, Depends(get_db)]
 
 # La même action sur le même élément, par la même personne, ne fait qu'une ligne.
 REGROUPEMENT = timedelta(minutes=30)

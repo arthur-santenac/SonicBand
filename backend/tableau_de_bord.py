@@ -1,13 +1,10 @@
 """Tableau de bord de l'accueil : mes prochaines dates, tous groupes confondus."""
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
 from backend.evenements import REPETITION, filtre_a_venir, fin_evenement
 from backend.models import (
     Equipement,
@@ -27,13 +24,14 @@ from backend.schemas import (
 )
 
 router = APIRouter(prefix="/api", tags=["tableau de bord"])
-DbSession = Annotated[Session, Depends(get_db)]
 
 NB_PROCHAINES = 5
 NB_A_REPONDRE = 10
 
 
-def _date_out(evenement: Evenement, groupe: Groupe, reponse: str | None):
+def _date_out(
+    evenement: Evenement, groupe: Groupe, reponse: str | None
+) -> DateTableauOut:
     debut = evenement.heure_debut_event or DEBUT_JOURNEE
     fin = evenement.heure_fin_event or FIN_JOURNEE
     return DateTableauOut(

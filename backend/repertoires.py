@@ -4,7 +4,6 @@ from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
-    Depends,
     File,
     HTTPException,
     Response,
@@ -15,7 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload, undefer
 
 from backend.activite import noter
-from backend.database import get_db
+from backend.database import DbSession
 from backend.models import (
     Morceau,
     PieceJointe,
@@ -36,10 +35,9 @@ TAILLE_MAX_PJ = 10 * 1024 * 1024
 NB_MAX_PJ = 10
 
 router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["répertoires"])
-DbSession = Annotated[Session, Depends(get_db)]
 
 
-def _get_repertoire(db: Session, id_grp: int, id_rep: int) -> Repertoire:
+def get_repertoire(db: Session, id_grp: int, id_rep: int) -> Repertoire:
     repertoire = db.scalar(
         select(Repertoire).where(
             Repertoire.id_rep == id_rep,
@@ -49,6 +47,19 @@ def _get_repertoire(db: Session, id_grp: int, id_rep: int) -> Repertoire:
     if repertoire is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Répertoire introuvable.")
     return repertoire
+
+
+def est_dans_le_groupe(db: Session, id_grp: int, id_song: int) -> bool:
+    """Le morceau est-il dans au moins un répertoire du groupe ?"""
+    return (
+        db.scalar(
+            select(RepertoireMorceau.id_song)
+            .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
+            .where(Repertoire.id_grp == id_grp, RepertoireMorceau.id_song == id_song)
+            .limit(1)
+        )
+        is not None
+    )
 
 
 def _repertoire_out(db: Session, repertoire: Repertoire) -> RepertoireOut:
@@ -91,7 +102,7 @@ def _morceau_out(morceau: Morceau, position: int | None) -> MorceauOut:
 
 def _get_morceau(db: Session, id_grp: int, id_rep: int, id_song: int) -> Morceau:
     """Morceau présent dans un répertoire du groupe, sinon 404."""
-    repertoire = _get_repertoire(db, id_grp, id_rep)
+    repertoire = get_repertoire(db, id_grp, id_rep)
     if db.get(RepertoireMorceau, (repertoire.id_rep, id_song)) is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, "Morceau introuvable dans ce répertoire."
@@ -164,7 +175,7 @@ def renommer_repertoire(
     membership: Membership,
     db: DbSession,
 ) -> RepertoireOut:
-    repertoire = _get_repertoire(db, id_grp, id_rep)
+    repertoire = get_repertoire(db, id_grp, id_rep)
     repertoire.nom_rep = data.nom_rep
     noter(db, id_grp, membership.id_user, "repertoire_renomme", data.nom_rep)
     db.commit()
@@ -176,7 +187,7 @@ def supprimer_repertoire(
     id_grp: int, id_rep: int, membership: Membership, db: DbSession
 ) -> Response:
     """Supprime le répertoire et ses morceaux, sauf ceux d'un autre répertoire."""
-    repertoire = _get_repertoire(db, id_grp, id_rep)
+    repertoire = get_repertoire(db, id_grp, id_rep)
     ids_song = db.scalars(
         select(RepertoireMorceau.id_song).where(RepertoireMorceau.id_rep == id_rep)
     ).all()
@@ -195,7 +206,7 @@ def supprimer_repertoire(
 def ajouter_morceau(
     id_grp: int, id_rep: int, data: MorceauIn, membership: Membership, db: DbSession
 ) -> MorceauOut:
-    repertoire = _get_repertoire(db, id_grp, id_rep)
+    repertoire = get_repertoire(db, id_grp, id_rep)
     morceau = Morceau(
         titre_song=data.titre_song,
         compositeur=data.compositeur,
@@ -242,14 +253,8 @@ def reutiliser_morceau(
     id_grp: int, id_rep: int, id_song: int, membership: Membership, db: DbSession
 ) -> MorceauOut:
     """Ajoute un morceau déjà présent dans un autre répertoire du groupe (sans copie)."""
-    repertoire = _get_repertoire(db, id_grp, id_rep)
-    du_groupe = db.scalar(
-        select(RepertoireMorceau.id_song)
-        .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
-        .where(Repertoire.id_grp == id_grp, RepertoireMorceau.id_song == id_song)
-        .limit(1)
-    )
-    if du_groupe is None:
+    repertoire = get_repertoire(db, id_grp, id_rep)
+    if not est_dans_le_groupe(db, id_grp, id_song):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Morceau introuvable.")
     if db.get(RepertoireMorceau, (repertoire.id_rep, id_song)) is not None:
         raise HTTPException(
@@ -293,7 +298,7 @@ def modifier_morceau(
 def retirer_morceau(
     id_grp: int, id_rep: int, id_song: int, membership: Membership, db: DbSession
 ) -> Response:
-    repertoire = _get_repertoire(db, id_grp, id_rep)
+    repertoire = get_repertoire(db, id_grp, id_rep)
     association = db.get(RepertoireMorceau, (repertoire.id_rep, id_song))
     if association is None:
         raise HTTPException(

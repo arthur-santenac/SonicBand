@@ -45,26 +45,18 @@
           </td>
           <td class="song-files">
             <ul v-if="fichiers(morceau).length" class="file-list">
-              <li v-for="pj in fichiers(morceau)" :key="pj.id_pj" class="file-chip">
-                <button
-                  type="button"
-                  class="file-open"
-                  :title="`Télécharger ${pj.nom_fichier} (${tailleLisible(pj.taille)})`"
-                  @click="emit('telecharger', morceau, pj)"
-                >
-                  <span aria-hidden="true">{{ iconeFichier(pj) }}</span>
-                  {{ pj.nom_fichier }}
-                </button>
-                <button
-                  type="button"
-                  class="file-remove"
-                  :aria-label="`Supprimer ${pj.nom_fichier}`"
-                  title="Supprimer la pièce jointe"
-                  @click="emit('supprimer-fichier', morceau, pj)"
-                >
-                  ×
-                </button>
-              </li>
+              <PuceFichier
+                v-for="pj in fichiers(morceau)"
+                :key="pj.id_pj"
+                ouvrable
+                :nom="pj.nom_fichier"
+                :icone="iconeFichier(pj)"
+                :titre="`Télécharger ${pj.nom_fichier} (${tailleLisible(pj.taille)})`"
+                :libelle-retirer="`Supprimer ${pj.nom_fichier}`"
+                titre-retirer="Supprimer la pièce jointe"
+                @ouvrir="emit('telecharger', morceau, pj)"
+                @retirer="emit('supprimer-fichier', morceau, pj)"
+              />
             </ul>
             <label class="file-add" :class="{ busy: envoi === morceau.id_song }">
               <input
@@ -93,6 +85,7 @@
 
 <script setup>
 import DureeMorceau from '@/components/repertoire/DureeMorceau.vue'
+import PuceFichier from '@/components/repertoire/PuceFichier.vue'
 import { computed } from 'vue'
 import { masque } from '@/composables/useSuppressionDifferee'
 import { useAuthStore } from '@/stores/auth'
@@ -170,8 +163,7 @@ th {
   vertical-align: middle;
 }
 
-.song-artist,
-.no-link {
+.song-artist {
   color: var(--texte-gris);
 }
 
@@ -209,51 +201,6 @@ td a {
   margin: 0 0 6px;
   padding: 0;
   list-style: none;
-}
-
-.file-chip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  border: 1px solid var(--bord-doux);
-  border-radius: 16px;
-  background: var(--champ);
-}
-
-.file-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 190px;
-  overflow: hidden;
-  padding: 4px 4px 4px 10px;
-  border: 0;
-  color: var(--texte);
-  background: none;
-  font: inherit;
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.file-open:hover {
-  text-decoration: underline;
-}
-
-.file-remove {
-  padding: 2px 9px 2px 4px;
-  border: 0;
-  color: var(--texte-pale);
-  background: none;
-  font: inherit;
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.file-remove:hover {
-  color: var(--rouge);
 }
 
 .file-add {
@@ -294,16 +241,6 @@ td a {
 .btn-delete {
   border-color: var(--rouge);
   color: var(--rouge);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  clip-path: inset(50%);
 }
 
 @media (max-width: 640px) {

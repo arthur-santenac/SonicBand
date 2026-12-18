@@ -104,3 +104,10 @@ def test_migration_convertit_super_admin_en_admin(ctx):
         )
     mettre_a_jour_schema(ctx.engine)
     assert _roles(ctx)["Paul"] == "admin"
+
+
+def test_role_ou_retrait_d_un_musicien_hors_du_groupe(ctx):
+    url = f"/api/groupes/{ctx.id_grp}/membres/999"
+    for r in (ctx.client.patch(url, json={"role": "admin"}), ctx.client.delete(url)):
+        assert r.status_code == 404
+        assert r.json()["detail"] == "Ce musicien ne fait pas partie du groupe."

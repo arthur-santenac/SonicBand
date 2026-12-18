@@ -1,14 +1,12 @@
 """Notifications de la boîte de réception, et relance des musiciens par un admin."""
 
 from datetime import date
-from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
 from backend.evenements import fin_evenement, get_evenement
 from backend.horloge import aujourd_hui
 from backend.models import (
@@ -24,8 +22,6 @@ from backend.rappels import VEILLE, envoyer_messages, relancer
 from backend.schemas import NotificationOut, RelanceOut
 
 router = APIRouter(prefix="/api", tags=["notifications"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 @router.get("/notifications", response_model=list[NotificationOut])

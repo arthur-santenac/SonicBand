@@ -577,16 +577,6 @@ button:disabled {
   color: var(--texte);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  clip-path: inset(50%);
-}
-
 @media (max-width: 1000px) {
   .repertoire-grid {
     grid-template-columns: 1fr;

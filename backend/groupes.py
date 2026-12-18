@@ -3,7 +3,6 @@ from typing import Annotated
 
 from fastapi import (
     APIRouter,
-    Depends,
     File,
     HTTPException,
     Response,
@@ -16,7 +15,7 @@ from sqlalchemy.orm import Session, undefer
 
 from backend.activite import noter
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
 from backend.equipements import supprimer_equipements_orphelins
 from backend.evenements import oublier_membre, prochain_evenement, supprimer_evenements
 from backend.fonctions import fonctions_du_groupe
@@ -36,6 +35,7 @@ from backend.permissions import (
     MEMBRE,
     GestionnaireMembership,
     Membership,
+    get_membre,
     peut_retirer,
 )
 from backend.repertoires import supprimer_morceaux_orphelins
@@ -52,7 +52,6 @@ from backend.schemas import (
 
 router = APIRouter(prefix="/api", tags=["groupes"])
 
-DbSession = Annotated[Session, Depends(get_db)]
 
 EN_ATTENTE = "en_attente"
 ACCEPTEE = "acceptee"
@@ -259,7 +258,7 @@ def retirer_photo(
     id_grp: int, membership: GestionnaireMembership, db: DbSession
 ) -> GroupeOut:
     """Retire la photo : la pastille affiche de nouveau l'initiale du groupe."""
-    db.execute(GroupePhoto.__table__.delete().where(GroupePhoto.id_grp == id_grp))
+    db.execute(delete(GroupePhoto).where(GroupePhoto.id_grp == id_grp))
     groupe = db.get(Groupe, id_grp)
     groupe.url_photo = None
     noter(db, id_grp, membership.id_user, "photo_retiree")
@@ -306,7 +305,7 @@ def voir_photo(id_grp: int, user: CurrentUser, db: DbSession) -> Response:
 
 @router.get("/groupes/{id_grp}/membres", response_model=MembresGroupeOut)
 def membres_groupe(
-    id_grp: int, membership: Membership, db: DbSession
+    id_grp: int, _membership: Membership, db: DbSession
 ) -> MembresGroupeOut:
     ordre_role = {ADMIN: 0, MEMBRE: 1}
     fonctions = fonctions_du_groupe(db, id_grp)
@@ -357,11 +356,7 @@ def membres_groupe(
 def retirer_membre(
     id_grp: int, id_user: int, membership: GestionnaireMembership, db: DbSession
 ) -> Response:
-    cible = db.get(UtilisateurGroupe, (id_user, id_grp))
-    if cible is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, "Ce musicien ne fait pas partie du groupe."
-        )
+    cible = get_membre(db, id_grp, id_user)
     if cible.id_user == membership.id_user:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
@@ -399,11 +394,7 @@ def changer_role(
     db: DbSession,
 ) -> MembreOut:
     """Nomme un membre admin, ou repasse un admin en simple membre."""
-    cible = db.get(UtilisateurGroupe, (id_user, id_grp))
-    if cible is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND, "Ce musicien ne fait pas partie du groupe."
-        )
+    cible = get_membre(db, id_grp, id_user)
     if (
         (cible.role or MEMBRE) == ADMIN
         and data.role == MEMBRE

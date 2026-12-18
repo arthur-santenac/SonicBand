@@ -1,13 +1,11 @@
 """Matériel à emporter à un évènement : liste, qui l'apporte, ce qui est chargé."""
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.activite import noter
-from backend.database import get_db
+from backend.database import DbSession
 from backend.evenements import get_evenement
 from backend.models import (
     Equipement,
@@ -18,12 +16,15 @@ from backend.models import (
     UtilisateurEquipement,
     UtilisateurGroupe,
 )
-from backend.permissions import GESTIONNAIRES, GestionnaireMembership, Membership
+from backend.permissions import (
+    GESTIONNAIRES,
+    GestionnaireMembership,
+    Membership,
+    get_membre,
+)
 from backend.schemas import MaterielAjoutIn, MaterielOut, MaterielUpdate, MusicienOut
 
 router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["évènements"])
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def _materiel(db: Session, id_grp: int, id_event: int) -> list[MaterielOut]:
@@ -176,13 +177,8 @@ def cocher_materiel(
                 status.HTTP_403_FORBIDDEN,
                 "Seul un admin peut changer ce que les autres apportent.",
             )
-        if (
-            data.apporte_par is not None
-            and db.get(UtilisateurGroupe, (data.apporte_par, id_grp)) is None
-        ):
-            raise HTTPException(
-                status.HTTP_404_NOT_FOUND, "Ce musicien ne fait pas partie du groupe."
-            )
+        if data.apporte_par is not None:
+            get_membre(db, id_grp, data.apporte_par)
         ligne.apporte_par = data.apporte_par
     if data.charge is not None:
         ligne.charge = data.charge

@@ -2,12 +2,12 @@ from collections.abc import Collection
 from datetime import date, time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend.activite import noter
-from backend.database import get_db
+from backend.database import DbSession
 from backend.horloge import aujourd_hui
 from backend.models import (
     Evenement,
@@ -25,6 +25,7 @@ from backend.models import (
     UtilisateurGroupe,
 )
 from backend.permissions import GestionnaireMembership, Membership
+from backend.repertoires import est_dans_le_groupe, get_repertoire
 from backend.schemas import (
     DEBUT_JOURNEE,
     FIN_JOURNEE,
@@ -44,7 +45,6 @@ from backend.schemas import (
 
 router = APIRouter(prefix="/api/groupes/{id_grp}", tags=["évènements"])
 
-DbSession = Annotated[Session, Depends(get_db)]
 
 REPETITION = "repetition"
 CONCERT = "concert"
@@ -289,7 +289,9 @@ def creer_evenement(
     id_grp: int, data: EvenementIn, membership: GestionnaireMembership, db: DbSession
 ) -> EvenementOut:
     if (data.date_fin or data.date_debut) < aujourd_hui():
-        raise HTTPException(422, "Cette date est déjà passée.")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Cette date est déjà passée."
+        )
     titre = (
         data.titre
         if data.type == AUTRE
@@ -343,7 +345,10 @@ def modifier_evenement(
 
     if "etat" in envoyes:
         if evenement.type != CONCERT:
-            raise HTTPException(422, "Seul un concert a un état d'avancement.")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Seul un concert a un état d'avancement.",
+            )
         evenement.etat_event = data.etat
 
     if "duree_visee" in envoyes:
@@ -354,7 +359,9 @@ def modifier_evenement(
     if (evenement.type or REPETITION) == AUTRE:
         if "titre" in envoyes:
             if not data.titre:
-                raise HTTPException(422, "Donne un nom à l'événement.")
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "Donne un nom à l'événement."
+                )
             evenement.titre_event = data.titre
     elif "lieu" in envoyes:
         evenement.titre_event = titre_auto(
@@ -378,10 +385,16 @@ def modifier_evenement(
             and debut == DEBUT_JOURNEE
             and fin == FIN_JOURNEE
         ):
-            raise HTTPException(422, "Choisis l'heure de début et de fin.")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Choisis l'heure de début et de fin.",
+            )
         un_seul_jour = fin_evenement(evenement) == evenement.date_event
         if un_seul_jour and fin <= debut:
-            raise HTTPException(422, "L'heure de fin doit être après l'heure de début.")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "L'heure de fin doit être après l'heure de début.",
+            )
 
     noter(db, id_grp, membership.id_user, "evenement_modifie", evenement.titre_event)
     db.commit()
@@ -541,6 +554,18 @@ def _setlist(db: Session, id_grp: int, id_event: int) -> list[SetlistMorceauOut]
     ]
 
 
+def _derniere_position(db: Session, id_event: int) -> int:
+    """Position du dernier morceau de la setlist (0 si elle est vide)."""
+    return (
+        db.scalar(
+            select(func.max(EvenementMorceau.position)).where(
+                EvenementMorceau.id_event == id_event
+            )
+        )
+        or 0
+    )
+
+
 def _renumeroter(db: Session, id_event: int, ordre: list[int]) -> None:
     lignes = {
         em.id_song: em
@@ -573,13 +598,7 @@ def ajouter_a_la_setlist(
     db: DbSession,
 ) -> list[SetlistMorceauOut]:
     evenement = get_evenement(db, id_grp, id_event)
-    dans_un_repertoire = db.scalar(
-        select(RepertoireMorceau.id_song)
-        .join(Repertoire, Repertoire.id_rep == RepertoireMorceau.id_rep)
-        .where(Repertoire.id_grp == id_grp, RepertoireMorceau.id_song == data.id_song)
-        .limit(1)
-    )
-    if dans_un_repertoire is None:
+    if not est_dans_le_groupe(db, id_grp, data.id_song):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             "Ce morceau n'est dans aucun répertoire du groupe.",
@@ -588,14 +607,11 @@ def ajouter_a_la_setlist(
         raise HTTPException(
             status.HTTP_409_CONFLICT, "Ce morceau est déjà dans la setlist."
         )
-    derniere = db.scalar(
-        select(func.max(EvenementMorceau.position)).where(
-            EvenementMorceau.id_event == id_event
-        )
-    )
     db.add(
         EvenementMorceau(
-            id_event=id_event, id_song=data.id_song, position=(derniere or 0) + 1
+            id_event=id_event,
+            id_song=data.id_song,
+            position=_derniere_position(db, id_event) + 1,
         )
     )
     noter(db, id_grp, membership.id_user, "setlist_modifiee", evenement.titre_event)
@@ -620,13 +636,7 @@ def ajouter_un_repertoire(
     Les morceaux déjà présents restent à leur place (pas de doublon).
     """
     evenement = get_evenement(db, id_grp, id_event)
-    repertoire = db.scalar(
-        select(Repertoire).where(
-            Repertoire.id_rep == id_rep, Repertoire.id_grp == id_grp
-        )
-    )
-    if repertoire is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Répertoire introuvable.")
+    get_repertoire(db, id_grp, id_rep)
     morceaux = db.scalars(
         select(RepertoireMorceau.id_song)
         .where(RepertoireMorceau.id_rep == id_rep)
@@ -639,14 +649,7 @@ def ajouter_un_repertoire(
             )
         )
     )
-    position = (
-        db.scalar(
-            select(func.max(EvenementMorceau.position)).where(
-                EvenementMorceau.id_event == id_event
-            )
-        )
-        or 0
-    )
+    position = _derniere_position(db, id_event)
     for id_song in morceaux:
         if id_song in deja:
             continue

@@ -10,15 +10,16 @@ import jwt
 from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from backend.auth import (
     CurrentUser,
-    DbSession,
     creer_compte,
     find_by_email,
     ouvrir_session,
 )
 from backend.config import get_settings
+from backend.database import DbSession
 from backend.models import Utilisateur
 from backend.schemas import AuthOut, CompteOut, GoogleIn, GoogleLierIn
 from backend.security import verify_password
@@ -74,7 +75,7 @@ def verifier_jeton_google(jeton: str) -> dict:
     return contenu
 
 
-def _par_google(db: DbSession, sub: str) -> Utilisateur | None:
+def _par_google(db: Session, sub: str) -> Utilisateur | None:
     return db.scalar(select(Utilisateur).where(Utilisateur.google_sub == sub))
 
 

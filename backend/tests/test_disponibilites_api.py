@@ -1,5 +1,7 @@
+from datetime import date
 from types import SimpleNamespace
 
+import backend.disponibilites as disponibilites
 import pytest
 from backend.disponibilites import creneaux_communs
 from backend.migrations import mettre_a_jour_schema
@@ -362,3 +364,14 @@ def test_migration_ajoute_les_colonnes_manquantes(engine):
     mettre_a_jour_schema(engine)  # sans effet la deuxième fois
     colonnes = {c["name"] for c in inspect(engine).get_columns("disponibilite")}
     assert {"date_fin_repet", "id_dispo_type"} <= colonnes
+
+
+def test_sans_semaine_on_voit_la_semaine_en_cours_en_heure_francaise(
+    dispo_client, monkeypatch
+):
+    client, ids, _ = dispo_client
+    # Jeudi 12 novembre 2026 : la semaine commence le lundi 9.
+    monkeypatch.setattr(disponibilites, "aujourd_hui", lambda: date(2026, 11, 12))
+    assert client.get("/api/disponibilites").json()["semaine"] == SEMAINE
+    r = client.get(f"/api/groupes/{ids.nirvana}/disponibilites")
+    assert r.json()["semaine"] == SEMAINE

@@ -95,22 +95,14 @@
           {{ TAILLE_MAX_MO }} Mo maximum.
         </p>
         <ul v-if="fichiers.length" class="file-list">
-          <li v-for="(f, i) in fichiers" :key="i" class="file-chip">
-            <span class="file-open static">
-              <span aria-hidden="true">{{
-                iconeFichier({ type_mime: f.type, nom_fichier: f.name })
-              }}</span>
-              {{ f.name }}
-            </span>
-            <button
-              type="button"
-              class="file-remove"
-              :aria-label="`Ne pas joindre ${f.name}`"
-              @click="fichiers.splice(i, 1)"
-            >
-              ×
-            </button>
-          </li>
+          <PuceFichier
+            v-for="(f, i) in fichiers"
+            :key="i"
+            :nom="f.name"
+            :icone="iconeFichier({ type_mime: f.type, nom_fichier: f.name })"
+            :libelle-retirer="`Ne pas joindre ${f.name}`"
+            @retirer="fichiers.splice(i, 1)"
+          />
         </ul>
       </div>
       <BaseAlerte v-if="erreur">{{ erreur }}</BaseAlerte>
@@ -125,6 +117,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import BaseAlerte from '@/components/ui/BaseAlerte.vue'
+import PuceFichier from '@/components/repertoire/PuceFichier.vue'
 import { useAction } from '@/composables/useAction'
 import { musiqueApi } from '@/services/musique'
 import { useAuthStore } from '@/stores/auth'
@@ -268,56 +261,6 @@ button:disabled {
   margin: 0 0 6px;
   padding: 0;
   list-style: none;
-}
-
-.file-chip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  border: 1px solid var(--bord-doux);
-  border-radius: 16px;
-  background: var(--champ);
-}
-
-.file-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 190px;
-  overflow: hidden;
-  padding: 4px 4px 4px 10px;
-  border: 0;
-  color: var(--texte);
-  background: none;
-  font: inherit;
-  font-size: 0.8rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.file-open:hover {
-  text-decoration: underline;
-}
-
-.file-open.static {
-  cursor: default;
-  text-decoration: none;
-}
-
-.file-remove {
-  padding: 2px 9px 2px 4px;
-  border: 0;
-  color: var(--texte-pale);
-  background: none;
-  font: inherit;
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.file-remove:hover {
-  color: var(--rouge);
 }
 
 .file-drop {

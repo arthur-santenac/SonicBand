@@ -2,12 +2,13 @@ from collections.abc import Iterator
 from datetime import date, time, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
+from backend.horloge import aujourd_hui
 from backend.models import (
     Disponibilite,
     Evenement,
@@ -32,7 +33,6 @@ from backend.schemas import (
 )
 
 router = APIRouter(prefix="/api", tags=["disponibilités"])
-DbSession = Annotated[Session, Depends(get_db)]
 
 PONCTUELLE = "ponctuelle"
 HEBDO = "hebdo"
@@ -255,7 +255,7 @@ def _date_dans_semaine(plage: Disponibilite, semaine: date) -> date:
 def mes_disponibilites(
     user: CurrentUser, db: DbSession, semaine: Annotated[date | None, Query()] = None
 ) -> SemaineDispoOut:
-    return _semaine_out(db, user, semaine or date.today())
+    return _semaine_out(db, user, semaine or aujourd_hui())
 
 
 @router.post(
@@ -456,7 +456,7 @@ def disponibilites_groupe(
     db: DbSession,
     semaine: Annotated[date | None, Query()] = None,
 ) -> DisponibilitesGroupeOut:
-    debut = lundi(semaine or date.today())
+    debut = lundi(semaine or aujourd_hui())
     membres = db.execute(
         select(Utilisateur.id_user, Utilisateur.nom_user)
         .join(UtilisateurGroupe, UtilisateurGroupe.id_user == Utilisateur.id_user)

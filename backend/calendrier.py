@@ -10,14 +10,13 @@ import logging
 import re
 import secrets
 from datetime import UTC, datetime, time, timedelta
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
 from backend.evenements import fin_evenement
 from backend.horloge import FUSEAU, aujourd_hui
 from backend.models import (
@@ -32,7 +31,6 @@ from backend.schemas import DEBUT_JOURNEE, FIN_JOURNEE, LienCalendrierOut
 
 router = APIRouter(prefix="/api", tags=["calendrier"])
 
-DbSession = Annotated[Session, Depends(get_db)]
 
 JOURS_PASSES = 90
 REPONSES = {"present": "présent", None: "pas encore donnée"}

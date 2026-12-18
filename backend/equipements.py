@@ -1,13 +1,12 @@
 from collections.abc import Collection
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.activite import noter
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
 from backend.models import (
     Equipement,
     EvenementEquipement,
@@ -22,7 +21,6 @@ from backend.permissions import Membership
 from backend.schemas import EquipementIn, EquipementOut
 
 router = APIRouter(prefix="/api", tags=["équipements"])
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def supprimer_equipements_orphelins(db: Session, ids: Collection[int]) -> None:

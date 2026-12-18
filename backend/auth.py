@@ -15,7 +15,7 @@ from backend.codes import (
     verifier_code,
 )
 from backend.config import get_settings
-from backend.database import get_db
+from backend.database import DbSession
 from backend.models import Invitation, Utilisateur
 from backend.schemas import (
     AuthOut,
@@ -40,8 +40,6 @@ from backend.tentatives import compter_essai, oublier_essais
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 bearer = HTTPBearer(auto_error=False)
-
-DbSession = Annotated[Session, Depends(get_db)]
 
 
 def find_by_email(db: Session, email: str) -> Utilisateur | None:

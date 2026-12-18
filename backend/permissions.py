@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.auth import CurrentUser
-from backend.database import get_db
+from backend.database import DbSession
 from backend.models import UtilisateurGroupe
 
 ADMIN = "admin"
@@ -19,7 +19,7 @@ GESTIONNAIRES = {ADMIN}
 def get_membership(
     id_grp: Annotated[int, Path()],
     user: CurrentUser,
-    db: Annotated[Session, Depends(get_db)],
+    db: DbSession,
 ) -> UtilisateurGroupe:
     membership = db.scalar(
         select(UtilisateurGroupe).where(
@@ -45,6 +45,16 @@ def require_gestionnaire(membership: Membership) -> UtilisateurGroupe:
 
 
 GestionnaireMembership = Annotated[UtilisateurGroupe, Depends(require_gestionnaire)]
+
+
+def get_membre(db: Session, id_grp: int, id_user: int) -> UtilisateurGroupe:
+    """Adhésion d'un autre musicien du groupe, ou 404 s'il n'en fait pas partie."""
+    membre = db.get(UtilisateurGroupe, (id_user, id_grp))
+    if membre is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Ce musicien ne fait pas partie du groupe."
+        )
+    return membre
 
 
 def peut_retirer(acteur: str, cible: str) -> bool:

@@ -3,11 +3,11 @@
 from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.database import get_db
+from backend.database import DbSession
 from backend.disponibilites import (
     MINUTES_JOUR,
     jours_occupes,
@@ -99,7 +99,7 @@ def _hhmm(minutes: int) -> str:
 def suggerer_dates(
     id_grp: int,
     _membership: Membership,
-    db: Annotated[Session, Depends(get_db)],
+    db: DbSession,
     duree: Annotated[int, Query(ge=30, le=720, description="En minutes")] = 180,
 ) -> list[SuggestionOut]:
     """Trois créneaux des quatre prochaines semaines, chacun un jour différent."""
